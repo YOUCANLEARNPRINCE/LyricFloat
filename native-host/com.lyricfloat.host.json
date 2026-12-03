@@ -1,0 +1,9 @@
+{
+    "path":  "D:\\My_Projects\\LyricFloat\\native-host\\lyricfloat-host.exe",
+    "description":  "LyricFloat Native Messaging Host",
+    "name":  "com.lyricfloat.host",
+    "allowed_origins":  [
+                            "chrome-extension://dobajogdagfhpmdgdiilepdbmjghjbpm/"
+                        ],
+    "type":  "stdio"
+}

@@ -1,0 +1,83 @@
+'use strict';
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('lyricFloatAPI', {
+  getSettings: () => ipcRenderer.invoke('settings:get'),
+  updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
+  patchSettingsLive: (patch, clientSeq) => ipcRenderer.send('settings:patch-live', patch, clientSeq),
+  clearCache: () => ipcRenderer.invoke('cache:clear'),
+  resetPosition: () => ipcRenderer.send('widget:reset-position'),
+  snapToPreset: (preset) => ipcRenderer.send('widget:snap-preset', preset),
+  startDrag: (screenX, screenY) => ipcRenderer.send('widget:drag-start', screenX, screenY),
+  moveDrag: (screenX, screenY) => ipcRenderer.send('widget:drag-move', screenX, screenY),
+  startResize: (screenX, screenY) => ipcRenderer.send('widget:resize-start', screenX, screenY),
+  moveResize: (screenX, screenY) => ipcRenderer.send('widget:resize-move', screenX, screenY),
+  setHoverUnlock: (hovering) => ipcRenderer.send('widget:hover-unlock', Boolean(hovering)),
+  setExpanded: (expanded) => ipcRenderer.send('widget:set-expanded', Boolean(expanded)),
+  toggleExpanded: () => ipcRenderer.send('widget:toggle-expanded'),
+  toggleHudEdit: () => ipcRenderer.send('widget:toggle-hud-edit'),
+  openSettings: (tab) => ipcRenderer.send('settings:open', tab || 'vibe'),
+  sendMediaCommand: (command, value) => ipcRenderer.send('media:command', command, value),
+  closeSettings: () => ipcRenderer.send('settings:close'),
+
+  // Lyrics Editor APIs
+  getCurrentLyricsState: () => ipcRenderer.invoke('lyrics:get-current'),
+  saveCustomLyrics: (rawLrc) => ipcRenderer.invoke('lyrics:save-custom', rawLrc),
+  refetchLyrics: () => ipcRenderer.invoke('lyrics:refetch'),
+
+  // System Health & Native Host Setup
+  getHealthStatus: () => ipcRenderer.invoke('health:get'),
+  repairNativeHost: (extensionId) => ipcRenderer.invoke('health:repair-host', extensionId),
+
+  // Event Subscriptions
+  onSettingsUpdated: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, settings, meta) => callback(settings, meta);
+    ipcRenderer.on('settings:updated', listener);
+    return () => ipcRenderer.removeListener('settings:updated', listener);
+  },
+  onExpandedChanged: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, expanded) => callback(Boolean(expanded));
+    ipcRenderer.on('widget:expanded-changed', listener);
+    return () => ipcRenderer.removeListener('widget:expanded-changed', listener);
+  },
+  onHudEditChanged: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, active) => callback(Boolean(active));
+    ipcRenderer.on('widget:hud-edit-changed', listener);
+    return () => ipcRenderer.removeListener('widget:hud-edit-changed', listener);
+  },
+  onSelectSettingsTab: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, tab) => callback(tab);
+    ipcRenderer.on('settings:select-tab', listener);
+    return () => ipcRenderer.removeListener('settings:select-tab', listener);
+  },
+  onPlaybackState: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, msg) => callback(msg);
+    ipcRenderer.on('playback:state', listener);
+    return () => ipcRenderer.removeListener('playback:state', listener);
+  },
+  onLyricsLoaded: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on('lyrics:loaded', listener);
+    return () => ipcRenderer.removeListener('lyrics:loaded', listener);
+  },
+  onAudioState: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, state) => callback(state);
+    ipcRenderer.on('audio:state', listener);
+    return () => ipcRenderer.removeListener('audio:state', listener);
+  },
+  onHealthUpdated: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, status) => callback(status);
+    ipcRenderer.on('health:updated', listener);
+    return () => ipcRenderer.removeListener('health:updated', listener);
+  },
+  showContextMenu: () => ipcRenderer.send('widget:context-menu')
+});

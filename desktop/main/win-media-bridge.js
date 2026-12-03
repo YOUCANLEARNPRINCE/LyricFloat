@@ -1,0 +1,144 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { EventEmitter } = require('events');
+const { spawn } = require('child_process');
+
+class WinMediaBridge extends EventEmitter {
+  constructor({ appDir, isPackaged, resourcesPath }) {
+    super();
+    this.exePath = this.resolveBinary({ appDir, isPackaged, resourcesPath });
+    this.proc = null;
+    this.buffer = '';
+    this.stopped = false;
+    this.restartTimer = null;
+    this.available = fs.existsSync(this.exePath);
+  }
+
+  resolveBinary({ appDir, isPackaged, resourcesPath }) {
+    const candidates = [];
+    if (isPackaged && resourcesPath) {
+      candidates.push(path.join(resourcesPath, 'bin', 'lyricfloat-winmedia.exe'));
+    }
+    candidates.push(path.join(appDir, '../bin/lyricfloat-winmedia.exe'));
+    for (const c of candidates) {
+      if (fs.existsSync(c)) return c;
+    }
+    return candidates[0];
+  }
+
+  start() {
+    this.stopped = false;
+    this.available = fs.existsSync(this.exePath);
+    if (!this.available || this.proc) return this.available;
+
+    try {
+      this.proc = spawn(this.exePath, [], {
+        stdio: ['pipe', 'pipe', 'ignore'],
+        windowsHide: true
+      });
+    } catch {
+      this.proc = null;
+      return false;
+    }
+
+    this.buffer = '';
+    this.proc.stdout.setEncoding('utf8');
+    this.proc.stdout.on('data', (chunk) => {
+      this.buffer += chunk;
+      let idx;
+      while ((idx = this.buffer.indexOf('\n')) >= 0) {
+        const line = this.buffer.slice(0, idx).trim();
+        this.buffer = this.buffer.slice(idx + 1);
+        if (!line) continue;
+        try {
+          const msg = JSON.parse(line);
+          if (msg && msg.type === 'AUDIO_STATE') {
+            this.emit('audio', {
+              volume: typeof msg.volume === 'number' ? msg.volume : 1,
+              muted: Boolean(msg.muted)
+            });
+          } else if (msg && msg.type === 'SMTC_STATE') {
+            this.emit('smtc', msg);
+          }
+        } catch {}
+      }
+    });
+
+    this.proc.on('exit', () => {
+      this.proc = null;
+      if (!this.stopped) {
+        this.restartTimer = setTimeout(() => {
+          this.restartTimer = null;
+          this.start();
+        }, 2500);
+        if (this.restartTimer.unref) this.restartTimer.unref();
+      }
+    });
+
+    this.proc.on('error', () => {
+      this.proc = null;
+    });
+
+    return true;
+  }
+
+  stop() {
+    this.stopped = true;
+    if (this.restartTimer) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
+    if (this.proc) {
+      try {
+        this.writeLine('QUIT');
+      } catch {}
+      const ref = this.proc;
+      this.proc = null;
+      setTimeout(() => {
+        try {
+          if (!ref.killed) ref.kill();
+        } catch {}
+      }, 250);
+    }
+  }
+
+  writeLine(line) {
+    if (!this.proc || !this.proc.stdin || !this.proc.stdin.writable) return false;
+    try {
+      this.proc.stdin.write(`${line}\n`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  setVolume(level) {
+    const clamped = Math.max(0, Math.min(1, Number(level) || 0));
+    return this.writeLine(`SET_VOLUME ${clamped.toFixed(3)}`);
+  }
+
+  toggleMute() {
+    return this.writeLine('TOGGLE_MUTE');
+  }
+
+  sendMediaCommand(command, value, durationMs = 0) {
+    if (command === 'SET_VOLUME') return this.setVolume(value);
+    if (command === 'TOGGLE_MUTE') return this.toggleMute();
+    if (command === 'TOGGLE_PLAY') return this.writeLine('TOGGLE_PLAY');
+    if (command === 'NEXT') return this.writeLine('NEXT');
+    if (command === 'PREV') return this.writeLine('PREV');
+    if (command === 'SHUFFLE') return this.writeLine('SHUFFLE');
+    if (command === 'REPEAT') return this.writeLine('REPEAT');
+    if (command === 'SEEK_RATIO' && typeof value === 'number' && durationMs > 0) {
+      const targetMs = Math.round(Math.max(0, Math.min(1, value)) * durationMs);
+      return this.writeLine(`SEEK_MS ${targetMs}`);
+    }
+    return false;
+  }
+}
+
+module.exports = {
+  WinMediaBridge
+};

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+Reports/
+*.lnk
+*.log
+.DS_Store
+desktop/bin/*.exe
+native-host/*.exe
+desktop/assets/icon.ico

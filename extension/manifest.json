@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "LyricFloat Spotify Connector",
+  "version": "1.0.0",
+  "description": "Relays Spotify Web Player playback, cover art, and seek/transport controls to LyricFloat.",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "https://open.spotify.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LyricFloat Connector"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://open.spotify.com/*"],
+      "js": ["content-main.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://open.spotify.com/*"],
+      "js": ["content-isolated.js"],
+      "world": "ISOLATED",
+      "run_at": "document_start"
+    }
+  ]
+}

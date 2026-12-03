@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src https: http: data: blob:; connect-src 'none';"
+  />
+  <title>LyricFloat Studio</title>
+  <style>
+    :root {
+      --bg-app: #111216;
+      --bg-sidebar: #14161b;
+      --bg-panel: #17191f;
+      --bg-surface: rgba(255, 255, 255, 0.03);
+      --bg-hover: rgba(255, 255, 255, 0.055);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #eceef2;
+      --text-secondary: #8c92a0;
+      --text-muted: #5d6370;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13px;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 196px 1fr;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ================= Sidebar ================= */
+    .sidebar {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 10px 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 2px 8px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+      -webkit-app-region: drag;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #232732;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .brand-ver {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: "Cascadia Mono", Consolas, monospace;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      -webkit-app-region: no-drag;
+    }
+
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 110ms ease, color 110ms ease;
+    }
+
+    .nav-item svg {
+      flex-shrink: 0;
+      opacity: 0.72;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .nav-item[data-active="true"] {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .nav-item[data-active="true"] svg {
+      opacity: 1;
+    }
+
+    .sidebar-now {
+      margin-top: auto;
+      padding: 9px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      -webkit-app-region: no-drag;
+    }
+
+    .sb-art {
+      width: 32px;
+      height: 32px;
+      border-radius: 5px;
+      object-fit: cover;
+      background: #222630;
+      flex-shrink: 0;
+    }
+
+    .sb-art-fallback {
+      width: 32px;
+      height: 32px;
+      border-radius: 5px;
+      background: #222630;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .sb-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .sb-song {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sb-artist {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .sb-source {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 9.5px;
+      font-family: "Cascadia Mono", Consolas, monospace;
+      color: var(--text-muted);
+    }
+
+    /* ================= Main Workspace ================= */
+    .main {
+      background: var(--bg-panel);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100%;
+    }
+
+    .topbar {
+      height: 46px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      -webkit-app-region: drag;
+      flex-shrink: 0;
+    }
+
+    .page-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      -webkit-app-region: no-drag;
+    }
+
+    .btn-ghost {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 110ms ease, color 110ms ease, border-color 110ms ease;
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-ghost[data-on="true"] {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+    }
+
+    .btn-icon {
+      width: 26px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .scroll-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px 20px;
+    }
+
+    .scroll-pane::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scroll-pane::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 3px;
+    }
+
+    .section {
+      margin-bottom: 18px;
+    }
+
+    .section-head {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+      padding-left: 2px;
+    }
+
+    .card-group {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 13px;
+      min-height: 44px;
+    }
+
+    .setting-row + .setting-row {
+      border-top: 1px solid var(--border);
+    }
+
+    .row-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .row-title {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .row-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+      margin-top: 2px;
+    }
+
+    /* ================= Clean Native Slider ================= */
+    .slider-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .hairline-slider {
+      position: relative;
+      width: 138px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .hairline-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hairline-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      background: #d4d8e2;
+    }
+
+    .hairline-thumb {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      margin-top: -6px;
+      margin-left: -6px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+      transition: transform 100ms ease;
+    }
+
+    .hairline-slider:hover .hairline-thumb,
+    .hairline-slider.dragging .hairline-thumb {
+      transform: scale(1.15);
+    }
+
+    .slider-val {
+      width: 52px;
+      text-align: right;
+      font-size: 11.5px;
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    /* ================= Toggle Switch ================= */
+    .switch {
+      width: 34px;
+      height: 19px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .switch[data-on="true"] {
+      background: var(--accent);
+      border-color: rgba(59, 130, 246, 0.6);
+    }
+
+    .switch[data-on="true"]::after {
+      transform: translateX(15px);
+    }
+
+    /* ================= Segmented Control ================= */
+    .seg-group {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-group.full {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      width: 100%;
+    }
+
+    .seg-btn {
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 110ms ease, color 110ms ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn[data-active="true"] {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text-primary);
+    }
+
+    /* ================= Presets Grid ================= */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-card {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    .preset-card:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .preset-card[data-active="true"] {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.55);
+    }
+
+    .preset-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .preset-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* ================= Snap Grid + Color Swatches ================= */
+    .snap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 11px 13px;
+    }
+
+    .snap-btn {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--text-secondary);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .snap-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+    }
+
+    .swatch[data-active="true"] {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    input[type="color"] {
+      width: 24px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    /* ================= Health Telemetry & Inputs ================= */
+    .health-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: var(--text-muted);
+    }
+    .health-dot.ok { background: var(--green); }
+    .health-dot.warn { background: var(--amber); }
+    .health-dot.err { background: var(--red); }
+
+    .mono-badge {
+      font-size: 11px;
+      font-family: "Cascadia Mono", Consolas, monospace;
+      color: var(--text-secondary);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 7px;
+      padding: 10px 13px;
+      border-top: 1px solid var(--border);
+    }
+
+    .text-input {
+      flex: 1;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text-primary);
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 11.5px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background: #2563eb;
+    }
+
+    /* ================= LRC Editor ================= */
+    .editor-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .editor-tools {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .lrc-textarea {
+      width: 100%;
+      height: 310px;
+      resize: none;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0e1014;
+      color: #e2e8f0;
+      font-family: "Cascadia Mono", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      padding: 11px 12px;
+      outline: none;
+    }
+
+    .lrc-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .action-row > button {
+      flex: 1;
+      height: 32px;
+      justify-content: center;
+    }
+
+    /* ================= Footer ================= */
+    .footer {
+      height: 32px;
+      padding: 0 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: #13151a;
+      flex-shrink: 0;
+    }
+
+    #statusMsg {
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 310px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">LyricFloat</div>
+          <div class="brand-ver">Desktop Studio</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item" data-tab="vibe" data-active="true" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+          Presets & Mode
+        </button>
+        <button class="nav-item" data-tab="glass" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+          </svg>
+          Surface & Glass
+        </button>
+        <button class="nav-item" data-tab="hud" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+          HUD Layout
+        </button>
+        <button class="nav-item" data-tab="style" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>
+          </svg>
+          Typography
+        </button>
+        <button class="nav-item" data-tab="lyrics" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+          Lyrics Editor
+        </button>
+        <button class="nav-item" data-tab="behavior" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          System & Health
+        </button>
+        <button class="nav-item" data-tab="legal" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          About & Legal
+        </button>
+      </nav>
+
+      <div class="sidebar-now">
+        <img id="sb-art" class="sb-art" alt="" hidden />
+        <div id="sb-art-fallback" class="sb-art-fallback">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+        </div>
+        <div class="sb-meta">
+          <div id="sb-song" class="sb-song">No Active Track</div>
+          <div id="sb-artist" class="sb-artist">Waiting for playback</div>
+          <div id="sb-source" class="sb-source">source: standby</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <main class="main">
+      <header class="topbar">
+        <h1 class="page-title" id="pageTitle">Presets & Mode</h1>
+        <div class="top-actions">
+          <button id="btnToggleHudEdit" class="btn-ghost" type="button">Edit HUD Blocks</button>
+          <button id="btnToggleExpand" class="btn-ghost" type="button">Expand Player</button>
+          <button id="closeBtn" class="btn-ghost btn-icon" title="Close" type="button">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="scroll-pane">
+        <!-- TAB: PRESETS & MODE -->
+        <section id="tab-vibe" class="tab-pane">
+          <div class="section">
+            <div class="section-head">Display Shell & Media Routing</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Dynamic Island Mode</div>
+                  <div class="row-desc">Pin compact notch pill to top-center and expand downward on double-click</div>
+                </div>
+                <div class="switch" id="sw-island" data-on="false"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Media Source</div>
+                  <div class="row-desc">Auto prefers Spotify Web when active, otherwise captures any Windows SMTC app</div>
+                </div>
+                <div class="seg-group" id="mediaSourceGroup">
+                  <button class="seg-btn" data-media="auto" type="button">Auto</button>
+                  <button class="seg-btn" data-media="chrome" type="button">Spotify Web</button>
+                  <button class="seg-btn" data-media="smtc" type="button">Win Media</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Volume Slider Target</div>
+                  <div class="row-desc">Control Windows master output reliably everywhere, or Spotify Web tab volume</div>
+                </div>
+                <div class="seg-group" id="soundTargetGroup">
+                  <button class="seg-btn" data-target="system" type="button">System Volume</button>
+                  <button class="seg-btn" data-target="spotify" type="button">Spotify Tab</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">Lyrics Sync Mode</div>
+            <div class="card-group" style="padding: 8px;">
+              <div class="seg-group full" id="vibeSyncGroup">
+                <button class="seg-btn" data-mode="word" type="button">Word-by-Word</button>
+                <button class="seg-btn" data-mode="line" type="button">Line-by-Line</button>
+                <button class="seg-btn" data-mode="spotify" type="button">Spotify Scroll</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">Quick Appearance Presets</div>
+            <div class="preset-grid" id="vibeGrid">
+              <button class="preset-card" data-preset="pill" type="button">
+                <div class="preset-name">Floating Pill</div>
+                <div class="preset-desc">Balanced frosted glass pill with clean single-line sweep</div>
+              </button>
+              <button class="preset-card" data-preset="player" type="button">
+                <div class="preset-name">Full Player Card</div>
+                <div class="preset-desc">Expanded media bar with cover art, seek scrubber, and volume</div>
+              </button>
+              <button class="preset-card" data-preset="vinyl" type="button">
+                <div class="preset-name">Spinning Vinyl HUD</div>
+                <div class="preset-desc">Circular album disc, inline track metadata, and cyan highlight</div>
+              </button>
+              <button class="preset-card" data-preset="smoked" type="button">
+                <div class="preset-name">Smoked Graphite</div>
+                <div class="preset-desc">High-contrast dark surface for bright wallpapers and browsers</div>
+              </button>
+              <button class="preset-card" data-preset="lens" type="button">
+                <div class="preset-name">Minimal Clear Lens</div>
+                <div class="preset-desc">Low-opacity centered subtitle lens with distraction-free glass</div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: SURFACE & GLASS -->
+        <section id="tab-glass" class="tab-pane" hidden>
+          <div class="section">
+            <div class="section-head">Material & Blur</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Dark Smoked Surface</div>
+                  <div class="row-desc">Use dark obsidian glass tint instead of bright translucent frost</div>
+                </div>
+                <div class="switch" id="sw-dark-tint" data-on="true"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Backdrop Frost Blur</div>
+                  <div class="row-desc">Softens artwork and background detail behind the widget</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="frost" data-min="0" data-max="24" data-step="1">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-frost"></div></div>
+                    <div class="hairline-thumb" id="thumb-frost"></div>
+                  </div>
+                  <span class="slider-val" id="val-frost">14 px</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Surface Tint Opacity</div>
+                  <div class="row-desc">Controls dark/light fill density behind text</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="tint" data-min="0" data-max="0.9" data-step="0.02">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-tint"></div></div>
+                    <div class="hairline-thumb" id="thumb-tint"></div>
+                  </div>
+                  <span class="slider-val" id="val-tint">62%</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Ambient Artwork Wash</div>
+                  <div class="row-desc">Blends dominant album cover hues softly inside the capsule</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="ambient" data-min="0" data-max="1" data-step="0.02">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-ambient"></div></div>
+                    <div class="hairline-thumb" id="thumb-ambient"></div>
+                  </div>
+                  <span class="slider-val" id="val-ambient">45%</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Specular Edge Rim</div>
+                  <div class="row-desc">Top & perimeter glass edge highlight intensity</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="rim" data-min="0" data-max="1" data-step="0.02">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-rim"></div></div>
+                    <div class="hairline-thumb" id="thumb-rim"></div>
+                  </div>
+                  <span class="slider-val" id="val-rim">72%</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Corner Radius</div>
+                  <div class="row-desc">From crisp card corners to full capsule rounding</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="radius" data-min="8" data-max="60" data-step="1">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-radius"></div></div>
+                    <div class="hairline-thumb" id="thumb-radius"></div>
+                  </div>
+                  <span class="slider-val" id="val-radius">22 px</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: HUD LAYOUT -->
+        <section id="tab-hud" class="tab-pane" hidden>
+          <div class="section">
+            <div class="section-head">Dimensions & Padding</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Widget Width</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="width" data-min="220" data-max="680" data-step="2">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-width"></div></div>
+                    <div class="hairline-thumb" id="thumb-width"></div>
+                  </div>
+                  <span class="slider-val" id="val-width">330 px</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Widget Height</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="height" data-min="55" data-max="240" data-step="1">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-height"></div></div>
+                    <div class="hairline-thumb" id="thumb-height"></div>
+                  </div>
+                  <span class="slider-val" id="val-height">90 px</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Inner Horizontal Padding</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="padx" data-min="8" data-max="28" data-step="1">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-padx"></div></div>
+                    <div class="hairline-thumb" id="thumb-padx"></div>
+                  </div>
+                  <span class="slider-val" id="val-padx">16 px</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">Mini HUD Blocks</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Show Cover Artwork</div></div>
+                <div class="switch" id="sw-mini-art" data-on="false"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Spinning Vinyl Disc Style</div></div>
+                <div class="switch" id="sw-vinyl" data-on="false"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Show Track Title & Artist</div></div>
+                <div class="switch" id="sw-mini-meta" data-on="false"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Show Mini Progress Line</div></div>
+                <div class="switch" id="sw-mini-bar" data-on="true"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">Screen Anchor Position</div>
+            <div class="card-group">
+              <div class="snap-grid">
+                <button class="snap-btn" data-snap="top-left" type="button">Top Left</button>
+                <button class="snap-btn" data-snap="top-center" type="button">Top Center</button>
+                <button class="snap-btn" data-snap="top-right" type="button">Top Right</button>
+                <button class="snap-btn" data-snap="bottom-left" type="button">Bottom Left</button>
+                <button class="snap-btn" data-snap="bottom-center" type="button">Bottom Center</button>
+                <button class="snap-btn" data-snap="bottom-right" type="button">Bottom Right</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: TYPOGRAPHY -->
+        <section id="tab-style" class="tab-pane" hidden>
+          <div class="section">
+            <div class="section-head">Font & Alignment</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Font Family</div></div>
+                <div class="seg-group" id="fontPresetGroup">
+                  <button class="seg-btn" data-font="sans" type="button">Sans</button>
+                  <button class="seg-btn" data-font="rounded" type="button">Round</button>
+                  <button class="seg-btn" data-font="serif" type="button">Serif</button>
+                  <button class="seg-btn" data-font="mono" type="button">Mono</button>
+                  <button class="seg-btn" id="btnItalic" type="button">Italic</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Text Alignment</div></div>
+                <div class="seg-group" id="alignGroup">
+                  <button class="seg-btn" data-align="left" type="button">Left</button>
+                  <button class="seg-btn" data-align="center" type="button">Center</button>
+                  <button class="seg-btn" data-align="right" type="button">Right</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Active Lyric Highlight</div></div>
+                <div class="swatches" id="colorSwatches">
+                  <button class="swatch" data-color="#FFFFFF" style="background:#FFFFFF" title="White" type="button"></button>
+                  <button class="swatch" data-color="#38BDF8" style="background:#38BDF8" title="Sky Blue" type="button"></button>
+                  <button class="swatch" data-color="#4ADE80" style="background:#4ADE80" title="Spotify Green" type="button"></button>
+                  <button class="swatch" data-color="#FACC15" style="background:#FACC15" title="Warm Gold" type="button"></button>
+                  <button class="swatch" data-color="#F472B6" style="background:#F472B6" title="Rose" type="button"></button>
+                  <input type="color" id="customColor" value="#FFFFFF" title="Custom Color" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">Sizing, Glow & Sync</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Font Size</div></div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="font" data-min="11" data-max="32" data-step="1">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-font"></div></div>
+                    <div class="hairline-thumb" id="thumb-font"></div>
+                  </div>
+                  <span class="slider-val" id="val-font">16 px</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Font Weight</div></div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="weight" data-min="400" data-max="800" data-step="100">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-weight"></div></div>
+                    <div class="hairline-thumb" id="thumb-weight"></div>
+                  </div>
+                  <span class="slider-val" id="val-weight">600</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Active Line Glow</div></div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="glow" data-min="0" data-max="1" data-step="0.05">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-glow"></div></div>
+                    <div class="hairline-thumb" id="thumb-glow"></div>
+                  </div>
+                  <span class="slider-val" id="val-glow">30%</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Timing Offset</div>
+                  <div class="row-desc">Negative shifts lyrics earlier; positive delays</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-slider="offset" data-min="-5000" data-max="5000" data-step="50">
+                    <div class="hairline-track"><div class="hairline-fill" id="fill-offset"></div></div>
+                    <div class="hairline-thumb" id="thumb-offset"></div>
+                  </div>
+                  <span class="slider-val" id="val-offset">0 ms</span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Show Previous Lyric Line</div></div>
+                <div class="switch" id="sw-prev" data-on="false"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Show Next Preview Line</div></div>
+                <div class="switch" id="sw-next" data-on="true"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: LYRICS EDITOR -->
+        <section id="tab-lyrics" class="tab-pane" hidden>
+          <div class="editor-bar">
+            <div>
+              <div class="row-title" id="ed-track-title">No track playing</div>
+              <div class="row-desc" id="ed-track-sub">Edit timestamps and lyrics; saves apply live</div>
+            </div>
+          </div>
+          <div class="editor-tools">
+            <button id="stampBtn" class="btn-ghost" type="button">+ [00:00.00]</button>
+            <button id="convertToLineBtn" class="btn-ghost" type="button">Word Tags -> Lines</button>
+            <button id="saveLyricsBtn" class="btn-ghost" type="button">Apply Now</button>
+            <button id="refetchLyricsBtn" class="btn-ghost" type="button">Restore LRCLIB</button>
+          </div>
+          <textarea id="lrcInput" class="lrc-textarea" spellcheck="false" placeholder="[00:12.40] Paste or edit synced LRC lyrics here..."></textarea>
+        </section>
+
+        <!-- TAB: SYSTEM & HEALTH -->
+        <section id="tab-behavior" class="tab-pane" hidden>
+          <div class="section">
+            <div class="section-head">Native Pipeline Diagnostics</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title"><span class="health-dot" id="dot-host"></span>Chrome / Edge Native Messaging Host</div>
+                  <div class="row-desc" id="desc-host">Checking registry & executable status...</div>
+                </div>
+                <span class="mono-badge" id="badge-host">--</span>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title"><span class="health-dot" id="dot-smtc"></span>Windows Universal Media (SMTC) & CoreAudio</div>
+                  <div class="row-desc" id="desc-smtc">Checking helper process...</div>
+                </div>
+                <span class="mono-badge" id="badge-smtc">--</span>
+              </div>
+              <div class="input-row">
+                <input id="extIdInput" class="text-input" type="text" maxlength="32" spellcheck="false" placeholder="Chrome Extension ID (32 lowercase a-p chars)" />
+                <button id="repairHostBtn" class="btn-primary" type="button">Register / Repair Host</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">Window Behavior</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Always on Top</div></div>
+                <div class="switch" id="sw-top" data-on="true"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Lock Click-Through</div>
+                  <div class="row-desc">Let mouse clicks pass through widget (shortcut: Ctrl+Shift+L)</div>
+                </div>
+                <div class="switch" id="sw-click" data-on="false"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Hide When Paused</div></div>
+                <div class="switch" id="sw-hide-paused" data-on="false"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info"><div class="row-title">Launch on Windows Startup</div></div>
+                <div class="switch" id="sw-startup" data-on="false"></div>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button id="resetPosBtn" class="btn-ghost" type="button">Reset Position & Defaults</button>
+              <button id="clearCacheBtn" class="btn-ghost" type="button">Clear Lyrics Cache</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: ABOUT & LEGAL -->
+        <section id="tab-legal" class="tab-pane" hidden>
+          <div class="section">
+            <div class="section-head">Copyright & Ownership</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">LyricFloat v1.0.0</div>
+                  <div class="row-desc">Copyright (c) 2026 PrinceVadukul. All Rights Reserved.</div>
+                </div>
+                <span class="mono-badge">PROPRIETARY</span>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Design, Code & Style Protection</div>
+                  <div class="row-desc">All source code, Liquid Glass & Dynamic Island UI layouts, stylesheets, and assets are protected. Copying, redistribution, or reuse without written permission from PrinceVadukul is prohibited.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">Privacy Policy</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">100% Local Playback & Audio Processing</div>
+                  <div class="row-desc">Spotify Web metadata, Windows SMTC sessions, and CoreAudio volume run strictly on your device via local IPC. Zero analytics, zero ads, zero user tracking.</div>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Lyrics Lookup (lrclib.net)</div>
+                  <div class="row-desc">Only track title, artist, album, and duration are sent to lrclib.net when fetching uncached lyrics; results are stored locally on your machine.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">Terms & Conditions</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Personal Non-Commercial Use</div>
+                  <div class="row-desc">Official releases are licensed solely for personal desktop use. LyricFloat is independent and not affiliated with Spotify AB, Microsoft, or Google. Provided "AS IS" without warranty.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="footer">
+        <span id="statusMsg">Ready</span>
+        <span>Double-click widget to expand</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="sync-engine.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

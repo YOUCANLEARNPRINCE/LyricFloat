@@ -1,0 +1,12 @@
+# Technical Risks & Mitigations — LyricFloat
+
+| ID | Risk | Likelihood | Impact | Mitigation |
+|----|------|------------|--------|------------|
+| **R-01** | **Spotify Web `setPositionState` frequency:** Spotify may only call `setPositionState` on play/pause/seek, not continuously. | High | High | Combine `setPositionState` hook with `1000 ms` DOM `[data-testid="playback-position"]` / progress bar sampling in `content-main.js` + `rAF` interpolation in Electron. Validate empirically in M2. |
+| **R-02** | **Spotify DOM selector changes:** Spotify updates its React class names frequently. | High | Medium | Prefer `navigator.mediaSession` first; for DOM fallback, use semantic `data-testid` and `aria-label` attributes, never generated CSS class hashes. |
+| **R-03** | **Windows 11 DWM transparency artifacts:** Black flash or unwanted shadow/border on frameless transparent window. | Medium | Medium | Set `hasShadow: false`, `thickFrame: false`, `backgroundColor: '#00000000'`, and show window only after `ready-to-show`. |
+| **R-04** | **Exclusive Fullscreen Games:** Windows DWM bypasses desktop overlays in exclusive DirectX fullscreen. | High | Low | Document clearly that **Borderless Windowed** mode is supported; exclusive fullscreen cannot be overlaid without invasive DXGI/D3D hooking (out of scope). |
+| **R-05** | **Click-through lock-in:** User enables click-through and cannot drag or disable it. | Medium | High | Provide two escape hatches: System Tray menu (`"Disable Click-Through"`) AND global keyboard shortcut (`Ctrl+Shift+L`). |
+| **R-06** | **MV3 Service Worker sleep:** Chrome terminates idle service workers after 30s. | Medium | Medium | Keep `chrome.runtime.connectNative()` port open while Spotify tab is active (keeps SW alive in Chrome 105+) and auto-reconnect on `onDisconnect`. |
+| **R-07** | **LRCLIB metadata mismatch / rate limits:** Spotify titles include `"(Remastered)"` or multiple artists, causing 404s or `429`s. | Medium | Medium | Two-tier lookup (`/api/get` then cleaned `/api/v2/search` with duration tolerance `<= 8s`), negative caching (`24h`), and strict `Retry-After` compliance. |
+| **R-08** | **Spotify Terms of Service:** Public/commercial distribution of Spotify-coupled tools carries ToS risk. | Medium | High | Keep LyricFloat strictly local-first, non-commercial, and free of scraping/credentials; require legal review before any public/commercial release. |

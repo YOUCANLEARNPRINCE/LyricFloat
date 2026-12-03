@@ -1,0 +1,36 @@
+LyricFloat — Proprietary Public-Source License
+Copyright (c) 2026 PrinceVadukul. All Rights Reserved.
+
+NOTICE OF COPYRIGHT AND RESTRICTIONS
+
+This software, including its source code, architecture, user interface design,
+Liquid Glass and Dynamic Island visual styling, CSS/layout compositions,
+graphics, icons, documentation, and compiled binaries ("the Software"), is the
+exclusive intellectual property of PrinceVadukul.
+
+1. PUBLIC VIEWING ONLY
+   Permission is granted to view the publicly hosted source code on GitHub and
+   to download and run official, unmodified releases of LyricFloat strictly for
+   personal, non-commercial end-user use.
+
+2. PROHIBITED USES
+   Without prior explicit written permission from PrinceVadukul, you may NOT:
+   - Copy, clone, fork-and-republish, or redistribute the Software or any
+     substantial portion of it;
+   - Copy, imitate, extract, or reuse the Software's UI design, visual style,
+     Liquid Glass effects, Dynamic Island layout, stylesheets, or assets in
+     another application, extension, website, or product;
+   - Modify, adapt, reverse-engineer for redistribution, sell, sublicense, or
+     use the Software for any commercial purpose;
+   - Remove, obscure, or alter any copyright notice, trademark, or attribution
+     in the Software or its documentation.
+
+3. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL
+   PRINCEVADUKUL BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+   FROM THE USE OF THE SOFTWARE.
+
+For licensing or permission inquiries, contact PrinceVadukul via the official
+repository.
