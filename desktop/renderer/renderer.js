@@ -93,7 +93,7 @@ function applyVolumeUI(ratio, muted) {
 
 const clock = new PlaybackClock();
 let currentLyrics = null;
-let currentTrackMeta = { title: 'LyricFloat', artist: 'Spotify Web', artworkUrl: '', durationMs: 0 };
+let currentTrackMeta = { title: 'LyricFloat', artist: 'Spotify Web', artworkUrl: '', durationMs: 0, activeOrigin: 'none' };
 let currentSettings = null;
 let syncMode = 'word'; // 'word' | 'line' | 'spotify'
 let showPrevLine = false;
@@ -245,6 +245,16 @@ function updateSpotifyFeedHighlight(els, container, activeIdx) {
 }
 
 function updateProgressBars(posMs) {
+  if (currentTrackMeta.activeOrigin === 'radio' && (!currentTrackMeta.durationMs || currentTrackMeta.durationMs <= 0)) {
+    const livePlaying = widgetEl.classList.contains('is-playing');
+    miniProgressFillEl.style.width = livePlaying ? '100%' : '0%';
+    expPosEl.textContent = livePlaying ? 'LIVE' : 'PAUSED';
+    expDurEl.textContent = '24/7';
+    expBarFillEl.style.width = livePlaying ? '100%' : '0%';
+    expBarThumbEl.style.left = livePlaying ? '100%' : '0%';
+    return;
+  }
+
   const dur = Math.max(1, currentTrackMeta.durationMs || 0);
   const clamped = Math.min(dur, Math.max(0, posMs));
   const pct = currentTrackMeta.durationMs > 0 ? (clamped / dur) * 100 : 0;
@@ -319,6 +329,7 @@ function renderPlaceholderLyrics() {
 
 function setExpandedUI(expanded) {
   isExpanded = Boolean(expanded);
+  widgetEl.classList.toggle('is-expanded', isExpanded);
   compactViewEl.classList.toggle('is-active', !isExpanded);
   expandedViewEl.classList.toggle('is-active', isExpanded);
   resizeGripEl.hidden = isExpanded;
@@ -403,7 +414,10 @@ function renderLyricsAtPosition(posMs, forceRender = false) {
         miniSpotifyFeedEl.textContent = currentLyrics.plainLyrics;
         expSpotifyFeedEl.textContent = currentLyrics.plainLyrics;
       } else {
-        const msg = currentLyrics.status === 'error' ? 'Lyrics unavailable (offline)' : 'No synced lyrics • Click ⚙ to add';
+        const isRadio = currentTrackMeta.activeOrigin === 'radio';
+        const msg = isRadio
+          ? `${currentTrackMeta.title} • ${currentTrackMeta.artist}`
+          : (currentLyrics.status === 'error' ? 'Lyrics unavailable (offline)' : 'No synced lyrics • Click ⚙ to add');
         currentLineEl.textContent = msg;
         nextLineEl.textContent = currentLyrics.title ? `${currentLyrics.title} — ${currentLyrics.artist}` : '';
         expLyricEl.textContent = msg;
@@ -513,8 +527,8 @@ function handlePlaybackMessage(msg) {
   }
 
   if (msg.type === 'PLAYBACK_STATE' && msg.payload) {
-    const { title, artist, artworkUrl, durationMs, positionMs, isPlaying, playbackRate, volume, muted, shuffle, repeat } = msg.payload;
-    currentTrackMeta = { title, artist, artworkUrl: artworkUrl || '', durationMs: durationMs || 0 };
+    const { title, artist, artworkUrl, durationMs, positionMs, isPlaying, playbackRate, volume, muted, shuffle, repeat, activeOrigin } = msg.payload;
+    currentTrackMeta = { title, artist, artworkUrl: artworkUrl || '', durationMs: durationMs || 0, activeOrigin: activeOrigin || 'none' };
     widgetEl.classList.toggle('is-playing', Boolean(isPlaying));
 
     miniTitleEl.textContent = title || 'Unknown';
@@ -524,6 +538,14 @@ function handlePlaybackMessage(msg) {
     iconPlayEl.hidden = Boolean(isPlaying);
     iconPauseEl.hidden = !isPlaying;
     eqBarsEl.hidden = !isPlaying;
+
+    if (activeOrigin === 'radio' && (!durationMs || durationMs <= 0)) {
+      expPosEl.textContent = isPlaying ? 'LIVE' : 'PAUSED';
+      expDurEl.textContent = '24/7';
+      expBarFillEl.style.width = isPlaying ? '100%' : '0%';
+      expBarThumbEl.style.left = isPlaying ? '100%' : '0%';
+      miniProgressFillEl.style.width = isPlaying ? '100%' : '0%';
+    }
 
     btnShuffle.classList.toggle('is-on', Boolean(shuffle));
     btnRepeat.classList.toggle('is-on', repeat === 'context' || repeat === 'track');
@@ -630,6 +652,13 @@ function applySettings(settings) {
   widgetEl.classList.toggle('no-border', app.backgroundOpacity < 0.04 && (app.aberrationOpacity ?? 0.85) < 0.04);
   widgetEl.classList.toggle('click-through', isClickThrough);
   widgetEl.classList.toggle('island-mode', Boolean(settings.window && settings.window.dynamicIsland));
+
+  const radioCfg = settings.radio || {};
+  const activeCat = radioCfg.category || 'english';
+  const radioOn = Boolean(radioCfg.enabled247);
+  document.querySelectorAll('.mini-cat-btn').forEach((btn) => {
+    btn.dataset.active = String(radioOn && btn.dataset.cat === activeCat);
+  });
 
   if (typeof lyr.timingOffsetMs === 'number') {
     clock.setTimingOffset(lyr.timingOffsetMs);
@@ -968,6 +997,14 @@ function setupInteractions() {
     triggerExpandToggle();
   });
 
+  document.querySelectorAll('.mini-cat-btn').forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.lyricFloatAPI.setRadioCategory(btn.dataset.cat);
+    });
+  });
+
   hudToggleArtBtn.addEventListener('click', () => {
     const hud = (currentSettings && currentSettings.hud) || {};
     window.lyricFloatAPI.patchSettingsLive({ hud: { showMiniArt: !hud.showMiniArt, miniArtShape: 'squircle' } });
@@ -1033,6 +1070,63 @@ async function init() {
     window.lyricFloatAPI.onAudioState((audio) => {
       if (!isScrubbingVol && performance.now() - lastManualVolSetAt > 350) {
         applyVolumeUI(audio.volume, audio.muted);
+      }
+    });
+  }
+
+  // Built-in 24/7 Live Radio HTML5 Audio Stream Engine (works with zero external apps)
+  const radioAudio = new Audio();
+  radioAudio.preload = 'none';
+  let currentRadioStationId = '';
+  let radioShouldPlay = false;
+
+  radioAudio.addEventListener('playing', () => {
+    if (currentTrackMeta.activeOrigin === 'radio') {
+      iconPlayEl.hidden = true;
+      iconPauseEl.hidden = false;
+      eqBarsEl.hidden = false;
+      widgetEl.classList.add('is-playing');
+    }
+  });
+
+  radioAudio.addEventListener('pause', () => {
+    if (currentTrackMeta.activeOrigin === 'radio') {
+      iconPlayEl.hidden = false;
+      iconPauseEl.hidden = true;
+      eqBarsEl.hidden = true;
+      widgetEl.classList.remove('is-playing');
+    }
+  });
+
+  radioAudio.addEventListener('error', () => {
+    if (radioShouldPlay && currentRadioStationId) {
+      setTimeout(() => {
+        if (radioShouldPlay && window.lyricFloatAPI.reportRadioError) {
+          window.lyricFloatAPI.reportRadioError(currentRadioStationId);
+        }
+      }, 1500);
+    }
+  });
+
+  if (window.lyricFloatAPI.onRadioCommand) {
+    window.lyricFloatAPI.onRadioCommand((cmd) => {
+      if (!cmd) return;
+      if (cmd.action === 'play' && cmd.url) {
+        radioShouldPlay = true;
+        if (currentRadioStationId !== cmd.stationId || radioAudio.src !== cmd.url) {
+          currentRadioStationId = cmd.stationId || '';
+          radioAudio.src = cmd.url;
+        }
+        radioAudio.play().catch(() => {});
+      } else if (cmd.action === 'pause') {
+        radioShouldPlay = false;
+        radioAudio.pause();
+      } else if (cmd.action === 'stop') {
+        radioShouldPlay = false;
+        currentRadioStationId = '';
+        radioAudio.pause();
+        radioAudio.removeAttribute('src');
+        radioAudio.load();
       }
     });
   }

@@ -315,6 +315,14 @@ function renderAll(settings, fromOptimistic = false) {
     btn.dataset.active = String(btn.dataset.media === mediaSource);
   });
 
+  const radioCfg = settings.radio || {};
+  const swRadio = document.getElementById('sw-radio-247');
+  if (swRadio) swRadio.dataset.on = String(Boolean(radioCfg.enabled247));
+  const radioCat = radioCfg.category || 'english';
+  document.querySelectorAll('#radioCategoryGroup .seg-btn').forEach((btn) => {
+    btn.dataset.active = String(btn.dataset.cat === radioCat);
+  });
+
   const soundTarget = (settings.window && settings.window.soundTarget) || 'system';
   document.querySelectorAll('#soundTargetGroup .seg-btn').forEach((btn) => {
     btn.dataset.active = String(btn.dataset.target === soundTarget);
@@ -494,7 +502,11 @@ function updateSidebarPlayback(p) {
   }
   sbSongEl.textContent = p.title || 'Unknown';
   sbArtistEl.textContent = p.artist || '';
-  sbSourceEl.textContent = p.activeOrigin === 'smtc' ? `smtc: ${p.source || 'Windows'}` : 'source: Spotify Web';
+  sbSourceEl.textContent = p.activeOrigin === 'smtc'
+    ? `smtc: ${p.source || 'Windows'}`
+    : p.activeOrigin === 'radio'
+      ? `24/7: ${p.source || 'Radio'}`
+      : 'source: Spotify Web';
   if (p.artworkUrl) {
     if (sbArtEl.src !== p.artworkUrl) sbArtEl.src = p.artworkUrl;
     sbArtEl.hidden = false;
@@ -577,6 +589,23 @@ function bindUIEvents() {
     btn.addEventListener('click', () => {
       sendInstantPatch({ lyrics: { mediaSource: btn.dataset.media } });
       setStatus(`Media source set to ${btn.textContent.trim()}.`);
+    });
+  });
+
+  const swRadio247 = document.getElementById('sw-radio-247');
+  if (swRadio247) {
+    swRadio247.addEventListener('click', () => {
+      const next = swRadio247.dataset.on !== 'true';
+      swRadio247.dataset.on = String(next);
+      window.lyricFloatAPI.toggleRadio247(next);
+      setStatus(next ? '24/7 Auto-Radio enabled.' : '24/7 Auto-Radio disabled.');
+    });
+  }
+
+  document.querySelectorAll('#radioCategoryGroup .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      window.lyricFloatAPI.setRadioCategory(btn.dataset.cat);
+      setStatus(`24/7 Radio category: ${btn.textContent.trim()}.`);
     });
   });
 
