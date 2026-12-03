@@ -1,8 +1,12 @@
 # LyricFloat
 
-**Floating Liquid Glass Lyrics & Dynamic Island Media Controller for Windows 11**
+![LyricFloat Hero Banner](docs/assets/hero-banner.png)
 
-LyricFloat is a lightweight, local-first Windows desktop lyrics overlay and media HUD that syncs in real time with **Spotify Web** (via Chrome/Edge Native Messaging) and **any Windows media app** (Spotify Desktop, Apple Music, YouTube Music, Edge, VLC) via native Windows **SMTC & CoreAudio**.
+**Floating Liquid Glass Lyrics, Dynamic Island & 24/7 Radio Media Controller for Windows & Android**
+
+LyricFloat is a lightweight, local-first desktop & mobile lyrics overlay and media HUD that syncs in real time with **Spotify Web** (via Chrome/Edge Native Messaging), **any Windows media app** (Spotify Desktop, Apple Music, YouTube Music, Edge, VLC via native Windows SMTC & CoreAudio), and **built-in 24/7 Live Radio** (`English` | `Hindi` | `Gujarati`).
+
+> **Promo Assets:** [Hero Banner](docs/assets/hero-banner.png) • [Social Preview](docs/assets/social-preview.png) • [Store Tile](docs/assets/promo-tile.png) • [Promo Video (16:9)](docs/assets/lyricfloat-promo.mp4) • [Vertical Ad (9:16)](docs/assets/lyricfloat-ad.mp4)
 
 ---
 
@@ -23,6 +27,7 @@ LyricFloat is a lightweight, local-first Windows desktop lyrics overlay and medi
 - `desktop/native/lyricfloat-winmedia.cs` — Native WinRT SMTC + Win32 CoreAudio helper (`lyricfloat-winmedia.exe`).
 - `native-host/` — Zero-Node C# Chrome/Edge Native Messaging host (`lyricfloat-host.exe`) bridging Chrome <-> Windows Named Pipe `\\.\pipe\lyricfloat-ipc`.
 - `extension/` — Chrome/Edge MV3 extension for `https://open.spotify.com/*`.
+- `mobile/` — Native Android Kotlin app (`LyricFloat-v1.0.0.apk`) with Floating Pill Overlay, Android MediaSession sync, and 24/7 Radio.
 - `tests/` — Automated unit tests (`node --test`).
 
 ---
