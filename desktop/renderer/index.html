@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src https: http: data: blob:; connect-src 'none';"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src https: http: data: blob:; media-src https: http: blob:; connect-src 'none';"
   />
   <title></title>
   <link rel="stylesheet" href="styles.css" />
@@ -86,6 +86,12 @@
 
             <div id="hud-block-progress" class="hud-block mini-progress-track" data-block="progress">
               <div id="mini-progress-fill" class="mini-progress-fill"></div>
+            </div>
+
+            <div id="mini-radio-bar" class="mini-radio-bar">
+              <button class="mini-cat-btn" data-cat="english" type="button">English</button>
+              <button class="mini-cat-btn" data-cat="hindi" type="button">Hindi</button>
+              <button class="mini-cat-btn" data-cat="gujarati" type="button">Gujarati</button>
             </div>
           </div>
 
@@ -174,6 +180,12 @@
                   <div id="vol-bar-thumb" class="vol-bar-thumb"></div>
                 </div>
               </div>
+            </div>
+
+            <div id="exp-radio-bar" class="exp-radio-bar">
+              <button class="mini-cat-btn" data-cat="english" type="button">English</button>
+              <button class="mini-cat-btn" data-cat="hindi" type="button">Hindi</button>
+              <button class="mini-cat-btn" data-cat="gujarati" type="button">Gujarati</button>
             </div>
           </div>
         </div>

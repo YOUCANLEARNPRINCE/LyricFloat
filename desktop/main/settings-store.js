@@ -65,6 +65,10 @@ const DEFAULT_SETTINGS = Object.freeze({
   },
   system: {
     extensionId: 'dobajogdagfhpmdgdiilepdbmjghjbpm'
+  },
+  radio: {
+    enabled247: false,
+    category: 'english'
   }
 });
 
@@ -101,6 +105,7 @@ function validateSettings(raw) {
   const hudObj = input.hud && typeof input.hud === 'object' ? input.hud : {};
   const lyrObj = input.lyrics && typeof input.lyrics === 'object' ? input.lyrics : {};
   const sysObj = input.system && typeof input.system === 'object' ? input.system : {};
+  const radObj = input.radio && typeof input.radio === 'object' ? input.radio : {};
 
   const validAlign = app.textAlign === 'left' || app.textAlign === 'center' || app.textAlign === 'right'
     ? app.textAlign
@@ -116,9 +121,17 @@ function validateSettings(raw) {
   const validMediaSource =
     lyrObj.mediaSource === 'auto' ||
     lyrObj.mediaSource === 'chrome' ||
-    lyrObj.mediaSource === 'smtc'
+    lyrObj.mediaSource === 'smtc' ||
+    lyrObj.mediaSource === 'radio'
       ? lyrObj.mediaSource
       : DEFAULT_SETTINGS.lyrics.mediaSource;
+
+  const validRadioCategory =
+    radObj.category === 'english' ||
+    radObj.category === 'hindi' ||
+    radObj.category === 'gujarati'
+      ? radObj.category
+      : DEFAULT_SETTINGS.radio.category;
 
   const validSoundTarget = win.soundTarget === 'spotify' ? 'spotify' : 'system';
   const validExtId = typeof sysObj.extensionId === 'string' && EXT_ID_RE.test(sysObj.extensionId.trim())
@@ -194,6 +207,10 @@ function validateSettings(raw) {
     },
     system: {
       extensionId: validExtId
+    },
+    radio: {
+      enabled247: typeof radObj.enabled247 === 'boolean' ? radObj.enabled247 : DEFAULT_SETTINGS.radio.enabled247,
+      category: validRadioCategory
     }
   };
 }
@@ -232,7 +249,8 @@ class SettingsStore {
       appearance: { ...this.settings.appearance, ...(patch.appearance || {}) },
       hud: { ...this.settings.hud, ...(patch.hud || {}) },
       lyrics: { ...this.settings.lyrics, ...(patch.lyrics || {}) },
-      system: { ...this.settings.system, ...(patch.system || {}) }
+      system: { ...this.settings.system, ...(patch.system || {}) },
+      radio: { ...this.settings.radio, ...(patch.radio || {}) }
     };
     this.settings = validateSettings(merged);
     if (debounce) {

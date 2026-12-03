@@ -30,6 +30,11 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   getHealthStatus: () => ipcRenderer.invoke('health:get'),
   repairNativeHost: (extensionId) => ipcRenderer.invoke('health:repair-host', extensionId),
 
+  // 24/7 Standalone Radio Controls
+  setRadioCategory: (category) => ipcRenderer.send('radio:set-category', category),
+  toggleRadio247: (enabled) => ipcRenderer.send('radio:toggle-247', Boolean(enabled)),
+  reportRadioError: (stationId) => ipcRenderer.send('radio:stream-error', stationId),
+
   // Event Subscriptions
   onSettingsUpdated: (callback) => {
     if (typeof callback !== 'function') return () => {};
@@ -78,6 +83,12 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
     const listener = (_event, status) => callback(status);
     ipcRenderer.on('health:updated', listener);
     return () => ipcRenderer.removeListener('health:updated', listener);
+  },
+  onRadioCommand: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, cmd) => callback(cmd);
+    ipcRenderer.on('radio:command', listener);
+    return () => ipcRenderer.removeListener('radio:command', listener);
   },
   showContextMenu: () => ipcRenderer.send('widget:context-menu')
 });

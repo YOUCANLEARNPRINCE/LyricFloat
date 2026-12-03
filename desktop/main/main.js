@@ -18,11 +18,15 @@ const { LyricsEngine } = require('./lyrics-engine');
 const { parseLrc, serializeLinesToLrc } = require('./lrc-parser');
 const { WinMediaBridge } = require('./win-media-bridge');
 const { ensureNativeHostRegistered, getNativeHostStatus } = require('./native-host-setup');
+const { RadioService } = require('./radio-service');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 }
+
+// Allow 24/7 standalone radio audio to auto-play on startup without requiring a click
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let mainWindow = null;
 let settingsWindow = null;
@@ -32,6 +36,7 @@ let pipeServer = null;
 let cacheStore = null;
 let lyricsEngine = null;
 let winMediaBridge = null;
+let radioService = null;
 
 let currentTrackBaseKey = '';
 let currentTrackHadDuration = false;
@@ -893,6 +898,13 @@ function setupIpc() {
       return;
     }
 
+    if (activeMediaOrigin === 'radio' && radioService) {
+      if (command === 'TOGGLE_PLAY') radioService.togglePlay();
+      else if (command === 'NEXT') radioService.nextStation();
+      else if (command === 'PREV') radioService.prevStation();
+      return;
+    }
+
     if (activeMediaOrigin === 'chrome' && pipeServer && pipeServer.clients.size > 0) {
       const msg = { v: 1, type: 'MEDIA_COMMAND', command };
       if (command === 'SEEK_RATIO' && clampedVal !== undefined) {
@@ -902,9 +914,52 @@ function setupIpc() {
       return;
     }
 
+    if (activeMediaOrigin === 'none' && command === 'TOGGLE_PLAY' && radioService) {
+      const cat = (s && s.radio && s.radio.category) || 'english';
+      const updated = settingsStore.update({
+        lyrics: { mediaSource: s && s.lyrics && s.lyrics.mediaSource === 'smtc' ? 'auto' : (s.lyrics.mediaSource || 'auto') },
+        radio: { enabled247: true, category: cat }
+      });
+      radioService.start(cat);
+      applyWindowSettings(updated);
+      evaluateActiveMedia();
+      return;
+    }
+
     if (winMediaBridge && winMediaBridge.available) {
       const dur = (latestPlayback && latestPlayback.durationMs) || 0;
       winMediaBridge.sendMediaCommand(command, clampedVal, dur);
+    }
+  });
+
+  ipcMain.on('radio:set-category', (_event, category) => {
+    if (!radioService || typeof category !== 'string') return;
+    const curSource = settingsStore.get().lyrics.mediaSource;
+    const nextSource = curSource === 'smtc' || curSource === 'chrome' ? 'auto' : curSource;
+    const updated = settingsStore.update({
+      lyrics: { mediaSource: nextSource },
+      radio: { category, enabled247: true }
+    });
+    radioService.setCategory(updated.radio.category);
+    applyWindowSettings(updated);
+    evaluateActiveMedia();
+  });
+
+  ipcMain.on('radio:toggle-247', (_event, enabled) => {
+    if (!radioService) return;
+    const updated = settingsStore.update({ radio: { enabled247: Boolean(enabled) } });
+    if (updated.radio.enabled247) {
+      radioService.start(updated.radio.category);
+    } else {
+      radioService.stop();
+    }
+    applyWindowSettings(updated);
+    evaluateActiveMedia();
+  });
+
+  ipcMain.on('radio:stream-error', () => {
+    if (radioService && radioService.active && radioService.isPlaying) {
+      radioService.nextStation();
     }
   });
 
@@ -955,7 +1010,11 @@ async function evaluateActiveMedia() {
 
   const chromeFresh = Boolean(latestChromePayload && (Date.now() - latestChromeAt) < 8000);
   const chromePlaying = Boolean(chromeFresh && latestChromePayload.isPlaying);
-  const smtcActive = Boolean(latestSmtcPayload && latestSmtcPayload.active && latestSmtcPayload.title);
+  const smtcAppLower = (latestSmtcPayload && latestSmtcPayload.sourceApp ? latestSmtcPayload.sourceApp : '').toLowerCase();
+  const smtcIsSelf = smtcAppLower.includes('lyricfloat') || smtcAppLower.includes('electron');
+  const smtcIsBrowser = smtcAppLower.includes('chrome') || smtcAppLower.includes('msedge') || smtcAppLower.includes('brave');
+  const smtcActive = Boolean(!smtcIsSelf && latestSmtcPayload && latestSmtcPayload.active && latestSmtcPayload.title);
+  const radioState = radioService ? radioService.getState() : null;
 
   let chosen = null;
   let origin = 'none';
@@ -970,16 +1029,39 @@ async function evaluateActiveMedia() {
       chosen = latestSmtcPayload;
       origin = 'smtc';
     }
+  } else if (sourcePref === 'radio') {
+    if (radioState && radioState.active) {
+      chosen = radioState;
+      origin = 'radio';
+    }
   } else {
-    // Auto: Prefer Chrome Spotify Web when playing or recently updated alongside browser SMTC
-    const smtcAppLower = (latestSmtcPayload && latestSmtcPayload.sourceApp ? latestSmtcPayload.sourceApp : '').toLowerCase();
-    const smtcIsBrowser = smtcAppLower.includes('chrome') || smtcAppLower.includes('msedge') || smtcAppLower.includes('brave');
+    // Auto: Prefer Chrome Spotify Web -> external Windows SMTC -> 24/7 Radio
     if (chromePlaying || (chromeFresh && (!smtcActive || smtcIsBrowser))) {
       chosen = latestChromePayload;
       origin = 'chrome';
+    } else if (smtcActive && latestSmtcPayload.isPlaying) {
+      chosen = latestSmtcPayload;
+      origin = 'smtc';
+    } else if (radioState && radioState.active) {
+      chosen = radioState;
+      origin = 'radio';
     } else if (smtcActive) {
       chosen = latestSmtcPayload;
       origin = 'smtc';
+    }
+  }
+
+  // Keep renderer <audio> stream synced to radio state when radio is the active origin
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (origin === 'radio' && radioState && radioState.active) {
+      mainWindow.webContents.send('radio:command', {
+        action: radioState.isPlaying ? 'play' : 'pause',
+        url: radioState.station.url,
+        stationId: radioState.station.id,
+        category: radioState.category
+      });
+    } else {
+      mainWindow.webContents.send('radio:command', { action: 'stop' });
     }
   }
 
@@ -1011,7 +1093,7 @@ async function evaluateActiveMedia() {
 
   const effectivePayload = {
     ...chosen,
-    source: origin === 'smtc' ? (chosen.sourceApp || 'Windows Media') : (chosen.source || 'spotify-web'),
+    source: origin === 'smtc' ? (chosen.sourceApp || 'Windows Media') : origin === 'radio' ? `Radio • ${chosen.categoryLabel}` : (chosen.source || 'spotify-web'),
     activeOrigin: origin,
     systemVolume: latestSystemAudio.volume,
     systemMuted: latestSystemAudio.muted,
@@ -1133,6 +1215,16 @@ app.whenReady().then(() => {
   });
   winMediaBridge.start();
 
+  radioService = new RadioService();
+  radioService.on('state', () => {
+    evaluateActiveMedia();
+  });
+  if (loadedSettings.radio && loadedSettings.radio.enabled247) {
+    mainWindow.once('ready-to-show', () => {
+      radioService.start(loadedSettings.radio.category || 'english');
+    });
+  }
+
   // Stale Chrome heartbeat guard so closing Chrome falls back to Windows SMTC automatically
   setInterval(() => {
     if (latestChromePayload && Date.now() - latestChromeAt > 10000) {
@@ -1177,6 +1269,9 @@ app.on('will-quit', () => {
   }
   if (winMediaBridge) {
     winMediaBridge.stop();
+  }
+  if (radioService) {
+    radioService.stop();
   }
 });
 
