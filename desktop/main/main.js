@@ -175,6 +175,50 @@ function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter =
   return { x: nextX, y: nextY, width: Math.round(targetW), height: Math.round(targetH) };
 }
 
+function buildRoundedRectShape(width, height, radius) {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  const r = Math.max(0, Math.min(Math.floor(Math.min(w, h) / 2), Math.round(radius)));
+  if (r <= 1) return [{ x: 0, y: 0, width: w, height: h }];
+
+  const rects = [];
+  for (let y = 0; y < r; y++) {
+    const dy = r - y - 0.5;
+    const dx = Math.sqrt(Math.max(0, r * r - dy * dy));
+    const inset = Math.max(0, Math.floor(r - dx));
+    rects.push({ x: inset, y, width: Math.max(1, w - inset * 2), height: 1 });
+  }
+  const midH = h - r * 2;
+  if (midH > 0) {
+    rects.push({ x: 0, y: r, width: w, height: midH });
+  }
+  for (let i = 0; i < r; i++) {
+    const y = h - r + i;
+    const dy = i + 0.5;
+    const dx = Math.sqrt(Math.max(0, r * r - dy * dy));
+    const inset = Math.max(0, Math.floor(r - dx));
+    rects.push({ x: inset, y, width: Math.max(1, w - inset * 2), height: 1 });
+  }
+  return rects;
+}
+
+function getEffectiveCornerRadius(height, settings) {
+  const s = settings || (settingsStore ? settingsStore.get() : null);
+  const isIsland = Boolean(s && s.window && s.window.dynamicIsland);
+  const isSpotify = Boolean(s && s.lyrics && s.lyrics.syncMode === 'spotify');
+  if (isIsland && !isExpandedMode && !isSpotify) return Math.floor(height / 2);
+  if (isIsland && isExpandedMode) return 26;
+  return (s && s.appearance && s.appearance.borderRadius) || 22;
+}
+
+function applyWidgetShape(width, height, settings = null) {
+  if (!mainWindow || mainWindow.isDestroyed() || typeof mainWindow.setShape !== 'function') return;
+  try {
+    const r = getEffectiveCornerRadius(height, settings);
+    mainWindow.setShape(buildRoundedRectShape(width, height, r));
+  } catch {}
+}
+
 /**
  * Immediate resize (used during interactive slider scrubbing / corner dragging).
  */
@@ -189,16 +233,26 @@ function resizeWidgetWindowImmediate(targetW, targetH, settings = null) {
     bounds.width === target.width &&
     bounds.height === target.height
   ) {
+    applyWidgetShape(target.width, target.height, settings);
     return;
   }
   // Never toggle setResizable() on Windows 11 (that causes Win32 DWM to repaint a ghost caption bar!)
   mainWindow.setBounds(target);
+  applyWidgetShape(target.width, target.height, settings);
+}
+
+function appleSpringEase(t) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const raw = 1 - Math.exp(-7.2 * t) * Math.cos(3.8 * t);
+  const endVal = 1 - Math.exp(-7.2) * Math.cos(3.8);
+  return Math.min(1.03, raw / endVal);
 }
 
 /**
- * Apple Dynamic-Island style smooth 60fps window bounds morph between Mini <-> Full Player.
+ * Apple Dynamic-Island style smooth 60fps spring window bounds morph between Mini <-> Full Player.
  */
-function animateWidgetMorph(targetW, targetH, durationMs = 280, settings = null) {
+function animateWidgetMorph(targetW, targetH, durationMs = 320, settings = null) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   stopMorphAnimation();
 
@@ -211,6 +265,7 @@ function animateWidgetMorph(targetW, targetH, durationMs = 280, settings = null)
     startBounds.width === endBounds.width &&
     startBounds.height === endBounds.height
   ) {
+    applyWidgetShape(endBounds.width, endBounds.height, settings);
     return;
   }
 
@@ -224,14 +279,15 @@ function animateWidgetMorph(targetW, targetH, durationMs = 280, settings = null)
 
     const elapsed = Date.now() - startTime;
     const t = Math.min(1, elapsed / durationMs);
-    const ease = 1 - Math.pow(1 - t, 5);
+    const ease = t >= 1 ? 1 : appleSpringEase(t);
 
     const curX = Math.round(startBounds.x + (endBounds.x - startBounds.x) * ease);
     const curY = Math.round(startBounds.y + (endBounds.y - startBounds.y) * ease);
-    const curW = Math.round(startBounds.width + (endBounds.width - startBounds.width) * ease);
-    const curH = Math.round(startBounds.height + (endBounds.height - startBounds.height) * ease);
+    const curW = Math.max(120, Math.round(startBounds.width + (endBounds.width - startBounds.width) * ease));
+    const curH = Math.max(32, Math.round(startBounds.height + (endBounds.height - startBounds.height) * ease));
 
     mainWindow.setBounds({ x: curX, y: curY, width: curW, height: curH });
+    applyWidgetShape(curW, curH, settings);
 
     if (t >= 1) {
       stopMorphAnimation();
@@ -248,7 +304,7 @@ function getTargetDimensions(settings) {
   if (isExpandedMode) {
     return {
       targetW: Math.min(Math.max(isIsland ? 444 : 420, settings.window.width), Math.max(444, Math.round(disp.workArea.width * 0.65))),
-      targetH: isSpotifyMode ? Math.max(296, settings.window.height) : Math.max(212, settings.window.height)
+      targetH: isSpotifyMode ? Math.max(296, settings.window.height) : Math.max(222, settings.window.height)
     };
   }
   if (isIsland) {
@@ -259,8 +315,8 @@ function getTargetDimensions(settings) {
       };
     }
     return lastIsPlaying
-      ? { targetW: Math.min(maxResponsiveW, Math.max(296, Math.min(400, settings.window.width))), targetH: 44 }
-      : { targetW: 216, targetH: 38 };
+      ? { targetW: Math.min(maxResponsiveW, Math.max(312, Math.min(400, settings.window.width))), targetH: 42 }
+      : { targetW: 196, targetH: 36 };
   }
   if (isSpotifyMode) {
     return {
@@ -304,7 +360,7 @@ function applyWindowSettings(settings, { animateMorph = false, meta = null } = {
 
   const { targetW, targetH } = getTargetDimensions(settings);
   if (animateMorph) {
-    animateWidgetMorph(targetW, targetH, 280, settings);
+    animateWidgetMorph(targetW, targetH, 320, settings);
   } else {
     resizeWidgetWindowImmediate(targetW, targetH, settings);
   }

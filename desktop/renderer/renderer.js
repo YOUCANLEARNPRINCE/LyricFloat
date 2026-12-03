@@ -540,11 +540,7 @@ function handlePlaybackMessage(msg) {
     eqBarsEl.hidden = !isPlaying;
 
     if (activeOrigin === 'radio' && (!durationMs || durationMs <= 0)) {
-      expPosEl.textContent = isPlaying ? 'LIVE' : 'PAUSED';
-      expDurEl.textContent = '24/7';
-      expBarFillEl.style.width = isPlaying ? '100%' : '0%';
-      expBarThumbEl.style.left = isPlaying ? '100%' : '0%';
-      miniProgressFillEl.style.width = isPlaying ? '100%' : '0%';
+      updateProgressBars(0);
     }
 
     btnShuffle.classList.toggle('is-on', Boolean(shuffle));
@@ -1086,15 +1082,17 @@ async function init() {
       iconPauseEl.hidden = false;
       eqBarsEl.hidden = false;
       widgetEl.classList.add('is-playing');
+      updateProgressBars(0);
     }
   });
 
   radioAudio.addEventListener('pause', () => {
-    if (currentTrackMeta.activeOrigin === 'radio') {
+    if (!radioShouldPlay && currentTrackMeta.activeOrigin === 'radio') {
       iconPlayEl.hidden = false;
       iconPauseEl.hidden = true;
       eqBarsEl.hidden = true;
       widgetEl.classList.remove('is-playing');
+      updateProgressBars(0);
     }
   });
 
@@ -1113,6 +1111,11 @@ async function init() {
       if (!cmd) return;
       if (cmd.action === 'play' && cmd.url) {
         radioShouldPlay = true;
+        iconPlayEl.hidden = true;
+        iconPauseEl.hidden = false;
+        eqBarsEl.hidden = false;
+        widgetEl.classList.add('is-playing');
+        updateProgressBars(0);
         if (currentRadioStationId !== cmd.stationId || radioAudio.src !== cmd.url) {
           currentRadioStationId = cmd.stationId || '';
           radioAudio.src = cmd.url;
@@ -1121,6 +1124,11 @@ async function init() {
       } else if (cmd.action === 'pause') {
         radioShouldPlay = false;
         radioAudio.pause();
+        iconPlayEl.hidden = false;
+        iconPauseEl.hidden = true;
+        eqBarsEl.hidden = true;
+        widgetEl.classList.remove('is-playing');
+        updateProgressBars(0);
       } else if (cmd.action === 'stop') {
         radioShouldPlay = false;
         currentRadioStationId = '';
