@@ -58,9 +58,19 @@ class PipeServer extends EventEmitter {
     });
 
     this.server.on('error', (err) => {
+      if (err && err.code === 'EADDRINUSE' && !this.stopped) {
+        setTimeout(() => {
+          if (this.server && !this.stopped && !this.server.listening) {
+            try {
+              this.server.listen(this.pipePath);
+            } catch {}
+          }
+        }, 1200).unref();
+      }
       this.emit('error', err);
     });
 
+    this.stopped = false;
     this.server.listen(this.pipePath, () => {
       this.emit('listening', this.pipePath);
     });
@@ -76,6 +86,7 @@ class PipeServer extends EventEmitter {
   }
 
   stop() {
+    this.stopped = true;
     for (const client of this.clients) {
       client.destroy();
     }

@@ -23,6 +23,7 @@ const { RadioService } = require('./radio-service');
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
+  process.exit(0);
 }
 
 // Allow 24/7 standalone radio audio to auto-play on startup without requiring a click
@@ -1213,6 +1214,7 @@ async function handlePipeMessage(msg) {
 }
 
 app.whenReady().then(() => {
+  if (!gotLock) return;
   const userDataDir = app.getPath('userData');
   settingsStore = new SettingsStore(userDataDir);
   const loadedSettings = settingsStore.load();
@@ -1249,6 +1251,9 @@ app.whenReady().then(() => {
 
   pipeServer = new PipeServer();
   pipeServer.on('message', handlePipeMessage);
+  pipeServer.on('error', () => {
+    // Handled gracefully by PipeServer retry; prevent uncaughtException popup
+  });
   pipeServer.start();
 
   winMediaBridge = new WinMediaBridge({
