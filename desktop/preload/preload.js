@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   startResize: (screenX, screenY) => ipcRenderer.send('widget:resize-start', screenX, screenY),
   moveResize: (screenX, screenY) => ipcRenderer.send('widget:resize-move', screenX, screenY),
   setHoverUnlock: (hovering) => ipcRenderer.send('widget:hover-unlock', Boolean(hovering)),
+  setNotchHover: (hovering) => ipcRenderer.send('widget:notch-hover', Boolean(hovering)),
   setExpanded: (expanded) => ipcRenderer.send('widget:set-expanded', Boolean(expanded)),
   toggleExpanded: () => ipcRenderer.send('widget:toggle-expanded'),
   toggleHudEdit: () => ipcRenderer.send('widget:toggle-hud-edit'),

@@ -74,6 +74,40 @@ const volBarThumbEl = document.getElementById('vol-bar-thumb');
 const hoverActionsEl = document.getElementById('hover-actions');
 const expControlsEl = document.getElementById('exp-controls');
 
+const islandToastEl = document.getElementById('island-toast');
+const islandToastIconEl = document.getElementById('island-toast-icon');
+const islandToastLabelEl = document.getElementById('island-toast-label');
+const islandToastBarEl = document.getElementById('island-toast-bar');
+const islandToastFillEl = document.getElementById('island-toast-fill');
+const islandToastValEl = document.getElementById('island-toast-val');
+
+let islandToastTimer = null;
+let lastNotchTrackKey = '';
+let lastNotchVolBucket = -1;
+
+function showIslandToast({ iconSvg = '', label = '', progressRatio = null, valueText = '', durationMs = 1700 }) {
+  if (!widgetEl.classList.contains('island-mode') || isExpanded) return;
+  if (islandToastTimer) clearTimeout(islandToastTimer);
+
+  islandToastIconEl.innerHTML = iconSvg || '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M9 18V5l12-2v13"/></svg>';
+  islandToastLabelEl.textContent = label;
+  if (typeof progressRatio === 'number') {
+    islandToastBarEl.hidden = false;
+    islandToastFillEl.style.width = `${Math.max(0, Math.min(100, Math.round(progressRatio * 100)))}%`;
+  } else {
+    islandToastBarEl.hidden = true;
+  }
+  islandToastValEl.textContent = valueText || '';
+  islandToastEl.hidden = false;
+  widgetEl.classList.add('has-toast');
+
+  islandToastTimer = setTimeout(() => {
+    islandToastTimer = null;
+    widgetEl.classList.remove('has-toast');
+    islandToastEl.hidden = true;
+  }, durationMs);
+}
+
 let isScrubbingVol = false;
 let currentVolumeRatio = 1.0;
 let currentMuted = false;
@@ -531,6 +565,16 @@ function handlePlaybackMessage(msg) {
     currentTrackMeta = { title, artist, artworkUrl: artworkUrl || '', durationMs: durationMs || 0, activeOrigin: activeOrigin || 'none' };
     widgetEl.classList.toggle('is-playing', Boolean(isPlaying));
 
+    const trackKey = `${artist || ''}|${title || ''}`;
+    if (isPlaying && title && trackKey !== lastNotchTrackKey) {
+      lastNotchTrackKey = trackKey;
+      showIslandToast({
+        label: artist ? `${title} — ${artist}` : title,
+        valueText: activeOrigin === 'radio' ? 'LIVE' : '',
+        durationMs: 2200
+      });
+    }
+
     miniTitleEl.textContent = title || 'Unknown';
     miniArtistEl.textContent = artist || '';
     expTitleEl.textContent = title || 'Unknown';
@@ -964,6 +1008,33 @@ function setupInteractions() {
   widgetEl.addEventListener('pointerup', endDrag);
   widgetEl.addEventListener('pointercancel', endDrag);
 
+  widgetEl.addEventListener('mouseenter', () => {
+    if (window.lyricFloatAPI.setNotchHover) window.lyricFloatAPI.setNotchHover(true);
+  });
+  widgetEl.addEventListener('mouseleave', () => {
+    if (window.lyricFloatAPI.setNotchHover) window.lyricFloatAPI.setNotchHover(false);
+  });
+
+  // Mouse wheel directly on collapsed Notch adjusts System Volume + shows Volume Pop-Up
+  widgetEl.addEventListener('wheel', (e) => {
+    if (!widgetEl.classList.contains('island-mode') || isExpanded) return;
+    if (e.target.closest('.vol-controller')) return;
+    e.preventDefault();
+    const step = e.deltaY < 0 ? 0.05 : -0.05;
+    const base = currentMuted ? 0 : currentVolumeRatio;
+    const next = Math.max(0, Math.min(1, base + step));
+    lastManualVolSetAt = performance.now();
+    applyVolumeUI(next, next === 0);
+    window.lyricFloatAPI.sendMediaCommand('SET_VOLUME', next);
+    showIslandToast({
+      iconSvg: '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+      label: 'Volume',
+      progressRatio: next,
+      valueText: `${Math.round(next * 100)}%`,
+      durationMs: 1500
+    });
+  }, { passive: false });
+
   widgetEl.addEventListener('dblclick', (e) => {
     if (isClickThrough || isHudEdit || e.target.closest('button') || e.target.closest('.resize-grip') || e.target.closest('.sp-line')) {
       return;
@@ -1064,6 +1135,17 @@ async function init() {
   window.lyricFloatAPI.onLyricsLoaded(handleLyricsLoaded);
   if (window.lyricFloatAPI.onAudioState) {
     window.lyricFloatAPI.onAudioState((audio) => {
+      const bucket = audio.muted ? 0 : Math.round((audio.volume ?? 1) * 100);
+      if (lastNotchVolBucket !== -1 && bucket !== lastNotchVolBucket) {
+        showIslandToast({
+          iconSvg: '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+          label: audio.muted ? 'Muted' : 'Volume',
+          progressRatio: audio.muted ? 0 : (audio.volume ?? 1),
+          valueText: audio.muted ? '0%' : `${bucket}%`,
+          durationMs: 1500
+        });
+      }
+      lastNotchVolBucket = bucket;
       if (!isScrubbingVol && performance.now() - lastManualVolSetAt > 350) {
         applyVolumeUI(audio.volume, audio.muted);
       }

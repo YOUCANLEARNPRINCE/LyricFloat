@@ -46,6 +46,9 @@ let lastIsPlaying = false;
 let isExpandedMode = false;
 let isHudEditMode = false;
 let hoveringUnlockBadge = false;
+let isNotchHovered = false;
+let isNotchDormant = false;
+let notchDormantTimer = null;
 let lastEffectiveIgnoreMouse = null;
 
 let morphAnimTimer = null;
@@ -335,9 +338,17 @@ function getTargetDimensions(settings) {
         targetH: Math.max(176, settings.window.height)
       };
     }
-    return lastIsPlaying
-      ? { targetW: Math.min(maxResponsiveW, Math.max(312, Math.min(400, settings.window.width))), targetH: 42 }
-      : { targetW: 196, targetH: 36 };
+    if (isNotchDormant && !isNotchHovered && !lastIsPlaying) {
+      return { targetW: 124, targetH: 12 };
+    }
+    const baseW = lastIsPlaying
+      ? Math.min(maxResponsiveW, Math.max(312, Math.min(400, settings.window.width)))
+      : 196;
+    const baseH = lastIsPlaying ? 42 : 36;
+    return {
+      targetW: isNotchHovered ? Math.min(maxResponsiveW + 46, baseW + 46) : baseW,
+      targetH: baseH
+    };
   }
   if (isSpotifyMode) {
     return {
@@ -359,6 +370,31 @@ function syncIgnoreMouseEvents(clickThrough) {
   } else {
     mainWindow.setIgnoreMouseEvents(false);
   }
+}
+
+function refreshNotchDormantTimer(settings) {
+  if (notchDormantTimer) {
+    clearTimeout(notchDormantTimer);
+    notchDormantTimer = null;
+  }
+  const s = settings || (settingsStore ? settingsStore.get() : null);
+  const isIsland = Boolean(s && s.window && s.window.dynamicIsland);
+  if (!isIsland || isExpandedMode || lastIsPlaying || isNotchHovered) {
+    if (isNotchDormant) {
+      isNotchDormant = false;
+      if (s) applyWindowSettings(s, { animateMorph: true });
+    }
+    return;
+  }
+  notchDormantTimer = setTimeout(() => {
+    notchDormantTimer = null;
+    const cur = settingsStore ? settingsStore.get() : null;
+    if (cur && cur.window && cur.window.dynamicIsland && !isExpandedMode && !lastIsPlaying && !isNotchHovered) {
+      isNotchDormant = true;
+      applyWindowSettings(cur, { animateMorph: true });
+    }
+  }, 20000);
+  if (notchDormantTimer.unref) notchDormantTimer.unref();
 }
 
 function syncVisibility(settings) {
@@ -899,6 +935,19 @@ function setupIpc() {
     }
   });
 
+  ipcMain.on('widget:notch-hover', (_event, hovering) => {
+    const next = Boolean(hovering);
+    if (next === isNotchHovered) return;
+    isNotchHovered = next;
+    const s = settingsStore ? settingsStore.get() : null;
+    if (!s || !s.window || !s.window.dynamicIsland || isExpandedMode) return;
+    if (isNotchHovered && isNotchDormant) {
+      isNotchDormant = false;
+    }
+    applyWindowSettings(s, { animateMorph: true });
+    refreshNotchDormantTimer(s);
+  });
+
   ipcMain.on('widget:drag-start', (_event, screenX, screenY) => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) return;
@@ -1194,8 +1243,10 @@ async function evaluateActiveMedia() {
   lastIsPlaying = Boolean(isPlaying);
   syncVisibility(s);
   if (prevIsPlaying !== lastIsPlaying && s.window && s.window.dynamicIsland && !isExpandedMode) {
+    isNotchDormant = false;
     applyWindowSettings(s, { animateMorph: true });
   }
+  refreshNotchDormantTimer(s);
 
   const baseKey = `${String(artist).toLowerCase().trim()}|${String(title).toLowerCase().trim()}`;
   const hasDur = Number(durationMs) > 1000;
