@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 const {
   app,
@@ -94,6 +95,25 @@ function createTrayIcon() {
 
   return nativeImage.createFromBuffer(buf, { width: size, height: size });
 }
+
+function getAppIcon() {
+  try {
+    const icoPath = path.join(__dirname, '../assets/icon.ico');
+    if (fs.existsSync(icoPath)) {
+      const img = nativeImage.createFromPath(icoPath);
+      if (img && !img.isEmpty()) return img;
+    }
+  } catch {}
+  return createTrayIcon();
+}
+
+process.on('uncaughtException', (err) => {
+  try {
+    const logDir = app.getPath('userData');
+    fs.mkdirSync(logDir, { recursive: true });
+    fs.appendFileSync(path.join(logDir, 'startup.log'), `[${new Date().toISOString()}] ${err && err.stack ? err.stack : err}\n`);
+  } catch {}
+});
 
 function getDefaultPosition(width, height) {
   const primary = screen.getPrimaryDisplay();
@@ -1220,22 +1240,24 @@ app.whenReady().then(() => {
   const loadedSettings = settingsStore.load();
 
   // Auto-harden Chrome & Edge native messaging registration on startup
-  const hostStatus = getNativeHostStatus({
-    extensionId: loadedSettings.system.extensionId,
-    localAppDataDir: process.env.LOCALAPPDATA,
-    appDir: __dirname,
-    isPackaged: app.isPackaged,
-    resourcesPath: process.resourcesPath
-  });
-  if (!hostStatus.ok && hostStatus.hostExeExists) {
-    ensureNativeHostRegistered({
+  try {
+    const hostStatus = getNativeHostStatus({
       extensionId: loadedSettings.system.extensionId,
       localAppDataDir: process.env.LOCALAPPDATA,
       appDir: __dirname,
       isPackaged: app.isPackaged,
       resourcesPath: process.resourcesPath
     });
-  }
+    if (!hostStatus.ok && hostStatus.hostExeExists) {
+      ensureNativeHostRegistered({
+        extensionId: loadedSettings.system.extensionId,
+        localAppDataDir: process.env.LOCALAPPDATA,
+        appDir: __dirname,
+        isPackaged: app.isPackaged,
+        resourcesPath: process.resourcesPath
+      });
+    }
+  } catch {}
 
   cacheStore = new CacheStore(userDataDir, {
     maxEntries: loadedSettings.lyrics.maxCacheEntries,
@@ -1274,7 +1296,9 @@ app.whenReady().then(() => {
     latestSmtcPayload = smtcState;
     evaluateActiveMedia();
   });
-  winMediaBridge.start();
+  try {
+    winMediaBridge.start();
+  } catch {}
 
   radioService = new RadioService();
   radioService.on('state', () => {
@@ -1283,6 +1307,13 @@ app.whenReady().then(() => {
   if (loadedSettings.radio && loadedSettings.radio.enabled247) {
     mainWindow.once('ready-to-show', () => {
       radioService.start(loadedSettings.radio.category || 'english');
+    });
+  }
+
+  // On brand-new PC first run, open Studio so the user immediately sees the app & controls
+  if (settingsStore.isFirstRun) {
+    mainWindow.once('ready-to-show', () => {
+      openSettingsWindow('vibe');
     });
   }
 
@@ -1295,12 +1326,16 @@ app.whenReady().then(() => {
     }
   }, 3000).unref();
 
-  tray = new Tray(createTrayIcon());
-  tray.setToolTip('LyricFloat — Click for Studio');
-  tray.on('click', () => openSettingsWindow('vibe'));
-  refreshTrayMenu();
+  try {
+    tray = new Tray(getAppIcon());
+    tray.setToolTip('LyricFloat — Click for Studio');
+    tray.on('click', () => openSettingsWindow('vibe'));
+    refreshTrayMenu();
+  } catch {}
 
-  globalShortcut.register('CommandOrControl+Shift+L', toggleClickThrough);
+  try {
+    globalShortcut.register('CommandOrControl+Shift+L', toggleClickThrough);
+  } catch {}
 
   const ensureOnDisplay = () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;

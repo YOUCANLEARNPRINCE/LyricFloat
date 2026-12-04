@@ -220,6 +220,7 @@ class SettingsStore {
     this.filePath = path.join(userDataDir, 'settings.json');
     this.settings = validateSettings(null);
     this.saveTimer = null;
+    this.isFirstRun = false;
   }
 
   load() {
@@ -228,7 +229,9 @@ class SettingsStore {
         const rawText = fs.readFileSync(this.filePath, 'utf8');
         const parsed = JSON.parse(rawText);
         this.settings = validateSettings(parsed);
+        this.isFirstRun = false;
       } else {
+        this.isFirstRun = true;
         this.settings = validateSettings(null);
         this.saveSync();
       }

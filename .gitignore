@@ -11,4 +11,5 @@ desktop/assets/icon.ico
 mobile/.gradle/
 mobile/app/build/
 mobile/local.properties
+mobile/*.jks
 *.apk
