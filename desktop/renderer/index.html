@@ -28,26 +28,6 @@
       </svg>
     </button>
 
-    <!-- Hover Quick Controls (with Dock Magnification) -->
-    <div id="hover-actions" class="hover-actions">
-      <button id="btn-sync-mode" class="mode-pill dock-item" title="Switch Lyrics Type: Word / Line / Spotify" type="button">Word</button>
-      <button id="btn-hud-edit" class="micro-btn dock-item" title="Custom HUD Layout" type="button">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>
-        </svg>
-      </button>
-      <button id="btn-studio" class="micro-btn dock-item" title="Open LyricFloat Studio" type="button">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-      </button>
-      <button id="btn-expand" class="micro-btn dock-item" title="Full Player Morph (Double-Click)" type="button">
-        <svg id="icon-expand" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
-        </svg>
-      </button>
-    </div>
-
     <!-- Custom HUD Live Builder Toolbar -->
     <div id="hud-toolbar" class="hud-toolbar" hidden>
       <span class="hud-tag">Drag:</span>
@@ -63,7 +43,7 @@
       <!-- MINI / CUSTOM HUD / SPOTIFY VIEW -->
       <section id="compact-view" class="compact-view is-active">
         <div class="mini-body">
-          <div id="mini-art-wrap" class="mini-art-wrap" hidden>
+          <div id="mini-art-wrap" class="mini-art-wrap">
             <img id="mini-art" class="mini-art" alt="" hidden />
             <div id="mini-art-fallback" class="mini-art-fallback">♪</div>
             <div class="vinyl-hole"></div>
@@ -105,26 +85,28 @@
         </div>
       </section>
 
-      <!-- EXPANDED FULL PLAYER VIEW (V2 4-Page Notch) -->
+      <!-- EXPANDED FULL PLAYER VIEW (V2 Beta Clean V1-Style) -->
       <section id="expanded-view" class="expanded-view">
-        <div class="expanded-pages">
-          <!-- Page 0: Music & Lyrics -->
-          <div id="exp-page-0" class="exp-page is-active" data-page="0">
-            <div class="expanded-top">
-              <div id="exp-art-card" class="art-wrap is-paused">
-                <img id="exp-art" class="exp-art" alt="" hidden />
-                <div id="exp-art-fallback" class="exp-art-fallback">♪</div>
-                <div id="exp-source-badge" class="exp-source-badge" title="Audio Source">♪</div>
-              </div>
+        <div class="expanded-top">
+          <div id="exp-art-card" class="art-wrap is-paused">
+            <img id="exp-art" class="exp-art" alt="" hidden />
+            <div id="exp-art-fallback" class="exp-art-fallback">♪</div>
+            <div id="exp-source-badge" class="exp-source-badge" title="Audio Source">♪</div>
+          </div>
 
-              <div class="exp-meta">
-                <div class="exp-title-row">
-                  <div id="exp-title" class="exp-title">LyricFloat</div>
-                  <div id="eq-bars" class="eq-bars eq-bars-v2" hidden>
-                    <span></span><span></span><span></span><span></span><span></span><span></span>
-                  </div>
+          <div class="exp-meta">
+            <div class="exp-title-row">
+              <div id="exp-title" class="exp-title">LyricFloat</div>
+              <div class="exp-title-actions">
+                <div id="eq-bars" class="eq-bars eq-bars-v2" hidden>
+                  <span></span><span></span><span></span><span></span>
                 </div>
-                <div id="exp-artist" class="exp-artist">Play any song on open.spotify.com</div>
+                <button id="btn-collapse-exp" class="collapse-chip" title="Collapse to Mini Player" type="button">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="exp-artist" class="exp-artist">Play any song on open.spotify.com</div>
 
             <!-- Interactive Music Seek Slider -->
             <div class="exp-progress-row">
@@ -138,156 +120,75 @@
               <span id="exp-dur" class="exp-time">0:00</span>
             </div>
 
-            <!-- Transport + Sound Controller Bar with macOS Dock Magnification -->
+            <!-- Transport + Live Volume Controller (No Shuffle, No Dots) -->
             <div class="exp-controls-row">
               <div id="exp-controls" class="exp-controls">
-                <button id="btn-shuffle" class="ctrl-btn ctrl-sub dock-item" title="Shuffle" type="button">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>
-                  </svg>
-                </button>
                 <button id="btn-prev" class="ctrl-btn dock-item" title="Previous Track" type="button">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                     <path d="M6 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm3.4 7.8a1 1 0 0 1 0-1.6l8.5-6A1 1 0 0 1 19.5 6v12a1 1 0 0 1-1.6.8l-8.5-6z"/>
                   </svg>
                 </button>
                 <button id="btn-play" class="ctrl-btn ctrl-btn-main dock-item" title="Play / Pause" type="button">
-                  <svg id="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <svg id="icon-play" viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
                     <path d="M8 5.14v14l11-7-11-7z"/>
                   </svg>
-                  <svg id="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" hidden>
+                  <svg id="icon-pause" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" hidden>
                     <rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/>
                   </svg>
                 </button>
                 <button id="btn-next" class="ctrl-btn dock-item" title="Next Track" type="button">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                     <path d="M18 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zM5 6a1 1 0 0 1 1.6-.8l8.5 6a1 1 0 0 1 0 1.6l-8.5 6A1 1 0 0 1 5 18V6z"/>
                   </svg>
                 </button>
                 <button id="btn-repeat" class="ctrl-btn ctrl-sub dock-item" title="Repeat" type="button">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
                   </svg>
                 </button>
               </div>
 
-              <!-- Sound / Volume Controller -->
+              <!-- Live-Synced Volume Controller -->
               <div class="vol-controller" id="vol-controller">
                 <button id="btn-mute" class="ctrl-btn ctrl-sub dock-item" title="Mute / Unmute" type="button">
-                  <svg id="icon-vol-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                  <svg id="icon-vol-on" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
                   </svg>
-                  <svg id="icon-vol-mute" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                  <svg id="icon-vol-mute" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
                   </svg>
                 </button>
-                <div id="vol-slider" class="vol-bar-hit" title="Drag to adjust Spotify volume">
+                <div id="vol-slider" class="vol-bar-hit" title="Drag to adjust volume">
                   <div class="vol-bar-track">
                     <div id="vol-bar-fill" class="vol-bar-fill"></div>
                   </div>
                   <div id="vol-bar-thumb" class="vol-bar-thumb"></div>
                 </div>
+                <span id="vol-pct" class="vol-pct">100%</span>
               </div>
             </div>
           </div>
         </div>
 
-            <div id="exp-lyrics-box" class="exp-lyrics-box">
-              <div id="exp-lyric" class="exp-lyric"></div>
-              <div id="exp-lyric-next" class="exp-lyric-next"></div>
-            </div>
-
-            <div id="exp-spotify-feed" class="spotify-feed spotify-feed-exp" hidden></div>
-          </div>
-
-          <!-- Page 1: 24/7 Radio -->
-          <div id="exp-page-1" class="exp-page" data-page="1">
-            <div class="v2-page-header">
-              <span class="v2-page-title">24/7 Live Radio</span>
-              <button id="exp-radio-toggle" class="v2-pill-btn" type="button">Enable 24/7</button>
-            </div>
-            <div class="v2-radio-cards">
-              <button class="v2-radio-card" data-cat="english" type="button">
-                <span class="v2-radio-lang">English</span>
-                <span class="v2-radio-sub">Chill &amp; Pop</span>
-              </button>
-              <button class="v2-radio-card" data-cat="hindi" type="button">
-                <span class="v2-radio-lang">Hindi</span>
-                <span class="v2-radio-sub">Bollywood</span>
-              </button>
-              <button class="v2-radio-card" data-cat="gujarati" type="button">
-                <span class="v2-radio-lang">Gujarati</span>
-                <span class="v2-radio-sub">Folk &amp; Hits</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Page 2: Hardware & Clock -->
-          <div id="exp-page-2" class="exp-page" data-page="2">
-            <div class="v2-page-header">
-              <span class="v2-page-title">Hardware &amp; Clock</span>
-              <span id="v2-clock-date" class="v2-clock-date">--</span>
-            </div>
-            <div class="v2-hw-grid">
-              <div class="v2-hw-clock-box">
-                <div id="v2-clock-time" class="v2-clock-time">00:00</div>
-                <div class="v2-hw-sub">Local Time</div>
-              </div>
-              <div class="v2-hw-stats">
-                <div class="v2-stat-row">
-                  <div class="v2-stat-head"><span>CPU</span><span id="v2-cpu-val">0%</span></div>
-                  <div class="v2-stat-bar"><div id="v2-cpu-fill" class="v2-stat-fill"></div></div>
-                </div>
-                <div class="v2-stat-row">
-                  <div class="v2-stat-head"><span>RAM</span><span id="v2-ram-val">0.0 / 0.0 GB</span></div>
-                  <div class="v2-stat-bar"><div id="v2-ram-fill" class="v2-stat-fill"></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Page 3: Mini Pet Lounge -->
-          <div id="exp-page-3" class="exp-page" data-page="3">
-            <div class="v2-page-header">
-              <span class="v2-page-title">Mini Pet Lounge</span>
-              <button id="exp-pet-toggle" class="v2-pill-btn" type="button">Visible</button>
-            </div>
-            <div class="v2-pet-card">
-              <div class="v2-pet-avatar" aria-hidden="true">
-                <svg viewBox="0 0 48 36" width="44" height="34">
-                  <path d="M10 30 L12 12 L20 18 L28 18 L36 12 L38 30 Z" fill="rgba(255,255,255,0.92)"/>
-                  <circle cx="19" cy="22" r="2" fill="#111"/>
-                  <circle cx="29" cy="22" r="2" fill="#111"/>
-                  <path d="M22 25 Q24 27 26 25" stroke="#111" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-                </svg>
-              </div>
-              <div class="v2-pet-info">
-                <div class="v2-pet-name">Mochi &bull; Peekaboo Cat</div>
-                <div id="v2-pet-mood" class="v2-pet-mood">Hiding behind the notch...</div>
-              </div>
-              <button id="exp-pet-peek" class="v2-pill-btn is-accent" type="button">Peek</button>
-            </div>
-          </div>
+        <div id="exp-lyrics-box" class="exp-lyrics-box">
+          <div id="exp-lyric" class="exp-lyric"></div>
+          <div id="exp-lyric-next" class="exp-lyric-next"></div>
         </div>
 
-        <!-- Right-Edge Vertical Page Dots -->
-        <div id="page-dots" class="page-dots" aria-label="Notch Pages">
-          <button class="page-dot is-active" data-page="0" title="Music &amp; Lyrics" type="button"></button>
-          <button class="page-dot" data-page="1" title="24/7 Radio" type="button"></button>
-          <button class="page-dot" data-page="2" title="Hardware &amp; Clock" type="button"></button>
-          <button class="page-dot" data-page="3" title="Mini Pet" type="button"></button>
-        </div>
+        <div id="exp-spotify-feed" class="spotify-feed spotify-feed-exp" hidden></div>
       </section>
 
-      <!-- Peekaboo Mini Pet (stays inside clipped window bounds) -->
-      <button id="peekaboo-pet" class="peekaboo-pet" type="button" title="Mochi (Click to say hi)">
-        <svg viewBox="0 0 44 28" width="34" height="22" aria-hidden="true">
-          <path d="M6 28 L9 8 L17 14 L27 14 L35 8 L38 28 Z" fill="rgba(255,255,255,0.94)"/>
-          <path d="M11 11 L13 15 L10 15 Z" fill="var(--accent, #fb7185)"/>
-          <path d="M33 11 L31 15 L34 15 Z" fill="var(--accent, #fb7185)"/>
-          <circle class="pet-eye" cx="17" cy="20" r="1.9" fill="#0f172a"/>
-          <circle class="pet-eye" cx="27" cy="20" r="1.9" fill="#0f172a"/>
-          <path d="M20.5 23 Q22 24.8 23.5 23" stroke="#0f172a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <!-- Owl Peekaboo Pet (tucked behind top edge until peeking) -->
+      <button id="peekaboo-pet" class="peekaboo-pet owl-pet" type="button" title="Owl Pet">
+        <svg viewBox="0 0 46 28" width="34" height="21" aria-hidden="true">
+          <path d="M6 28 C6 10, 12 4, 23 4 C34 4, 40 10, 40 28 Z" fill="#e2e8f0"/>
+          <path d="M9 9 L14 2 L18 7 Z" fill="#cbd5e1"/>
+          <path d="M37 9 L32 2 L28 7 Z" fill="#cbd5e1"/>
+          <circle cx="17" cy="15" r="4.8" fill="#0f172a"/>
+          <circle cx="29" cy="15" r="4.8" fill="#0f172a"/>
+          <circle cx="17.8" cy="14.2" r="1.6" fill="#fff"/>
+          <circle cx="29.8" cy="14.2" r="1.6" fill="#fff"/>
+          <path d="M21 18 L23 22 L25 18 Z" fill="#f59e0b"/>
         </svg>
       </button>
     </div>

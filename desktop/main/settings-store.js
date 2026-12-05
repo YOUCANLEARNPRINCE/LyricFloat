@@ -49,7 +49,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   },
   hud: {
     vibePreset: 'pill',
-    showMiniArt: false,
+    showMiniArt: true,
     miniArtShape: 'squircle',
     showMiniMeta: false,
     showMiniProgress: true,

@@ -26,11 +26,8 @@ const prevLineEl = document.getElementById('line-prev');
 const currentLineEl = document.getElementById('line-current');
 const nextLineEl = document.getElementById('line-next');
 
-// Hover & HUD Builder toolbar buttons
-const btnSyncMode = document.getElementById('btn-sync-mode');
-const btnHudEdit = document.getElementById('btn-hud-edit');
-const btnStudio = document.getElementById('btn-studio');
-const btnExpand = document.getElementById('btn-expand');
+// HUD Builder & Collapse controls
+const btnCollapseExp = document.getElementById('btn-collapse-exp');
 const resizeGripEl = document.getElementById('resize-grip');
 
 const hudToolbarEl = document.getElementById('hud-toolbar');
@@ -57,7 +54,6 @@ const expLyricEl = document.getElementById('exp-lyric');
 const expLyricNextEl = document.getElementById('exp-lyric-next');
 const expSpotifyFeedEl = document.getElementById('exp-spotify-feed');
 
-const btnShuffle = document.getElementById('btn-shuffle');
 const btnPrev = document.getElementById('btn-prev');
 const btnPlay = document.getElementById('btn-play');
 const iconPlayEl = document.getElementById('icon-play');
@@ -71,7 +67,7 @@ const iconVolMuteEl = document.getElementById('icon-vol-mute');
 const volSliderEl = document.getElementById('vol-slider');
 const volBarFillEl = document.getElementById('vol-bar-fill');
 const volBarThumbEl = document.getElementById('vol-bar-thumb');
-const hoverActionsEl = document.getElementById('hover-actions');
+const volPctEl = document.getElementById('vol-pct');
 const expControlsEl = document.getElementById('exp-controls');
 
 const islandToastEl = document.getElementById('island-toast');
@@ -112,6 +108,8 @@ let isScrubbingVol = false;
 let currentVolumeRatio = 1.0;
 let currentMuted = false;
 let lastManualVolSetAt = 0;
+let lastManualPlayToggleAt = 0;
+let optimisticPlaying = false;
 
 function applyVolumeUI(ratio, muted) {
   const safeRatio = Math.max(0, Math.min(1, typeof ratio === 'number' && Number.isFinite(ratio) ? ratio : 1));
@@ -121,6 +119,7 @@ function applyVolumeUI(ratio, muted) {
   const displayPct = isZero ? '0.0%' : `${(safeRatio * 100).toFixed(1)}%`;
   volBarFillEl.style.width = displayPct;
   volBarThumbEl.style.left = displayPct;
+  if (volPctEl) volPctEl.textContent = isZero ? '0%' : `${Math.round(safeRatio * 100)}%`;
   iconVolOnEl.hidden = isZero;
   iconVolMuteEl.hidden = !isZero;
 }
@@ -427,13 +426,10 @@ function setExpandedUI(expanded) {
   compactViewEl.classList.toggle('is-active', !isExpanded);
   expandedViewEl.classList.toggle('is-active', isExpanded);
   resizeGripEl.hidden = isExpanded;
-  const iconExpand = document.getElementById('icon-expand');
-  if (iconExpand) {
-    iconExpand.innerHTML = isExpanded
-      ? '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>'
-      : '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>';
-  }
-  renderLyricsAtPosition(clock.getPositionMs(performance.now()), true);
+  const curPos = clock.getPositionMs(performance.now());
+  updateProgressBars(curPos);
+  applyVolumeUI(currentVolumeRatio, currentMuted);
+  renderLyricsAtPosition(curPos, true);
 }
 
 function setHudEditUI(active) {
@@ -635,22 +631,31 @@ function handlePlaybackMessage(msg) {
       });
     }
 
+    const effectivePlaying =
+      performance.now() - lastManualPlayToggleAt < 1100 && Boolean(isPlaying) !== optimisticPlaying
+        ? optimisticPlaying
+        : Boolean(isPlaying);
+    if (Boolean(isPlaying) === optimisticPlaying) {
+      lastManualPlayToggleAt = 0;
+    }
+
+    widgetEl.classList.toggle('is-playing', effectivePlaying);
     miniTitleEl.textContent = title || 'Unknown';
     miniArtistEl.textContent = artist || '';
     expTitleEl.textContent = title || 'Unknown';
     expArtistEl.textContent = artist || '';
-    iconPlayEl.hidden = Boolean(isPlaying);
-    iconPauseEl.hidden = !isPlaying;
-    eqBarsEl.hidden = !isPlaying;
+    iconPlayEl.hidden = effectivePlaying;
+    iconPauseEl.hidden = !effectivePlaying;
+    eqBarsEl.hidden = !effectivePlaying;
 
     if (activeOrigin === 'radio' && (!durationMs || durationMs <= 0)) {
       updateProgressBars(0);
     }
 
-    btnShuffle.classList.toggle('is-on', Boolean(shuffle));
     btnRepeat.classList.toggle('is-on', repeat === 'context' || repeat === 'track');
 
-    if (!isScrubbingVol && performance.now() - lastManualVolSetAt > 550) {
+    const soundTarget = (currentSettings && currentSettings.window && currentSettings.window.soundTarget) || 'system';
+    if (soundTarget === 'spotify' && !isScrubbingVol && performance.now() - lastManualVolSetAt > 550) {
       const volRatio = typeof volume === 'number' ? volume : currentVolumeRatio;
       applyVolumeUI(volRatio, Boolean(muted));
     }
@@ -717,10 +722,10 @@ function applySettings(settings) {
   root.style.setProperty('--pad-x', `${hud.paddingX ?? 16}px`);
   root.style.setProperty('--pad-y', `${hud.paddingY ?? 10}px`);
 
-  // Custom HUD elements
-  const showMiniArt = Boolean(hud.showMiniArt);
+  // Always show album art squircle in Mini Player & Dynamic Island
+  const showMiniArt = true;
   const isVinyl = hud.miniArtShape === 'vinyl';
-  miniArtWrapEl.hidden = !showMiniArt;
+  miniArtWrapEl.hidden = false;
   miniArtWrapEl.classList.toggle('is-vinyl', isVinyl);
   hudBlockMetaEl.hidden = !hud.showMiniMeta;
   hudBlockProgressEl.hidden = hud.showMiniProgress === false;
@@ -742,7 +747,6 @@ function applySettings(settings) {
   // Lyrics Display Type: 'word' | 'line' | 'spotify'
   syncMode = lyr.syncMode || 'word';
   const isSpotifyView = syncMode === 'spotify';
-  btnSyncMode.textContent = isSpotifyView ? 'Spotify' : syncMode === 'line' ? 'Line' : 'Word';
 
   hudBlockLyricsEl.hidden = isSpotifyView;
   miniSpotifyFeedEl.hidden = !isSpotifyView;
@@ -758,28 +762,8 @@ function applySettings(settings) {
   widgetEl.dataset.pet = hud.miniPetEnabled === false ? 'off' : 'on';
 
   if (app.adaptiveAccent === false) {
-    document.documentElement.style.setProperty('--accent', '#f43f5e');
-    document.documentElement.style.setProperty('--accent-soft', 'rgba(244, 63, 94, 0.22)');
-  }
-
-  const expPetToggleEl = document.getElementById('exp-pet-toggle');
-  if (expPetToggleEl) {
-    expPetToggleEl.textContent = hud.miniPetEnabled === false ? 'Hidden' : 'Visible';
-  }
-
-  const radioCfg = settings.radio || {};
-  const activeCat = radioCfg.category || 'english';
-  const radioOn = Boolean(radioCfg.enabled247);
-  document.querySelectorAll('.mini-cat-btn').forEach((btn) => {
-    btn.dataset.active = String(radioOn && btn.dataset.cat === activeCat);
-  });
-  document.querySelectorAll('.v2-radio-card').forEach((card) => {
-    card.classList.toggle('is-active', radioOn && card.dataset.cat === activeCat);
-  });
-  const expRadioToggleEl = document.getElementById('exp-radio-toggle');
-  if (expRadioToggleEl) {
-    expRadioToggleEl.textContent = radioOn ? 'Disable 24/7' : 'Enable 24/7';
-    expRadioToggleEl.classList.toggle('is-accent', radioOn);
+    document.documentElement.style.setProperty('--accent', '#38bdf8');
+    document.documentElement.style.setProperty('--accent-soft', 'rgba(56, 189, 248, 0.24)');
   }
 
   if (typeof lyr.timingOffsetMs === 'number') {
@@ -940,7 +924,6 @@ function setupMacMagnification() {
   };
 
   attachDockGroup(expControlsEl, 1.15, -2.5, 68);
-  attachDockGroup(hoverActionsEl, 1.12, -1.5, 52);
 }
 
 function setupHudBlockSorting() {
@@ -1124,35 +1107,12 @@ function setupInteractions() {
     triggerExpandToggle();
   });
 
-  btnSyncMode.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const order = ['word', 'line', 'spotify'];
-    const next = order[(order.indexOf(syncMode) + 1) % order.length];
-    window.lyricFloatAPI.patchSettingsLive({ lyrics: { syncMode: next } });
-  });
-
-  btnHudEdit.addEventListener('click', (e) => {
-    e.stopPropagation();
-    window.lyricFloatAPI.toggleHudEdit();
-  });
-
-  btnStudio.addEventListener('click', (e) => {
-    e.stopPropagation();
-    window.lyricFloatAPI.openSettings('vibe');
-  });
-
-  btnExpand.addEventListener('click', (e) => {
-    e.stopPropagation();
-    triggerExpandToggle();
-  });
-
-  document.querySelectorAll('.mini-cat-btn').forEach((btn) => {
-    btn.addEventListener('pointerdown', (e) => e.stopPropagation());
-    btn.addEventListener('click', (e) => {
+  if (btnCollapseExp) {
+    btnCollapseExp.addEventListener('click', (e) => {
       e.stopPropagation();
-      window.lyricFloatAPI.setRadioCategory(btn.dataset.cat);
+      window.lyricFloatAPI.setExpanded(false);
     });
-  });
+  }
 
   hudToggleArtBtn.addEventListener('click', () => {
     const hud = (currentSettings && currentSettings.hud) || {};
@@ -1180,9 +1140,19 @@ function setupInteractions() {
       window.lyricFloatAPI.sendMediaCommand(cmd);
     });
   };
-  bindControlBtn(btnShuffle, 'SHUFFLE');
   bindControlBtn(btnPrev, 'PREV');
-  bindControlBtn(btnPlay, 'TOGGLE_PLAY');
+  btnPlay.addEventListener('click', (e) => {
+    e.stopPropagation();
+    spawnButtonRipple(btnPlay, e.clientX, e.clientY);
+    optimisticPlaying = !widgetEl.classList.contains('is-playing');
+    lastManualPlayToggleAt = performance.now();
+    widgetEl.classList.toggle('is-playing', optimisticPlaying);
+    iconPlayEl.hidden = optimisticPlaying;
+    iconPauseEl.hidden = !optimisticPlaying;
+    eqBarsEl.hidden = !optimisticPlaying;
+    clock.sync(clock.getPositionMs(performance.now()), optimisticPlaying, clock.playbackRate, performance.now());
+    window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
+  });
   bindControlBtn(btnNext, 'NEXT');
   bindControlBtn(btnRepeat, 'REPEAT');
 }
@@ -1308,109 +1278,27 @@ async function init() {
     window.lyricFloatAPI.showContextMenu();
   });
 
-  // V2 4-Page Notch Navigation
-  const pageDots = document.querySelectorAll('#page-dots .page-dot');
-  const expPages = document.querySelectorAll('#expanded-view .exp-page');
-  const switchNotchPage = (targetIdx) => {
-    pageDots.forEach((d) => d.classList.toggle('is-active', d.dataset.page === String(targetIdx)));
-    expPages.forEach((p) => p.classList.toggle('is-active', p.dataset.page === String(targetIdx)));
-  };
-  pageDots.forEach((dot) => {
-    dot.addEventListener('click', (e) => {
-      e.stopPropagation();
-      switchNotchPage(dot.dataset.page);
-    });
-  });
-
-  // V2 Radio Page Controls
-  const expRadioToggleEl = document.getElementById('exp-radio-toggle');
-  if (expRadioToggleEl) {
-    expRadioToggleEl.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const next = !(currentSettings && currentSettings.radio && currentSettings.radio.enabled247);
-      window.lyricFloatAPI.toggleRadio247(next);
-    });
-  }
-  document.querySelectorAll('.v2-radio-card').forEach((card) => {
-    card.addEventListener('click', (e) => {
-      e.stopPropagation();
-      window.lyricFloatAPI.setRadioCategory(card.dataset.cat);
-      if (!(currentSettings && currentSettings.radio && currentSettings.radio.enabled247)) {
-        window.lyricFloatAPI.toggleRadio247(true);
-      }
-    });
-  });
-
-  // V2 Hardware & Clock Page
-  const updateV2Clock = () => {
-    const tEl = document.getElementById('v2-clock-time');
-    const dEl = document.getElementById('v2-clock-date');
-    if (!tEl || !dEl) return;
-    const now = new Date();
-    tEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    dEl.textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-  };
-  updateV2Clock();
-  setInterval(updateV2Clock, 15000);
-
-  if (window.lyricFloatAPI.onSystemStats) {
-    window.lyricFloatAPI.onSystemStats((stats) => {
-      const cpuVal = document.getElementById('v2-cpu-val');
-      const cpuFill = document.getElementById('v2-cpu-fill');
-      const ramVal = document.getElementById('v2-ram-val');
-      const ramFill = document.getElementById('v2-ram-fill');
-      if (cpuVal && cpuFill) {
-        const c = Math.max(0, Math.min(100, Math.round(stats.cpuPct || 0)));
-        cpuVal.textContent = `${c}%`;
-        cpuFill.style.width = `${c}%`;
-      }
-      if (ramVal && ramFill && stats.ramTotalGb > 0) {
-        const pct = Math.max(0, Math.min(100, Math.round((stats.ramUsedGb / stats.ramTotalGb) * 100)));
-        ramVal.textContent = `${stats.ramUsedGb.toFixed(1)} / ${stats.ramTotalGb.toFixed(1)} GB`;
-        ramFill.style.width = `${pct}%`;
-      }
-    });
-  }
-
-  // V2 Peekaboo Mini Pet Controller
+  // V2 Owl Peekaboo Pet Controller
   const peekabooEl = document.getElementById('peekaboo-pet');
-  const petMoodEl = document.getElementById('v2-pet-mood');
-  const petPeekBtn = document.getElementById('exp-pet-peek');
-  const petToggleBtn = document.getElementById('exp-pet-toggle');
   let petTimer = null;
-  const triggerPetPeek = (moodText = 'Mochi is vibing with you!') => {
+  const triggerPetPeek = () => {
     if (!peekabooEl) return;
     peekabooEl.classList.add('is-peeking');
-    if (petMoodEl) petMoodEl.textContent = moodText;
     if (petTimer) clearTimeout(petTimer);
     petTimer = setTimeout(() => {
       peekabooEl.classList.remove('is-peeking');
-      if (petMoodEl) petMoodEl.textContent = 'Hiding behind the notch...';
-    }, 2800);
+    }, 2600);
   };
   if (peekabooEl) {
     peekabooEl.addEventListener('click', (e) => {
       e.stopPropagation();
-      triggerPetPeek('Meow! Checking on your music.');
+      triggerPetPeek();
     });
     setInterval(() => {
       if (widgetEl.dataset.pet !== 'off' && !widgetEl.classList.contains('is-dormant')) {
-        triggerPetPeek('Peeking out to listen...');
+        triggerPetPeek();
       }
-    }, 14000);
-  }
-  if (petPeekBtn) {
-    petPeekBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      triggerPetPeek('Mochi popped up!');
-    });
-  }
-  if (petToggleBtn) {
-    petToggleBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const cur = !(currentSettings && currentSettings.hud && currentSettings.hud.miniPetEnabled === false);
-      window.lyricFloatAPI.updateSettings({ hud: { miniPetEnabled: !cur } });
-    });
+    }, 15000);
   }
 }
 
