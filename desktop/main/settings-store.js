@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     soundTarget: 'system'
   },
   appearance: {
-    backgroundOpacity: 0.62,
+    backgroundOpacity: 0.34,
     fontSize: 16,
     fontFamily: '"SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
     fontWeight: 600,
