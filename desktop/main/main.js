@@ -179,8 +179,9 @@ function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter =
   const activeSettings = settings || (settingsStore ? settingsStore.get() : null);
 
   if (activeSettings && activeSettings.window && activeSettings.window.dynamicIsland) {
+    const isFlush = activeSettings.window.notchStyle === 'flush';
     const islandX = wa.x + Math.round((wa.width - targetW) / 2);
-    const islandY = wa.y + 6;
+    const islandY = isFlush ? wa.y : wa.y + 6;
     return { x: islandX, y: islandY, width: Math.round(targetW), height: Math.round(targetH) };
   }
 
@@ -199,47 +200,66 @@ function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter =
   return { x: nextX, y: nextY, width: Math.round(targetW), height: Math.round(targetH) };
 }
 
-function buildRoundedRectShape(width, height, radius) {
+function buildRoundedRectShape(width, height, topRadius, bottomRadius = topRadius) {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
-  const r = Math.max(0, Math.min(Math.floor(Math.min(w, h) / 2), Math.round(radius)));
-  if (r <= 1) return [{ x: 0, y: 0, width: w, height: h }];
+  const maxR = Math.floor(Math.min(w, h) / 2);
+  const tr = Math.max(0, Math.min(maxR, Math.round(topRadius)));
+  const br = Math.max(0, Math.min(maxR, Math.round(bottomRadius)));
+  const topRows = tr > 1 ? tr : 0;
+  const botRows = br > 1 ? br : 0;
+  if (topRows === 0 && botRows === 0) return [{ x: 0, y: 0, width: w, height: h }];
 
   const rects = [];
-  for (let y = 0; y < r; y++) {
-    const dy = r - y - 0.5;
-    const dx = Math.sqrt(Math.max(0, r * r - dy * dy));
-    const inset = Math.max(0, Math.floor(r - dx));
+  for (let y = 0; y < topRows; y++) {
+    const dy = tr - y - 0.5;
+    const dx = Math.sqrt(Math.max(0, tr * tr - dy * dy));
+    const inset = Math.max(0, Math.floor(tr - dx));
     rects.push({ x: inset, y, width: Math.max(1, w - inset * 2), height: 1 });
   }
-  const midH = h - r * 2;
+  const midH = h - topRows - botRows;
   if (midH > 0) {
-    rects.push({ x: 0, y: r, width: w, height: midH });
+    rects.push({ x: 0, y: topRows, width: w, height: midH });
   }
-  for (let i = 0; i < r; i++) {
-    const y = h - r + i;
+  for (let i = 0; i < botRows; i++) {
+    const y = h - botRows + i;
     const dy = i + 0.5;
-    const dx = Math.sqrt(Math.max(0, r * r - dy * dy));
-    const inset = Math.max(0, Math.floor(r - dx));
+    const dx = Math.sqrt(Math.max(0, br * br - dy * dy));
+    const inset = Math.max(0, Math.floor(br - dx));
     rects.push({ x: inset, y, width: Math.max(1, w - inset * 2), height: 1 });
   }
   return rects;
 }
 
-function getEffectiveCornerRadius(height, settings) {
+function getEffectiveRadii(height, settings) {
   const s = settings || (settingsStore ? settingsStore.get() : null);
   const isIsland = Boolean(s && s.window && s.window.dynamicIsland);
+  const isFlush = Boolean(isIsland && s.window && s.window.notchStyle === 'flush');
   const isSpotify = Boolean(s && s.lyrics && s.lyrics.syncMode === 'spotify');
-  if (isIsland && !isExpandedMode && !isSpotify) return Math.floor(height / 2);
-  if (isIsland && isExpandedMode) return 26;
-  return (s && s.appearance && s.appearance.borderRadius) || 22;
+  if (isFlush) {
+    const bottomRadius = isExpandedMode ? 28 : Math.min(20, Math.floor(height / 2));
+    return { topRadius: 0, bottomRadius };
+  }
+  if (isIsland && !isExpandedMode && !isSpotify) {
+    const r = Math.floor(height / 2);
+    return { topRadius: r, bottomRadius: r };
+  }
+  if (isIsland && isExpandedMode) {
+    return { topRadius: 28, bottomRadius: 28 };
+  }
+  const r = (s && s.appearance && s.appearance.borderRadius) || 22;
+  return { topRadius: r, bottomRadius: r };
+}
+
+function getEffectiveCornerRadius(height, settings) {
+  return getEffectiveRadii(height, settings).bottomRadius;
 }
 
 function applyWidgetShape(width, height, settings = null) {
   if (!mainWindow || mainWindow.isDestroyed() || typeof mainWindow.setShape !== 'function') return;
   try {
-    const r = getEffectiveCornerRadius(height, settings);
-    mainWindow.setShape(buildRoundedRectShape(width, height, r));
+    const { topRadius, bottomRadius } = getEffectiveRadii(height, settings);
+    mainWindow.setShape(buildRoundedRectShape(width, height, topRadius, bottomRadius));
   } catch {}
 }
 
@@ -1346,6 +1366,11 @@ app.whenReady().then(() => {
   winMediaBridge.on('smtc', (smtcState) => {
     latestSmtcPayload = smtcState;
     evaluateActiveMedia();
+  });
+  winMediaBridge.on('sys', (stats) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('sys:stats', stats);
+    }
   });
   try {
     winMediaBridge.start();

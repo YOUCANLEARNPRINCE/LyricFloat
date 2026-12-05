@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     hideWhenNoLyrics: false,
     launchAtLogin: false,
     dynamicIsland: false,
+    notchStyle: 'island',
     soundTarget: 'system'
   },
   appearance: {
@@ -42,7 +43,9 @@ const DEFAULT_SETTINGS = Object.freeze({
     aberrationOpacity: 0.72,
     frostBlur: 14,
     ambientCoverOpacity: 0.45,
-    darkGlassTint: true
+    darkGlassTint: true,
+    glassTheme: 'obsidian',
+    adaptiveAccent: true
   },
   hud: {
     vibePreset: 'pill',
@@ -50,6 +53,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     miniArtShape: 'squircle',
     showMiniMeta: false,
     showMiniProgress: true,
+    miniPetEnabled: true,
     hudOrder: ['meta', 'lyrics', 'progress'],
     paddingX: 16,
     paddingY: 10
@@ -143,6 +147,14 @@ function validateSettings(raw) {
     : DEFAULT_SETTINGS.appearance.activeColor;
 
   const validMiniShape = hudObj.miniArtShape === 'vinyl' ? 'vinyl' : 'squircle';
+  const validNotchStyle = win.notchStyle === 'flush' ? 'flush' : 'island';
+  const validGlassTheme =
+    app.glassTheme === 'obsidian' ||
+    app.glassTheme === 'crystal' ||
+    app.glassTheme === 'emerald' ||
+    app.glassTheme === 'sunset'
+      ? app.glassTheme
+      : DEFAULT_SETTINGS.appearance.glassTheme;
   const validPreset = typeof hudObj.vibePreset === 'string' && hudObj.vibePreset.length <= 32
     ? hudObj.vibePreset
     : DEFAULT_SETTINGS.hud.vibePreset;
@@ -161,6 +173,7 @@ function validateSettings(raw) {
       hideWhenNoLyrics: typeof win.hideWhenNoLyrics === 'boolean' ? win.hideWhenNoLyrics : DEFAULT_SETTINGS.window.hideWhenNoLyrics,
       launchAtLogin: typeof win.launchAtLogin === 'boolean' ? win.launchAtLogin : DEFAULT_SETTINGS.window.launchAtLogin,
       dynamicIsland: typeof win.dynamicIsland === 'boolean' ? win.dynamicIsland : DEFAULT_SETTINGS.window.dynamicIsland,
+      notchStyle: validNotchStyle,
       soundTarget: validSoundTarget
     },
     appearance: {
@@ -184,7 +197,9 @@ function validateSettings(raw) {
       aberrationOpacity: clampNumber(app.aberrationOpacity, 0, 1, DEFAULT_SETTINGS.appearance.aberrationOpacity),
       frostBlur: clampNumber(app.frostBlur, 0, 24, DEFAULT_SETTINGS.appearance.frostBlur),
       ambientCoverOpacity: clampNumber(app.ambientCoverOpacity, 0, 1, DEFAULT_SETTINGS.appearance.ambientCoverOpacity),
-      darkGlassTint: typeof app.darkGlassTint === 'boolean' ? app.darkGlassTint : DEFAULT_SETTINGS.appearance.darkGlassTint
+      darkGlassTint: typeof app.darkGlassTint === 'boolean' ? app.darkGlassTint : DEFAULT_SETTINGS.appearance.darkGlassTint,
+      glassTheme: validGlassTheme,
+      adaptiveAccent: typeof app.adaptiveAccent === 'boolean' ? app.adaptiveAccent : DEFAULT_SETTINGS.appearance.adaptiveAccent
     },
     hud: {
       vibePreset: validPreset,
@@ -192,6 +207,7 @@ function validateSettings(raw) {
       miniArtShape: validMiniShape,
       showMiniMeta: typeof hudObj.showMiniMeta === 'boolean' ? hudObj.showMiniMeta : DEFAULT_SETTINGS.hud.showMiniMeta,
       showMiniProgress: typeof hudObj.showMiniProgress === 'boolean' ? hudObj.showMiniProgress : DEFAULT_SETTINGS.hud.showMiniProgress,
+      miniPetEnabled: typeof hudObj.miniPetEnabled === 'boolean' ? hudObj.miniPetEnabled : DEFAULT_SETTINGS.hud.miniPetEnabled,
       hudOrder: normalizeHudOrder(hudObj.hudOrder),
       paddingX: clampInt(hudObj.paddingX, 8, 28, DEFAULT_SETTINGS.hud.paddingX),
       paddingY: clampInt(hudObj.paddingY, 6, 24, DEFAULT_SETTINGS.hud.paddingY)

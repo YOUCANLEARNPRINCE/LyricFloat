@@ -124,6 +124,95 @@ namespace LyricFloatWinMedia
         }
     }
 
+    internal static class SystemStats
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        private struct FILETIME
+        {
+            public uint dwLowDateTime;
+            public uint dwHighDateTime;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        private struct MEMORYSTATUSEX
+        {
+            public uint dwLength;
+            public uint dwMemoryLoad;
+            public ulong ullTotalPhys;
+            public ulong ullAvailPhys;
+            public ulong ullTotalPageFile;
+            public ulong ullAvailPageFile;
+            public ulong ullTotalVirtual;
+            public ulong ullAvailVirtual;
+            public ulong ullAvailExtendedVirtual;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetSystemTimes(out FILETIME idleTime, out FILETIME kernelTime, out FILETIME userTime);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
+
+        private static ulong _prevIdle;
+        private static ulong _prevKernel;
+        private static ulong _prevUser;
+        private static bool _hasPrev;
+
+        private static ulong ToUInt64(FILETIME ft)
+        {
+            return ((ulong)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+        }
+
+        public static void GetStats(out int cpuPct, out double ramUsedGb, out double ramTotalGb)
+        {
+            cpuPct = 0;
+            ramUsedGb = 0;
+            ramTotalGb = 0;
+
+            try
+            {
+                FILETIME idleFt, kernelFt, userFt;
+                if (GetSystemTimes(out idleFt, out kernelFt, out userFt))
+                {
+                    ulong idle = ToUInt64(idleFt);
+                    ulong kernel = ToUInt64(kernelFt);
+                    ulong user = ToUInt64(userFt);
+
+                    if (_hasPrev)
+                    {
+                        ulong idleDelta = idle - _prevIdle;
+                        ulong totalDelta = (kernel - _prevKernel) + (user - _prevUser);
+                        if (totalDelta > 0)
+                        {
+                            double busy = (double)(totalDelta - idleDelta) / totalDelta * 100.0;
+                            cpuPct = Math.Max(0, Math.Min(100, (int)Math.Round(busy)));
+                        }
+                    }
+
+                    _prevIdle = idle;
+                    _prevKernel = kernel;
+                    _prevUser = user;
+                    _hasPrev = true;
+                }
+            }
+            catch { }
+
+            try
+            {
+                var mem = new MEMORYSTATUSEX();
+                mem.dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX));
+                if (GlobalMemoryStatusEx(ref mem) && mem.ullTotalPhys > 0)
+                {
+                    const double GB = 1024.0 * 1024.0 * 1024.0;
+                    ramTotalGb = Math.Round(mem.ullTotalPhys / GB, 1);
+                    ramUsedGb = Math.Round((mem.ullTotalPhys - mem.ullAvailPhys) / GB, 1);
+                }
+            }
+            catch { }
+        }
+    }
+
     #endregion
 
     internal static class Program
@@ -172,11 +261,25 @@ namespace LyricFloatWinMedia
             string lastAudioKey = "";
             string lastMediaKey = "";
             long lastEmitTicks = 0;
+            long lastSysStatsTicks = 0;
 
             while (_running)
             {
                 try
                 {
+                    long nowTicks = Environment.TickCount & 0x7FFFFFFF;
+                    if (lastSysStatsTicks == 0 || (nowTicks - lastSysStatsTicks) >= 2500 || nowTicks < lastSysStatsTicks)
+                    {
+                        lastSysStatsTicks = nowTicks;
+                        int cpuPct;
+                        double ramUsedGb, ramTotalGb;
+                        SystemStats.GetStats(out cpuPct, out ramUsedGb, out ramTotalGb);
+                        Console.WriteLine(string.Format(
+                            CultureInfo.InvariantCulture,
+                            "{{\"type\":\"SYS_STATS\",\"cpuPct\":{0},\"ramUsedGb\":{1:0.0},\"ramTotalGb\":{2:0.0}}}",
+                            cpuPct, ramUsedGb, ramTotalGb));
+                    }
+
                     float vol;
                     bool muted;
                     SystemAudio.GetState(out vol, out muted);

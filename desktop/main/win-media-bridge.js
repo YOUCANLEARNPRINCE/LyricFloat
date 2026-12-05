@@ -61,6 +61,12 @@ class WinMediaBridge extends EventEmitter {
             });
           } else if (msg && msg.type === 'SMTC_STATE') {
             this.emit('smtc', msg);
+          } else if (msg && msg.type === 'SYS_STATS') {
+            this.emit('sys', {
+              cpuPct: typeof msg.cpuPct === 'number' ? msg.cpuPct : 0,
+              ramUsedGb: typeof msg.ramUsedGb === 'number' ? msg.ramUsedGb : 0,
+              ramTotalGb: typeof msg.ramTotalGb === 'number' ? msg.ramTotalGb : 0
+            });
           }
         } catch {}
       }

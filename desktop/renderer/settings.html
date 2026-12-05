@@ -723,7 +723,7 @@
         </div>
         <div>
           <div class="brand-name">LyricFloat</div>
-          <div class="brand-ver">Desktop Studio</div>
+          <div class="brand-ver">Desktop Studio v2.0</div>
         </div>
       </div>
 
@@ -805,6 +805,28 @@
       <div class="scroll-pane">
         <!-- TAB: PRESETS & MODE -->
         <section id="tab-vibe" class="tab-pane">
+          <div class="section" style="margin-bottom: 14px;">
+            <div class="section-head">V2 Studio Overview</div>
+            <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+              <div style="padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:10px; color:rgba(255,255,255,0.52); text-transform:uppercase; letter-spacing:0.06em;">Notch Shell</div>
+                <div id="bento-shell-val" style="font-size:12.5px; font-weight:700; margin-top:4px; color:#fff;">Island</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:10px; color:rgba(255,255,255,0.52); text-transform:uppercase; letter-spacing:0.06em;">Liquid Glass</div>
+                <div id="bento-theme-val" style="font-size:12.5px; font-weight:700; margin-top:4px; color:#fff;">Obsidian</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:10px; color:rgba(255,255,255,0.52); text-transform:uppercase; letter-spacing:0.06em;">Album Accent</div>
+                <div id="bento-accent-val" style="font-size:12.5px; font-weight:700; margin-top:4px; color:#fff;">Adaptive</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:10px; color:rgba(255,255,255,0.52); text-transform:uppercase; letter-spacing:0.06em;">Peekaboo Pet</div>
+                <div id="bento-pet-val" style="font-size:12.5px; font-weight:700; margin-top:4px; color:#fff;">Active</div>
+              </div>
+            </div>
+          </div>
+
           <div class="section">
             <div class="section-head">Display Shell & Media Routing</div>
             <div class="card-group">
@@ -814,6 +836,42 @@
                   <div class="row-desc">Pin compact notch pill to top-center and expand downward on double-click</div>
                 </div>
                 <div class="switch" id="sw-island" data-on="false"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Notch Shell Style</div>
+                  <div class="row-desc">Choose Floating Island capsule or Flush Top Notch hugging the top screen bezel</div>
+                </div>
+                <div class="seg-group" id="notchStyleGroup">
+                  <button class="seg-btn" data-notch-style="island" type="button">Floating Island</button>
+                  <button class="seg-btn" data-notch-style="flush" type="button">Flush Top</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Liquid Glass Theme</div>
+                  <div class="row-desc">Switch surface tint &amp; specular rim palette across compact and expanded notch</div>
+                </div>
+                <div class="seg-group" id="glassThemeGroup">
+                  <button class="seg-btn" data-glass-theme="obsidian" type="button">Obsidian</button>
+                  <button class="seg-btn" data-glass-theme="crystal" type="button">Crystal</button>
+                  <button class="seg-btn" data-glass-theme="emerald" type="button">Emerald</button>
+                  <button class="seg-btn" data-glass-theme="sunset" type="button">Sunset</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Adaptive Album Accent</div>
+                  <div class="row-desc">Tint progress bar, waveform &amp; page dots dynamically from current album cover</div>
+                </div>
+                <div class="switch" id="sw-adaptive-accent" data-on="true"></div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Peekaboo Mini Pet</div>
+                  <div class="row-desc">Cute minimal cat hiding behind the notch edge that periodically peeks out</div>
+                </div>
+                <div class="switch" id="sw-mini-pet" data-on="true"></div>
               </div>
               <div class="setting-row">
                 <div class="row-info">
@@ -1234,7 +1292,7 @@
             <div class="card-group">
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">LyricFloat v1.0.0</div>
+                  <div class="row-title">LyricFloat v2.0.0</div>
                   <div class="row-desc">Copyright (c) 2026 PrinceVadukul. All Rights Reserved.</div>
                 </div>
                 <span class="mono-badge">PROPRIETARY</span>

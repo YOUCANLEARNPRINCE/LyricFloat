@@ -111,22 +111,26 @@
         </div>
       </section>
 
-      <!-- EXPANDED FULL PLAYER VIEW -->
+      <!-- EXPANDED FULL PLAYER VIEW (V2 4-Page Notch) -->
       <section id="expanded-view" class="expanded-view">
-        <div class="expanded-top">
-          <div id="exp-art-card" class="art-wrap is-paused">
-            <img id="exp-art" class="exp-art" alt="" hidden />
-            <div id="exp-art-fallback" class="exp-art-fallback">♪</div>
-          </div>
-
-          <div class="exp-meta">
-            <div class="exp-title-row">
-              <div id="exp-title" class="exp-title">LyricFloat</div>
-              <div id="eq-bars" class="eq-bars" hidden>
-                <span></span><span></span><span></span>
+        <div class="expanded-pages">
+          <!-- Page 0: Music & Lyrics -->
+          <div id="exp-page-0" class="exp-page is-active" data-page="0">
+            <div class="expanded-top">
+              <div id="exp-art-card" class="art-wrap is-paused">
+                <img id="exp-art" class="exp-art" alt="" hidden />
+                <div id="exp-art-fallback" class="exp-art-fallback">♪</div>
+                <div id="exp-source-badge" class="exp-source-badge" title="Audio Source">♪</div>
               </div>
-            </div>
-            <div id="exp-artist" class="exp-artist">Play any song on open.spotify.com</div>
+
+              <div class="exp-meta">
+                <div class="exp-title-row">
+                  <div id="exp-title" class="exp-title">LyricFloat</div>
+                  <div id="eq-bars" class="eq-bars eq-bars-v2" hidden>
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+                <div id="exp-artist" class="exp-artist">Play any song on open.spotify.com</div>
 
             <!-- Interactive Music Seek Slider -->
             <div class="exp-progress-row">
@@ -200,13 +204,104 @@
           </div>
         </div>
 
-        <div id="exp-lyrics-box" class="exp-lyrics-box">
-          <div id="exp-lyric" class="exp-lyric"></div>
-          <div id="exp-lyric-next" class="exp-lyric-next"></div>
+            <div id="exp-lyrics-box" class="exp-lyrics-box">
+              <div id="exp-lyric" class="exp-lyric"></div>
+              <div id="exp-lyric-next" class="exp-lyric-next"></div>
+            </div>
+
+            <div id="exp-spotify-feed" class="spotify-feed spotify-feed-exp" hidden></div>
+          </div>
+
+          <!-- Page 1: 24/7 Radio -->
+          <div id="exp-page-1" class="exp-page" data-page="1">
+            <div class="v2-page-header">
+              <span class="v2-page-title">24/7 Live Radio</span>
+              <button id="exp-radio-toggle" class="v2-pill-btn" type="button">Enable 24/7</button>
+            </div>
+            <div class="v2-radio-cards">
+              <button class="v2-radio-card" data-cat="english" type="button">
+                <span class="v2-radio-lang">English</span>
+                <span class="v2-radio-sub">Chill &amp; Pop</span>
+              </button>
+              <button class="v2-radio-card" data-cat="hindi" type="button">
+                <span class="v2-radio-lang">Hindi</span>
+                <span class="v2-radio-sub">Bollywood</span>
+              </button>
+              <button class="v2-radio-card" data-cat="gujarati" type="button">
+                <span class="v2-radio-lang">Gujarati</span>
+                <span class="v2-radio-sub">Folk &amp; Hits</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Page 2: Hardware & Clock -->
+          <div id="exp-page-2" class="exp-page" data-page="2">
+            <div class="v2-page-header">
+              <span class="v2-page-title">Hardware &amp; Clock</span>
+              <span id="v2-clock-date" class="v2-clock-date">--</span>
+            </div>
+            <div class="v2-hw-grid">
+              <div class="v2-hw-clock-box">
+                <div id="v2-clock-time" class="v2-clock-time">00:00</div>
+                <div class="v2-hw-sub">Local Time</div>
+              </div>
+              <div class="v2-hw-stats">
+                <div class="v2-stat-row">
+                  <div class="v2-stat-head"><span>CPU</span><span id="v2-cpu-val">0%</span></div>
+                  <div class="v2-stat-bar"><div id="v2-cpu-fill" class="v2-stat-fill"></div></div>
+                </div>
+                <div class="v2-stat-row">
+                  <div class="v2-stat-head"><span>RAM</span><span id="v2-ram-val">0.0 / 0.0 GB</span></div>
+                  <div class="v2-stat-bar"><div id="v2-ram-fill" class="v2-stat-fill"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 3: Mini Pet Lounge -->
+          <div id="exp-page-3" class="exp-page" data-page="3">
+            <div class="v2-page-header">
+              <span class="v2-page-title">Mini Pet Lounge</span>
+              <button id="exp-pet-toggle" class="v2-pill-btn" type="button">Visible</button>
+            </div>
+            <div class="v2-pet-card">
+              <div class="v2-pet-avatar" aria-hidden="true">
+                <svg viewBox="0 0 48 36" width="44" height="34">
+                  <path d="M10 30 L12 12 L20 18 L28 18 L36 12 L38 30 Z" fill="rgba(255,255,255,0.92)"/>
+                  <circle cx="19" cy="22" r="2" fill="#111"/>
+                  <circle cx="29" cy="22" r="2" fill="#111"/>
+                  <path d="M22 25 Q24 27 26 25" stroke="#111" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="v2-pet-info">
+                <div class="v2-pet-name">Mochi &bull; Peekaboo Cat</div>
+                <div id="v2-pet-mood" class="v2-pet-mood">Hiding behind the notch...</div>
+              </div>
+              <button id="exp-pet-peek" class="v2-pill-btn is-accent" type="button">Peek</button>
+            </div>
+          </div>
         </div>
 
-        <div id="exp-spotify-feed" class="spotify-feed spotify-feed-exp" hidden></div>
+        <!-- Right-Edge Vertical Page Dots -->
+        <div id="page-dots" class="page-dots" aria-label="Notch Pages">
+          <button class="page-dot is-active" data-page="0" title="Music &amp; Lyrics" type="button"></button>
+          <button class="page-dot" data-page="1" title="24/7 Radio" type="button"></button>
+          <button class="page-dot" data-page="2" title="Hardware &amp; Clock" type="button"></button>
+          <button class="page-dot" data-page="3" title="Mini Pet" type="button"></button>
+        </div>
       </section>
+
+      <!-- Peekaboo Mini Pet (stays inside clipped window bounds) -->
+      <button id="peekaboo-pet" class="peekaboo-pet" type="button" title="Mochi (Click to say hi)">
+        <svg viewBox="0 0 44 28" width="34" height="22" aria-hidden="true">
+          <path d="M6 28 L9 8 L17 14 L27 14 L35 8 L38 28 Z" fill="rgba(255,255,255,0.94)"/>
+          <path d="M11 11 L13 15 L10 15 Z" fill="var(--accent, #fb7185)"/>
+          <path d="M33 11 L31 15 L34 15 Z" fill="var(--accent, #fb7185)"/>
+          <circle class="pet-eye" cx="17" cy="20" r="1.9" fill="#0f172a"/>
+          <circle class="pet-eye" cx="27" cy="20" r="1.9" fill="#0f172a"/>
+          <path d="M20.5 23 Q22 24.8 23.5 23" stroke="#0f172a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        </svg>
+      </button>
     </div>
 
     <div id="resize-grip" class="resize-grip" title="Drag Corner to Resize HUD"></div>

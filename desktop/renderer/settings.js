@@ -184,6 +184,8 @@ const sliderConfigs = {
 
 const switches = [
   { id: 'sw-island', get: (s) => Boolean(s.window && s.window.dynamicIsland), patch: (on) => ({ window: { dynamicIsland: on } }) },
+  { id: 'sw-adaptive-accent', get: (s) => !s.appearance || s.appearance.adaptiveAccent !== false, patch: (on) => ({ appearance: { adaptiveAccent: on } }) },
+  { id: 'sw-mini-pet', get: (s) => !s.hud || s.hud.miniPetEnabled !== false, patch: (on) => ({ hud: { miniPetEnabled: on } }) },
   { id: 'sw-dark-tint', get: (s) => s.appearance.darkGlassTint !== false, patch: (on) => ({ appearance: { darkGlassTint: on } }) },
   { id: 'sw-mini-art', get: (s) => s.hud && s.hud.showMiniArt, patch: (on) => ({ hud: { showMiniArt: on } }) },
   {
@@ -327,6 +329,25 @@ function renderAll(settings, fromOptimistic = false) {
   document.querySelectorAll('#soundTargetGroup .seg-btn').forEach((btn) => {
     btn.dataset.active = String(btn.dataset.target === soundTarget);
   });
+
+  const notchStyle = (settings.window && settings.window.notchStyle) || 'island';
+  document.querySelectorAll('#notchStyleGroup .seg-btn').forEach((btn) => {
+    btn.dataset.active = String(btn.dataset.notchStyle === notchStyle);
+  });
+
+  const glassTheme = (settings.appearance && settings.appearance.glassTheme) || 'obsidian';
+  document.querySelectorAll('#glassThemeGroup .seg-btn').forEach((btn) => {
+    btn.dataset.active = String(btn.dataset.glassTheme === glassTheme);
+  });
+
+  const bentoShell = document.getElementById('bento-shell-val');
+  const bentoTheme = document.getElementById('bento-theme-val');
+  const bentoAccent = document.getElementById('bento-accent-val');
+  const bentoPet = document.getElementById('bento-pet-val');
+  if (bentoShell) bentoShell.textContent = settings.window && settings.window.dynamicIsland ? (notchStyle === 'flush' ? 'Flush Top' : 'Island') : 'Floating HUD';
+  if (bentoTheme) bentoTheme.textContent = glassTheme.charAt(0).toUpperCase() + glassTheme.slice(1);
+  if (bentoAccent) bentoAccent.textContent = settings.appearance.adaptiveAccent !== false ? 'Adaptive' : 'Fixed';
+  if (bentoPet) bentoPet.textContent = (!settings.hud || settings.hud.miniPetEnabled !== false) ? 'Active' : 'Hidden';
 
   const align = settings.appearance.textAlign || 'left';
   document.querySelectorAll('#alignGroup .seg-btn').forEach((btn) => {
@@ -613,6 +634,20 @@ function bindUIEvents() {
     btn.addEventListener('click', () => {
       sendInstantPatch({ window: { soundTarget: btn.dataset.target } });
       setStatus(`Volume slider target: ${btn.textContent.trim()}.`);
+    });
+  });
+
+  document.querySelectorAll('#notchStyleGroup .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sendInstantPatch({ window: { dynamicIsland: true, notchStyle: btn.dataset.notchStyle } });
+      setStatus(`Notch shell: ${btn.textContent.trim()}.`);
+    });
+  });
+
+  document.querySelectorAll('#glassThemeGroup .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sendInstantPatch({ appearance: { glassTheme: btn.dataset.glassTheme } });
+      setStatus(`Liquid Glass theme: ${btn.textContent.trim()}.`);
     });
   });
 

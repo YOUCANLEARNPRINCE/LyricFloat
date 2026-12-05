@@ -297,18 +297,77 @@ function updateProgressBars(posMs) {
 
   if (!isScrubbingSeek) {
     expPosEl.textContent = formatMs(clamped);
-    expDurEl.textContent = formatMs(currentTrackMeta.durationMs || 0);
+    const remMs = Math.max(0, (currentTrackMeta.durationMs || 0) - clamped);
+    expDurEl.textContent = currentTrackMeta.durationMs > 0 ? `-${formatMs(remMs)}` : '0:00';
     expBarFillEl.style.width = `${pct.toFixed(2)}%`;
     expBarThumbEl.style.left = `${pct.toFixed(2)}%`;
   }
+}
+
+let lastAccentUrl = '';
+function extractAdaptiveAccent(imgEl, artworkUrl) {
+  if (currentSettings && currentSettings.appearance && currentSettings.appearance.adaptiveAccent === false) {
+    document.documentElement.style.setProperty('--accent', '#f43f5e');
+    document.documentElement.style.setProperty('--accent-soft', 'rgba(244, 63, 94, 0.22)');
+    return;
+  }
+  if (!artworkUrl || artworkUrl === lastAccentUrl) return;
+  lastAccentUrl = artworkUrl;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 16;
+    canvas.height = 16;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(imgEl, 0, 0, 16, 16);
+    const data = ctx.getImageData(0, 0, 16, 16).data;
+    let rSum = 0;
+    let gSum = 0;
+    let bSum = 0;
+    let weightSum = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+      const lum = (r + g + b) / (3 * 255);
+      if (lum < 0.12 || lum > 0.92) continue;
+      const w = 0.25 + sat * 2.5;
+      rSum += r * w;
+      gSum += g * w;
+      bSum += b * w;
+      weightSum += w;
+    }
+    if (weightSum > 0) {
+      const r = Math.min(255, Math.max(80, Math.round(rSum / weightSum)));
+      const g = Math.min(255, Math.max(80, Math.round(gSum / weightSum)));
+      const b = Math.min(255, Math.max(80, Math.round(bSum / weightSum)));
+      document.documentElement.style.setProperty('--accent', `rgb(${r}, ${g}, ${b})`);
+      document.documentElement.style.setProperty('--accent-soft', `rgba(${r}, ${g}, ${b}, 0.24)`);
+    }
+  } catch {}
 }
 
 function syncArtworkElements(artworkUrl, isPlaying) {
   expArtCardEl.classList.toggle('is-paused', !isPlaying);
   miniArtWrapEl.classList.toggle('is-paused', !isPlaying);
 
+  const badgeEl = document.getElementById('exp-source-badge');
+  if (badgeEl) {
+    const origin = currentTrackMeta.activeOrigin || '';
+    badgeEl.textContent = origin === 'radio' ? 'FM' : origin === 'smtc' ? 'PC' : origin === 'chrome' ? 'W' : '♪';
+  }
+
   if (artworkUrl) {
-    if (expArtEl.src !== artworkUrl) expArtEl.src = artworkUrl;
+    if (expArtEl.src !== artworkUrl) {
+      expArtEl.crossOrigin = 'anonymous';
+      expArtEl.onload = () => extractAdaptiveAccent(expArtEl, artworkUrl);
+      expArtEl.src = artworkUrl;
+    } else if (expArtEl.complete && expArtEl.naturalWidth > 0) {
+      extractAdaptiveAccent(expArtEl, artworkUrl);
+    }
     if (miniArtEl.src !== artworkUrl) miniArtEl.src = artworkUrl;
     if (ambientArtEl.src !== artworkUrl) ambientArtEl.src = artworkUrl;
     expArtEl.hidden = false;
@@ -317,6 +376,7 @@ function syncArtworkElements(artworkUrl, isPlaying) {
     miniArtFallbackEl.hidden = true;
     ambientArtEl.hidden = false;
   } else {
+    lastAccentUrl = '';
     expArtEl.hidden = true;
     expArtFallbackEl.hidden = false;
     miniArtEl.hidden = true;
@@ -691,7 +751,21 @@ function applySettings(settings) {
 
   widgetEl.classList.toggle('no-border', app.backgroundOpacity < 0.04 && (app.aberrationOpacity ?? 0.85) < 0.04);
   widgetEl.classList.toggle('click-through', isClickThrough);
-  widgetEl.classList.toggle('island-mode', Boolean(settings.window && settings.window.dynamicIsland));
+  const isIslandMode = Boolean(settings.window && settings.window.dynamicIsland);
+  widgetEl.classList.toggle('island-mode', isIslandMode);
+  widgetEl.classList.toggle('notch-flush', isIslandMode && settings.window.notchStyle === 'flush');
+  widgetEl.dataset.glassTheme = app.glassTheme || 'obsidian';
+  widgetEl.dataset.pet = hud.miniPetEnabled === false ? 'off' : 'on';
+
+  if (app.adaptiveAccent === false) {
+    document.documentElement.style.setProperty('--accent', '#f43f5e');
+    document.documentElement.style.setProperty('--accent-soft', 'rgba(244, 63, 94, 0.22)');
+  }
+
+  const expPetToggleEl = document.getElementById('exp-pet-toggle');
+  if (expPetToggleEl) {
+    expPetToggleEl.textContent = hud.miniPetEnabled === false ? 'Hidden' : 'Visible';
+  }
 
   const radioCfg = settings.radio || {};
   const activeCat = radioCfg.category || 'english';
@@ -699,6 +773,14 @@ function applySettings(settings) {
   document.querySelectorAll('.mini-cat-btn').forEach((btn) => {
     btn.dataset.active = String(radioOn && btn.dataset.cat === activeCat);
   });
+  document.querySelectorAll('.v2-radio-card').forEach((card) => {
+    card.classList.toggle('is-active', radioOn && card.dataset.cat === activeCat);
+  });
+  const expRadioToggleEl = document.getElementById('exp-radio-toggle');
+  if (expRadioToggleEl) {
+    expRadioToggleEl.textContent = radioOn ? 'Disable 24/7' : 'Enable 24/7';
+    expRadioToggleEl.classList.toggle('is-accent', radioOn);
+  }
 
   if (typeof lyr.timingOffsetMs === 'number') {
     clock.setTimingOffset(lyr.timingOffsetMs);
@@ -1225,6 +1307,111 @@ async function init() {
     event.preventDefault();
     window.lyricFloatAPI.showContextMenu();
   });
+
+  // V2 4-Page Notch Navigation
+  const pageDots = document.querySelectorAll('#page-dots .page-dot');
+  const expPages = document.querySelectorAll('#expanded-view .exp-page');
+  const switchNotchPage = (targetIdx) => {
+    pageDots.forEach((d) => d.classList.toggle('is-active', d.dataset.page === String(targetIdx)));
+    expPages.forEach((p) => p.classList.toggle('is-active', p.dataset.page === String(targetIdx)));
+  };
+  pageDots.forEach((dot) => {
+    dot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      switchNotchPage(dot.dataset.page);
+    });
+  });
+
+  // V2 Radio Page Controls
+  const expRadioToggleEl = document.getElementById('exp-radio-toggle');
+  if (expRadioToggleEl) {
+    expRadioToggleEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const next = !(currentSettings && currentSettings.radio && currentSettings.radio.enabled247);
+      window.lyricFloatAPI.toggleRadio247(next);
+    });
+  }
+  document.querySelectorAll('.v2-radio-card').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.lyricFloatAPI.setRadioCategory(card.dataset.cat);
+      if (!(currentSettings && currentSettings.radio && currentSettings.radio.enabled247)) {
+        window.lyricFloatAPI.toggleRadio247(true);
+      }
+    });
+  });
+
+  // V2 Hardware & Clock Page
+  const updateV2Clock = () => {
+    const tEl = document.getElementById('v2-clock-time');
+    const dEl = document.getElementById('v2-clock-date');
+    if (!tEl || !dEl) return;
+    const now = new Date();
+    tEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    dEl.textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+  updateV2Clock();
+  setInterval(updateV2Clock, 15000);
+
+  if (window.lyricFloatAPI.onSystemStats) {
+    window.lyricFloatAPI.onSystemStats((stats) => {
+      const cpuVal = document.getElementById('v2-cpu-val');
+      const cpuFill = document.getElementById('v2-cpu-fill');
+      const ramVal = document.getElementById('v2-ram-val');
+      const ramFill = document.getElementById('v2-ram-fill');
+      if (cpuVal && cpuFill) {
+        const c = Math.max(0, Math.min(100, Math.round(stats.cpuPct || 0)));
+        cpuVal.textContent = `${c}%`;
+        cpuFill.style.width = `${c}%`;
+      }
+      if (ramVal && ramFill && stats.ramTotalGb > 0) {
+        const pct = Math.max(0, Math.min(100, Math.round((stats.ramUsedGb / stats.ramTotalGb) * 100)));
+        ramVal.textContent = `${stats.ramUsedGb.toFixed(1)} / ${stats.ramTotalGb.toFixed(1)} GB`;
+        ramFill.style.width = `${pct}%`;
+      }
+    });
+  }
+
+  // V2 Peekaboo Mini Pet Controller
+  const peekabooEl = document.getElementById('peekaboo-pet');
+  const petMoodEl = document.getElementById('v2-pet-mood');
+  const petPeekBtn = document.getElementById('exp-pet-peek');
+  const petToggleBtn = document.getElementById('exp-pet-toggle');
+  let petTimer = null;
+  const triggerPetPeek = (moodText = 'Mochi is vibing with you!') => {
+    if (!peekabooEl) return;
+    peekabooEl.classList.add('is-peeking');
+    if (petMoodEl) petMoodEl.textContent = moodText;
+    if (petTimer) clearTimeout(petTimer);
+    petTimer = setTimeout(() => {
+      peekabooEl.classList.remove('is-peeking');
+      if (petMoodEl) petMoodEl.textContent = 'Hiding behind the notch...';
+    }, 2800);
+  };
+  if (peekabooEl) {
+    peekabooEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerPetPeek('Meow! Checking on your music.');
+    });
+    setInterval(() => {
+      if (widgetEl.dataset.pet !== 'off' && !widgetEl.classList.contains('is-dormant')) {
+        triggerPetPeek('Peeking out to listen...');
+      }
+    }, 14000);
+  }
+  if (petPeekBtn) {
+    petPeekBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      triggerPetPeek('Mochi popped up!');
+    });
+  }
+  if (petToggleBtn) {
+    petToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cur = !(currentSettings && currentSettings.hud && currentSettings.hud.miniPetEnabled === false);
+      window.lyricFloatAPI.updateSettings({ hud: { miniPetEnabled: !cur } });
+    });
+  }
 }
 
 init();
