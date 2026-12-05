@@ -133,8 +133,8 @@ body {
   transition: opacity 200ms ease;
 }
 
-.widget:hover:not(.click-through) .glass-spotlight {
-  opacity: 1;
+.glass-spotlight {
+  display: none !important;
 }
 
 /* Specular Prismatic Rim */
@@ -1195,11 +1195,23 @@ body {
   border-radius: 9px;
 }
 
+.widget.island-mode:not(.is-expanded) .mini-art-wrap.is-vinyl {
+  border-radius: 50%;
+}
+
 .widget.island-mode:not(.is-expanded) .lyric-prev,
-.widget.island-mode:not(.is-expanded) .lyric-next,
 .widget.island-mode:not(.is-expanded) .hud-meta-row,
 .widget.island-mode:not(.is-expanded) .mini-progress-track {
   display: none !important;
+}
+
+.widget.island-mode:not(.is-expanded) .lyric-next {
+  font-size: 10px;
+  line-height: 1.15;
+  color: rgba(255, 255, 255, 0.58);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .widget.island-mode:not(.is-expanded) .lyric-current {

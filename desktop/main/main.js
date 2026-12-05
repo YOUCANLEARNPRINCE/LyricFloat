@@ -373,7 +373,8 @@ function getTargetDimensions(settings) {
     const baseW = lastIsPlaying
       ? Math.min(maxResponsiveW, Math.max(316, Math.min(400, settings.window.width)))
       : 220;
-    const baseH = lastIsPlaying ? 42 : 38;
+    const hasNext = Boolean(settings.appearance && settings.appearance.showNextLine);
+    const baseH = lastIsPlaying ? (hasNext ? 46 : 42) : (hasNext ? 44 : 38);
     return {
       targetW: isNotchHovered ? Math.min(maxResponsiveW + 84, baseW + 84) : baseW,
       targetH: baseH
@@ -767,6 +768,21 @@ function createWindow() {
     }, 250);
   });
 
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    try {
+      const logDir = app.getPath('userData');
+      fs.mkdirSync(logDir, { recursive: true });
+      fs.appendFileSync(path.join(logDir, 'startup.log'), `[${new Date().toISOString()}] render-process-gone: ${JSON.stringify(details)}\n`);
+    } catch {}
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
+        }
+      }, 300);
+    }
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -1030,62 +1046,59 @@ function setupIpc() {
   });
 
   ipcMain.on('media:command', (_event, command, value) => {
-    const allowed = ['TOGGLE_PLAY', 'NEXT', 'PREV', 'SHUFFLE', 'REPEAT', 'SEEK_RATIO', 'SET_VOLUME', 'TOGGLE_MUTE'];
-    if (!allowed.includes(command)) return;
+    try {
+      const allowed = ['TOGGLE_PLAY', 'NEXT', 'PREV', 'SHUFFLE', 'REPEAT', 'SEEK_RATIO', 'SET_VOLUME', 'TOGGLE_MUTE'];
+      if (!allowed.includes(command)) return;
 
-    const s = settingsStore ? settingsStore.get() : null;
-    const soundTarget = s && s.window && s.window.soundTarget ? s.window.soundTarget : 'system';
-    const clampedVal = typeof value === 'number' && Number.isFinite(value)
-      ? Math.max(0, Math.min(1, value))
-      : undefined;
+      const s = settingsStore ? settingsStore.get() : null;
+      const soundTarget = s && s.window && s.window.soundTarget ? s.window.soundTarget : 'system';
+      const clampedVal = typeof value === 'number' && Number.isFinite(value)
+        ? Math.max(0, Math.min(1, value))
+        : undefined;
 
-    if (command === 'SET_VOLUME' || command === 'TOGGLE_MUTE') {
-      if (soundTarget === 'system' || activeMediaOrigin !== 'chrome') {
-        if (winMediaBridge && winMediaBridge.available) {
-          winMediaBridge.sendMediaCommand(command, clampedVal);
-          return;
+      if (command === 'SET_VOLUME' || command === 'TOGGLE_MUTE') {
+        if (soundTarget === 'system' || activeMediaOrigin !== 'chrome') {
+          if (winMediaBridge && winMediaBridge.available) {
+            winMediaBridge.sendMediaCommand(command, clampedVal);
+            return;
+          }
         }
+        if (pipeServer) {
+          const msg = { v: 1, type: 'MEDIA_COMMAND', command };
+          if (clampedVal !== undefined) msg.value = clampedVal;
+          pipeServer.broadcast(msg);
+        }
+        return;
       }
-      if (pipeServer) {
+
+      if (activeMediaOrigin === 'radio' && radioService) {
+        if (command === 'TOGGLE_PLAY') radioService.togglePlay();
+        else if (command === 'NEXT') radioService.nextStation();
+        else if (command === 'PREV') radioService.prevStation();
+        return;
+      }
+
+      if (activeMediaOrigin === 'chrome' && pipeServer && pipeServer.clients.size > 0) {
         const msg = { v: 1, type: 'MEDIA_COMMAND', command };
-        if (clampedVal !== undefined) msg.value = clampedVal;
+        if (command === 'SEEK_RATIO' && clampedVal !== undefined) {
+          msg.value = clampedVal;
+        }
         pipeServer.broadcast(msg);
+        return;
       }
-      return;
-    }
 
-    if (activeMediaOrigin === 'radio' && radioService) {
-      if (command === 'TOGGLE_PLAY') radioService.togglePlay();
-      else if (command === 'NEXT') radioService.nextStation();
-      else if (command === 'PREV') radioService.prevStation();
-      return;
-    }
-
-    if (activeMediaOrigin === 'chrome' && pipeServer && pipeServer.clients.size > 0) {
-      const msg = { v: 1, type: 'MEDIA_COMMAND', command };
-      if (command === 'SEEK_RATIO' && clampedVal !== undefined) {
-        msg.value = clampedVal;
+      if (activeMediaOrigin === 'none' && command === 'TOGGLE_PLAY' && radioService && s && s.radio && s.radio.enabled247) {
+        const cat = s.radio.category || 'english';
+        radioService.start(cat);
+        evaluateActiveMedia();
+        return;
       }
-      pipeServer.broadcast(msg);
-      return;
-    }
 
-    if (activeMediaOrigin === 'none' && command === 'TOGGLE_PLAY' && radioService) {
-      const cat = (s && s.radio && s.radio.category) || 'english';
-      const updated = settingsStore.update({
-        lyrics: { mediaSource: s && s.lyrics && s.lyrics.mediaSource === 'smtc' ? 'auto' : (s.lyrics.mediaSource || 'auto') },
-        radio: { enabled247: true, category: cat }
-      });
-      radioService.start(cat);
-      applyWindowSettings(updated);
-      evaluateActiveMedia();
-      return;
-    }
-
-    if (winMediaBridge && winMediaBridge.available) {
-      const dur = (latestPlayback && latestPlayback.durationMs) || 0;
-      winMediaBridge.sendMediaCommand(command, clampedVal, dur);
-    }
+      if (winMediaBridge && winMediaBridge.available) {
+        const dur = (latestPlayback && latestPlayback.durationMs) || 0;
+        winMediaBridge.sendMediaCommand(command, clampedVal, dur);
+      }
+    } catch {}
   });
 
   ipcMain.on('radio:set-category', (_event, category) => {

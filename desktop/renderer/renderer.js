@@ -111,6 +111,14 @@ let lastManualVolSetAt = 0;
 let lastManualPlayToggleAt = 0;
 let optimisticPlaying = false;
 
+function setPlayUI(playing) {
+  const isPlay = Boolean(playing);
+  widgetEl.classList.toggle('is-playing', isPlay);
+  if (iconPlayEl) iconPlayEl.hidden = isPlay;
+  if (iconPauseEl) iconPauseEl.hidden = !isPlay;
+  if (eqBarsEl) eqBarsEl.hidden = !isPlay;
+}
+
 function applyVolumeUI(ratio, muted) {
   const safeRatio = Math.max(0, Math.min(1, typeof ratio === 'number' && Number.isFinite(ratio) ? ratio : 1));
   const isZero = Boolean(muted) || safeRatio === 0;
@@ -619,7 +627,6 @@ function handlePlaybackMessage(msg) {
   if (msg.type === 'PLAYBACK_STATE' && msg.payload) {
     const { title, artist, artworkUrl, durationMs, positionMs, isPlaying, playbackRate, volume, muted, shuffle, repeat, activeOrigin } = msg.payload;
     currentTrackMeta = { title, artist, artworkUrl: artworkUrl || '', durationMs: durationMs || 0, activeOrigin: activeOrigin || 'none' };
-    widgetEl.classList.toggle('is-playing', Boolean(isPlaying));
 
     const trackKey = `${artist || ''}|${title || ''}`;
     if (isPlaying && title && trackKey !== lastNotchTrackKey) {
@@ -632,21 +639,18 @@ function handlePlaybackMessage(msg) {
     }
 
     const effectivePlaying =
-      performance.now() - lastManualPlayToggleAt < 1100 && Boolean(isPlaying) !== optimisticPlaying
+      performance.now() - lastManualPlayToggleAt < 1500 && Boolean(isPlaying) !== optimisticPlaying
         ? optimisticPlaying
         : Boolean(isPlaying);
     if (Boolean(isPlaying) === optimisticPlaying) {
       lastManualPlayToggleAt = 0;
     }
 
-    widgetEl.classList.toggle('is-playing', effectivePlaying);
+    setPlayUI(effectivePlaying);
     miniTitleEl.textContent = title || 'Unknown';
     miniArtistEl.textContent = artist || '';
     expTitleEl.textContent = title || 'Unknown';
     expArtistEl.textContent = artist || '';
-    iconPlayEl.hidden = effectivePlaying;
-    iconPauseEl.hidden = !effectivePlaying;
-    eqBarsEl.hidden = !effectivePlaying;
 
     if (activeOrigin === 'radio' && (!durationMs || durationMs <= 0)) {
       updateProgressBars(0);
@@ -892,12 +896,6 @@ function setupVolumeController() {
  * macOS Dock-style magnetic magnification across control bars + specular cursor spotlight.
  */
 function setupMacMagnification() {
-  widgetEl.addEventListener('pointermove', (e) => {
-    const rect = widgetEl.getBoundingClientRect();
-    widgetEl.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    widgetEl.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  });
-
   const attachDockGroup = (container, maxScale = 1.30, maxLift = -3.5, radiusPx = 72) => {
     if (!container) return;
     const items = () => Array.from(container.querySelectorAll('.dock-item'));
@@ -1143,13 +1141,10 @@ function setupInteractions() {
   bindControlBtn(btnPrev, 'PREV');
   btnPlay.addEventListener('click', (e) => {
     e.stopPropagation();
-    spawnButtonRipple(btnPlay, e.clientX, e.clientY);
+    try { spawnButtonRipple(btnPlay, e.clientX, e.clientY); } catch {}
     optimisticPlaying = !widgetEl.classList.contains('is-playing');
     lastManualPlayToggleAt = performance.now();
-    widgetEl.classList.toggle('is-playing', optimisticPlaying);
-    iconPlayEl.hidden = optimisticPlaying;
-    iconPauseEl.hidden = !optimisticPlaying;
-    eqBarsEl.hidden = !optimisticPlaying;
+    setPlayUI(optimisticPlaying);
     clock.sync(clock.getPositionMs(performance.now()), optimisticPlaying, clock.playbackRate, performance.now());
     window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
   });

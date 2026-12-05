@@ -50,7 +50,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   hud: {
     vibePreset: 'pill',
     showMiniArt: true,
-    miniArtShape: 'squircle',
+    miniArtShape: 'vinyl',
     showMiniMeta: false,
     showMiniProgress: true,
     miniPetEnabled: true,
@@ -146,7 +146,12 @@ function validateSettings(raw) {
     ? app.activeColor.trim().toUpperCase()
     : DEFAULT_SETTINGS.appearance.activeColor;
 
-  const validMiniShape = hudObj.miniArtShape === 'vinyl' ? 'vinyl' : 'squircle';
+  const validMiniShape =
+    hudObj.miniArtShape === 'squircle'
+      ? 'squircle'
+      : hudObj.miniArtShape === 'vinyl'
+        ? 'vinyl'
+        : DEFAULT_SETTINGS.hud.miniArtShape;
   const validNotchStyle = win.notchStyle === 'flush' ? 'flush' : 'island';
   const validGlassTheme =
     app.glassTheme === 'obsidian' ||
