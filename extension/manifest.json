@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LyricFloat Spotify Connector",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Relays Spotify Web Player playback, cover art, and seek/transport controls to LyricFloat.",
   "permissions": [
     "nativeMessaging"
