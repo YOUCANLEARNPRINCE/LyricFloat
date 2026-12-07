@@ -218,10 +218,66 @@ namespace LyricFloatWinMedia
     internal static class Program
     {
         private static readonly object OutLock = new object();
+        private static readonly object SessionLock = new object();
+        private static readonly AutoResetEvent WakeEvent = new AutoResetEvent(false);
         private static GlobalSystemMediaTransportControlsSessionManager _sessionMgr;
+        private static GlobalSystemMediaTransportControlsSession _hookedSession;
         private static volatile bool _running = true;
+        private static volatile bool _smtcEventPending = true;
         private static string _lastThumbKey = "";
         private static string _lastThumbDataUri = "";
+
+        private static void OnSmtcSessionChanged(GlobalSystemMediaTransportControlsSessionManager sender, CurrentSessionChangedEventArgs args)
+        {
+            BindActiveSessionEvents();
+            _smtcEventPending = true;
+            WakeEvent.Set();
+        }
+
+        private static void OnSmtcPlaybackInfoChanged(GlobalSystemMediaTransportControlsSession sender, PlaybackInfoChangedEventArgs args)
+        {
+            _smtcEventPending = true;
+            WakeEvent.Set();
+        }
+
+        private static void OnSmtcMediaPropertiesChanged(GlobalSystemMediaTransportControlsSession sender, MediaPropertiesChangedEventArgs args)
+        {
+            _smtcEventPending = true;
+            WakeEvent.Set();
+        }
+
+        private static void OnSmtcTimelineChanged(GlobalSystemMediaTransportControlsSession sender, TimelinePropertiesChangedEventArgs args)
+        {
+            _smtcEventPending = true;
+            WakeEvent.Set();
+        }
+
+        private static void BindActiveSessionEvents()
+        {
+            lock (SessionLock)
+            {
+                try
+                {
+                    if (_hookedSession != null)
+                    {
+                        try { _hookedSession.PlaybackInfoChanged -= OnSmtcPlaybackInfoChanged; } catch { }
+                        try { _hookedSession.MediaPropertiesChanged -= OnSmtcMediaPropertiesChanged; } catch { }
+                        try { _hookedSession.TimelinePropertiesChanged -= OnSmtcTimelineChanged; } catch { }
+                        _hookedSession = null;
+                    }
+                    if (_sessionMgr == null) return;
+                    var session = _sessionMgr.GetCurrentSession();
+                    if (session != null)
+                    {
+                        session.PlaybackInfoChanged += OnSmtcPlaybackInfoChanged;
+                        session.MediaPropertiesChanged += OnSmtcMediaPropertiesChanged;
+                        session.TimelinePropertiesChanged += OnSmtcTimelineChanged;
+                        _hookedSession = session;
+                    }
+                }
+                catch { }
+            }
+        }
 
         private static T AwaitWinRt<T>(IAsyncOperation<T> op, int timeoutMs = 4000)
         {
@@ -249,6 +305,11 @@ namespace LyricFloatWinMedia
             try
             {
                 _sessionMgr = AwaitWinRt(GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
+                if (_sessionMgr != null)
+                {
+                    _sessionMgr.CurrentSessionChanged += OnSmtcSessionChanged;
+                    BindActiveSessionEvents();
+                }
             }
             catch
             {
@@ -261,25 +322,11 @@ namespace LyricFloatWinMedia
             string lastAudioKey = "";
             string lastMediaKey = "";
             long lastEmitTicks = 0;
-            long lastSysStatsTicks = 0;
 
             while (_running)
             {
                 try
                 {
-                    long nowTicks = Environment.TickCount & 0x7FFFFFFF;
-                    if (lastSysStatsTicks == 0 || (nowTicks - lastSysStatsTicks) >= 2500 || nowTicks < lastSysStatsTicks)
-                    {
-                        lastSysStatsTicks = nowTicks;
-                        int cpuPct;
-                        double ramUsedGb, ramTotalGb;
-                        SystemStats.GetStats(out cpuPct, out ramUsedGb, out ramTotalGb);
-                        Console.WriteLine(string.Format(
-                            CultureInfo.InvariantCulture,
-                            "{{\"type\":\"SYS_STATS\",\"cpuPct\":{0},\"ramUsedGb\":{1:0.0},\"ramTotalGb\":{2:0.0}}}",
-                            cpuPct, ramUsedGb, ramTotalGb));
-                    }
-
                     float vol;
                     bool muted;
                     SystemAudio.GetState(out vol, out muted);
@@ -295,11 +342,13 @@ namespace LyricFloatWinMedia
                         ));
                     }
 
-                    EmitSmtcSnapshot(false, ref lastMediaKey, ref lastEmitTicks);
+                    bool forceSmtc = _smtcEventPending;
+                    _smtcEventPending = false;
+                    EmitSmtcSnapshot(forceSmtc, ref lastMediaKey, ref lastEmitTicks);
                 }
                 catch { }
 
-                Thread.Sleep(450);
+                WakeEvent.WaitOne(400);
             }
         }
 
