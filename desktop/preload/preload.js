@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   snapToPreset: (preset) => ipcRenderer.send('widget:snap-preset', preset),
   startDrag: (screenX, screenY) => ipcRenderer.send('widget:drag-start', screenX, screenY),
   moveDrag: (screenX, screenY) => ipcRenderer.send('widget:drag-move', screenX, screenY),
+  endDrag: () => ipcRenderer.send('widget:drag-end'),
   startResize: (screenX, screenY) => ipcRenderer.send('widget:resize-start', screenX, screenY),
   moveResize: (screenX, screenY) => ipcRenderer.send('widget:resize-move', screenX, screenY),
   setHoverUnlock: (hovering) => ipcRenderer.send('widget:hover-unlock', Boolean(hovering)),

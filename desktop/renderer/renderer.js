@@ -1081,9 +1081,13 @@ function setupInteractions() {
   const endDrag = (e) => {
     if (interactionMode !== 'drag' || activePointerId !== e.pointerId) return;
     try { widgetEl.releasePointerCapture(e.pointerId); } catch {}
+    const wasDragging = dragging;
     activePointerId = null;
     interactionMode = null;
     dragging = false;
+    if (wasDragging && window.lyricFloatAPI.endDrag) {
+      window.lyricFloatAPI.endDrag();
+    }
   };
   widgetEl.addEventListener('pointerup', endDrag);
   widgetEl.addEventListener('pointercancel', endDrag);
@@ -1167,17 +1171,6 @@ function setupInteractions() {
     syncArtworkElements(currentTrackMeta.artworkUrl, optimisticPlaying);
     clock.sync(clock.getPositionMs(performance.now()), optimisticPlaying, clock.playbackRate, performance.now());
     window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
-    if (currentTrackMeta.activeOrigin === 'none') {
-      setTimeout(() => {
-        if (currentTrackMeta.activeOrigin === 'none') {
-          lastManualPlayToggleAt = 0;
-          optimisticPlaying = false;
-          setPlayUI(false);
-          syncArtworkElements(currentTrackMeta.artworkUrl, false);
-          expArtistEl.textContent = 'No active media player found';
-        }
-      }, 1200);
-    }
   });
   bindControlBtn(btnNext, 'NEXT');
   bindControlBtn(btnRepeat, 'REPEAT');

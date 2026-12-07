@@ -73,9 +73,17 @@ body.is-island-stage .widget.island-mode {
   will-change: width, height, border-radius;
 }
 
+body.is-island-stage .widget.island-mode:not(.is-expanded):hover {
+  width: 304px;
+}
+
 body.is-island-stage .widget.island-mode.is-playing:not(.is-expanded) {
   width: 344px;
   height: 46px;
+}
+
+body.is-island-stage .widget.island-mode.is-playing:not(.is-expanded):hover {
+  width: 412px;
 }
 
 body.is-island-stage .widget.island-mode.is-expanded {

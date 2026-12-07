@@ -68,6 +68,7 @@ let isNotchHovered = false;
 let isNotchDormant = false;
 let notchDormantTimer = null;
 let lastEffectiveIgnoreMouse = null;
+let hasCustomWindowShape = false;
 
 let morphAnimTimer = null;
 let moveSaveTimer = null;
@@ -201,11 +202,15 @@ function applyWidgetShape(width, height, settings = null) {
   try {
     const s = settings || (settingsStore ? settingsStore.get() : null);
     if (isFixedIslandStage(s)) {
-      mainWindow.setShape([{ x: 0, y: 0, width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) }]);
+      if (hasCustomWindowShape) {
+        mainWindow.setShape([]);
+        hasCustomWindowShape = false;
+      }
       return;
     }
     const { topRadius, bottomRadius } = getEffectiveRadii(height, s);
     mainWindow.setShape(geom.buildRoundedRectShape(width, height, topRadius, bottomRadius));
+    hasCustomWindowShape = true;
   } catch {}
 }
 
@@ -693,6 +698,7 @@ function createWindow() {
     }
   });
 
+  mainWindow.setMenu(null);
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
@@ -993,6 +999,16 @@ function setupIpc() {
     const nextX = Math.round(dragAnchor.winX + (screenX - dragAnchor.screenX));
     const nextY = Math.round(dragAnchor.winY + (screenY - dragAnchor.screenY));
     mainWindow.setPosition(nextX, nextY);
+  });
+
+  ipcMain.on('widget:drag-end', () => {
+    dragAnchor = null;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const s = settingsStore ? settingsStore.get() : null;
+    if (s && s.window && s.window.dynamicIsland) {
+      const { targetW, targetH } = getTargetDimensions(s);
+      animateWidgetMorph(targetW, targetH, 280, s);
+    }
   });
 
   ipcMain.on('widget:resize-start', (_event, screenX, screenY) => {
