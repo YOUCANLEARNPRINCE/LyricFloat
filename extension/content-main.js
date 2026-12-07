@@ -276,7 +276,11 @@
     if (typeof mediaHandlers.seekto === 'function' && durationSec > 0) {
       try {
         mediaHandlers.seekto({ action: 'seekto', seekTime: targetSec, fastSeek: false });
-        setTimeout(() => emitSnapshot(true), 80);
+        if (lastPositionState) {
+          lastPositionState.positionSec = targetSec;
+          lastPositionState.capturedAt = performance.now();
+        }
+        setTimeout(() => emitSnapshot(true), 120);
         return;
       } catch {}
     }
@@ -380,7 +384,10 @@
       const btn = document.querySelector(sel);
       if (btn) {
         btn.click();
-        setTimeout(() => emitSnapshot(true), 90);
+        if (cmd === 'TOGGLE_PLAY' && typeof lastIsPlaying === 'boolean') {
+          lastIsPlaying = !lastIsPlaying;
+        }
+        setTimeout(() => emitSnapshot(true), 140);
         return;
       }
     }

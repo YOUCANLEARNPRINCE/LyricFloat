@@ -110,6 +110,8 @@ let currentMuted = false;
 let lastManualVolSetAt = 0;
 let lastManualPlayToggleAt = 0;
 let optimisticPlaying = false;
+let lastManualSeekAt = 0;
+let manualSeekTargetMs = 0;
 
 function setPlayUI(playing) {
   const isPlay = Boolean(playing);
@@ -639,7 +641,7 @@ function handlePlaybackMessage(msg) {
     }
 
     const effectivePlaying =
-      performance.now() - lastManualPlayToggleAt < 1500 && Boolean(isPlaying) !== optimisticPlaying
+      performance.now() - lastManualPlayToggleAt < 2000 && Boolean(isPlaying) !== optimisticPlaying
         ? optimisticPlaying
         : Boolean(isPlaying);
     if (Boolean(isPlaying) === optimisticPlaying) {
@@ -664,12 +666,20 @@ function handlePlaybackMessage(msg) {
       applyVolumeUI(volRatio, Boolean(muted));
     }
 
-    syncArtworkElements(artworkUrl, isPlaying);
+    syncArtworkElements(artworkUrl, effectivePlaying);
 
     const nowPerf = performance.now();
-    clock.sync(positionMs, isPlaying, playbackRate, nowPerf);
+    let effectivePosMs = positionMs;
+    if (nowPerf - lastManualSeekAt < 1500 && currentTrackMeta.durationMs > 0) {
+      if (Math.abs((positionMs || 0) - manualSeekTargetMs) > 2500) {
+        effectivePosMs = clock.getPositionMs(nowPerf);
+      } else {
+        lastManualSeekAt = 0;
+      }
+    }
+    clock.sync(effectivePosMs, effectivePlaying, playbackRate, nowPerf);
 
-    if (isPlaying) {
+    if (effectivePlaying) {
       renderLyricsAtPosition(clock.getPositionMs(nowPerf), false);
       startSyncLoop();
     } else {
@@ -811,7 +821,11 @@ function setupSeekSlider() {
     try { expSliderEl.releasePointerCapture(e.pointerId); } catch {}
     const ratio = computeRatio(e.clientX);
     if (currentTrackMeta.durationMs > 0) {
-      clock.sync(currentTrackMeta.durationMs * ratio, clock.isPlaying, clock.playbackRate, performance.now());
+      const targetMs = currentTrackMeta.durationMs * ratio;
+      lastManualSeekAt = performance.now();
+      manualSeekTargetMs = targetMs;
+      clock.sync(targetMs, clock.isPlaying, clock.playbackRate, performance.now());
+      updateProgressBars(targetMs);
     }
     window.lyricFloatAPI.sendMediaCommand('SEEK_RATIO', ratio);
   };
@@ -1142,9 +1156,15 @@ function setupInteractions() {
   btnPlay.addEventListener('click', (e) => {
     e.stopPropagation();
     try { spawnButtonRipple(btnPlay, e.clientX, e.clientY); } catch {}
+    if (currentTrackMeta.activeOrigin === 'none') {
+      showIslandToast({ label: 'Open Spotify or Media to play', durationMs: 1800 });
+      window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
+      return;
+    }
     optimisticPlaying = !widgetEl.classList.contains('is-playing');
     lastManualPlayToggleAt = performance.now();
     setPlayUI(optimisticPlaying);
+    syncArtworkElements(currentTrackMeta.artworkUrl, optimisticPlaying);
     clock.sync(clock.getPositionMs(performance.now()), optimisticPlaying, clock.playbackRate, performance.now());
     window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
   });
