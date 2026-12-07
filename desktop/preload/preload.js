@@ -30,6 +30,9 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   // System Health & Native Host Setup
   getHealthStatus: () => ipcRenderer.invoke('health:get'),
   repairNativeHost: (extensionId) => ipcRenderer.invoke('health:repair-host', extensionId),
+  discoverExtensionIds: () => ipcRenderer.invoke('health:discover-ext'),
+  openLogsFolder: () => ipcRenderer.invoke('app:open-logs'),
+  checkForUpdates: () => ipcRenderer.invoke('app:check-updates'),
 
   // 24/7 Standalone Radio Controls
   setRadioCategory: (category) => ipcRenderer.send('radio:set-category', category),

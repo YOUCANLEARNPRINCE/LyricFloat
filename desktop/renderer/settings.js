@@ -349,6 +349,11 @@ function renderAll(settings, fromOptimistic = false) {
   if (bentoAccent) bentoAccent.textContent = settings.appearance.adaptiveAccent !== false ? 'Adaptive' : 'Fixed';
   if (bentoPet) bentoPet.textContent = (!settings.hud || settings.hud.miniPetEnabled !== false) ? 'Active' : 'Hidden';
 
+  const previewArt = document.getElementById('studio-preview-art');
+  const previewNext = document.getElementById('studio-preview-next');
+  if (previewArt) previewArt.classList.toggle('squircle', settings.hud && settings.hud.miniArtShape === 'squircle');
+  if (previewNext) previewNext.hidden = !(settings.appearance && settings.appearance.showNextLine);
+
   const align = settings.appearance.textAlign || 'left';
   document.querySelectorAll('#alignGroup .seg-btn').forEach((btn) => {
     btn.dataset.active = String(btn.dataset.align === align);
@@ -691,6 +696,43 @@ function bindUIEvents() {
     el.addEventListener('click', () => {
       const next = el.dataset.on !== 'true';
       sendInstantPatch(sw.patch(next));
+    });
+  }
+
+  const btnOpenLogs = document.getElementById('btnOpenLogs');
+  if (btnOpenLogs && window.lyricFloatAPI.openLogsFolder) {
+    btnOpenLogs.addEventListener('click', () => {
+      window.lyricFloatAPI.openLogsFolder();
+      setStatus('Opened diagnostics logs folder.');
+    });
+  }
+
+  const btnCheckUpdates = document.getElementById('btnCheckUpdates');
+  if (btnCheckUpdates && window.lyricFloatAPI.checkForUpdates) {
+    btnCheckUpdates.addEventListener('click', async () => {
+      btnCheckUpdates.textContent = 'Checking...';
+      const res = await window.lyricFloatAPI.checkForUpdates();
+      if (res && res.updateAvailable) {
+        btnCheckUpdates.textContent = `Update v${res.latestVersion}`;
+        setStatus(`New version v${res.latestVersion} available on GitHub Releases.`);
+      } else {
+        btnCheckUpdates.textContent = `v${(res && res.currentVersion) || '2.0.0'} Latest`;
+        setStatus('LyricFloat is up to date.');
+      }
+    });
+  }
+
+  const discoverExtBtn = document.getElementById('discoverExtBtn');
+  if (discoverExtBtn && window.lyricFloatAPI.discoverExtensionIds) {
+    discoverExtBtn.addEventListener('click', async () => {
+      const res = await window.lyricFloatAPI.discoverExtensionIds();
+      if (res && Array.isArray(res.ids) && res.ids.length > 0) {
+        extIdInputEl.value = res.ids[0];
+        if (res.health) renderHealthStatus(res.health);
+        setStatus(`Auto-detected extension ID: ${res.ids[0]}`);
+      } else {
+        setStatus('Could not auto-detect Chrome/Edge ID. Paste from chrome://extensions.');
+      }
     });
   }
 

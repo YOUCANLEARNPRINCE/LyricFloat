@@ -1084,9 +1084,12 @@ body {
 }
 
 .widget.island-mode:not(.is-expanded) .glass-lens {
-  background: linear-gradient(155deg, rgba(16, 20, 32, 0.46), rgba(8, 10, 16, 0.58));
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(179, 179, 179, 0.04));
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.52),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
 }
 
 /* Choreographed Apple Live Activity drop-in when expanding */
@@ -1331,9 +1334,22 @@ body {
 }
 
 .widget.island-mode.is-expanded .glass-lens {
-  background: linear-gradient(155deg, rgba(16, 20, 32, 0.44), rgba(8, 10, 16, 0.56));
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(179, 179, 179, 0.04));
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.50),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.vol-controller {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 999px;
+  background: transparent;
+  border: none;
 }
 
 /* ==========================================================================
