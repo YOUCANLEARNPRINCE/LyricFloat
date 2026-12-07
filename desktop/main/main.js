@@ -62,6 +62,7 @@ let cacheStore = null;
 let lyricsEngine = null;
 let winMediaBridge = null;
 let radioService = null;
+let isCursorInsideIslandWidget = false;
 
 let currentTrackBaseKey = '';
 let currentTrackHadDuration = false;
@@ -200,6 +201,17 @@ function stopMorphAnimation() {
   }
 }
 
+function isFixedIslandStage(settings) {
+  const s = settings || (settingsStore ? settingsStore.get() : null);
+  return Boolean(
+    s &&
+    s.window &&
+    s.window.dynamicIsland &&
+    !isHudEditMode &&
+    !(s.lyrics && s.lyrics.syncMode === 'spotify')
+  );
+}
+
 function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter = false, settings = null) {
   const display = screen.getDisplayMatching(fromBounds) || screen.getPrimaryDisplay();
   const wa = display.workArea;
@@ -208,7 +220,7 @@ function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter =
   if (activeSettings && activeSettings.window && activeSettings.window.dynamicIsland) {
     const isFlush = activeSettings.window.notchStyle === 'flush';
     const islandX = wa.x + Math.round((wa.width - targetW) / 2);
-    const islandY = isFlush ? wa.y : wa.y + 6;
+    const islandY = isFixedIslandStage(activeSettings) ? wa.y : (isFlush ? wa.y : wa.y + 6);
     return { x: islandX, y: islandY, width: Math.round(targetW), height: Math.round(targetH) };
   }
 
@@ -285,7 +297,12 @@ function getEffectiveCornerRadius(height, settings) {
 function applyWidgetShape(width, height, settings = null) {
   if (!mainWindow || mainWindow.isDestroyed() || typeof mainWindow.setShape !== 'function') return;
   try {
-    const { topRadius, bottomRadius } = getEffectiveRadii(height, settings);
+    const s = settings || (settingsStore ? settingsStore.get() : null);
+    if (isFixedIslandStage(s)) {
+      mainWindow.setShape([{ x: 0, y: 0, width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) }]);
+      return;
+    }
+    const { topRadius, bottomRadius } = getEffectiveRadii(height, s);
     mainWindow.setShape(buildRoundedRectShape(width, height, topRadius, bottomRadius));
   } catch {}
 }
@@ -375,6 +392,9 @@ function getTargetDimensions(settings) {
   const disp = (mainWindow && !mainWindow.isDestroyed() ? screen.getDisplayMatching(mainWindow.getBounds()) : null) || screen.getPrimaryDisplay();
   const maxResponsiveW = Math.min(480, Math.max(280, Math.round(disp.workArea.width * 0.42)));
 
+  if (isFixedIslandStage(settings)) {
+    return { targetW: 500, targetH: 256 };
+  }
   if (isExpandedMode) {
     return {
       targetW: Math.min(Math.max(isIsland ? 444 : 420, settings.window.width), Math.max(444, Math.round(disp.workArea.width * 0.65))),
@@ -418,7 +438,11 @@ function getTargetDimensions(settings) {
 
 function syncIgnoreMouseEvents(clickThrough) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const shouldIgnore = Boolean(clickThrough) && !hoveringUnlockBadge && !isHudEditMode;
+  const s = settingsStore ? settingsStore.get() : null;
+  const fixedStage = isFixedIslandStage(s);
+  const shouldIgnore =
+    (Boolean(clickThrough) && !hoveringUnlockBadge && !isHudEditMode) ||
+    (fixedStage && !isCursorInsideIslandWidget);
   if (shouldIgnore === lastEffectiveIgnoreMouse) return;
   lastEffectiveIgnoreMouse = shouldIgnore;
 
@@ -1077,12 +1101,25 @@ function setupIpc() {
     }
   });
 
+  ipcMain.on('widget:island-pointer', (_event, inside) => {
+    const next = Boolean(inside);
+    if (next === isCursorInsideIslandWidget) return;
+    isCursorInsideIslandWidget = next;
+    if (settingsStore) {
+      syncIgnoreMouseEvents(settingsStore.get().window.clickThrough);
+    }
+  });
+
   ipcMain.on('widget:notch-hover', (_event, hovering) => {
     const next = Boolean(hovering);
     if (next === isNotchHovered) return;
     isNotchHovered = next;
     const s = settingsStore ? settingsStore.get() : null;
     if (!s || !s.window || !s.window.dynamicIsland || isExpandedMode) return;
+    if (isFixedIslandStage(s)) {
+      refreshNotchDormantTimer(s);
+      return;
+    }
     if (isNotchHovered && isNotchDormant) {
       isNotchDormant = false;
     }

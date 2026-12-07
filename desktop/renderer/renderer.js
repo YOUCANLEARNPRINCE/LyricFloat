@@ -770,6 +770,9 @@ function applySettings(settings) {
   widgetEl.classList.toggle('no-border', app.backgroundOpacity < 0.04 && (app.aberrationOpacity ?? 0.85) < 0.04);
   widgetEl.classList.toggle('click-through', isClickThrough);
   const isIslandMode = Boolean(settings.window && settings.window.dynamicIsland);
+  const isFixedStage = isIslandMode && !isHudEdit && syncMode !== 'spotify';
+  document.body.classList.toggle('is-island-stage', isFixedStage);
+  document.body.classList.toggle('is-flush-stage', isFixedStage && settings.window.notchStyle === 'flush');
   widgetEl.classList.toggle('island-mode', isIslandMode);
   widgetEl.classList.toggle('notch-flush', isIslandMode && settings.window.notchStyle === 'flush');
   widgetEl.dataset.glassTheme = app.glassTheme || 'obsidian';
@@ -1087,9 +1090,11 @@ function setupInteractions() {
 
   widgetEl.addEventListener('mouseenter', () => {
     if (window.lyricFloatAPI.setNotchHover) window.lyricFloatAPI.setNotchHover(true);
+    if (window.lyricFloatAPI.setIslandPointer) window.lyricFloatAPI.setIslandPointer(true);
   });
   widgetEl.addEventListener('mouseleave', () => {
     if (window.lyricFloatAPI.setNotchHover) window.lyricFloatAPI.setNotchHover(false);
+    if (window.lyricFloatAPI.setIslandPointer) window.lyricFloatAPI.setIslandPointer(false);
   });
 
   // Mouse wheel directly on collapsed Notch adjusts System Volume + shows Volume Pop-Up
