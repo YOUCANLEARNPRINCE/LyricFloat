@@ -1,0 +1,168 @@
+'use strict';
+
+function getDefaultPosition(primaryDisplay, width, height) {
+  const { x, y, width: waW, height: waH } = primaryDisplay.workArea;
+  return {
+    x: x + waW - width - 24,
+    y: y + waH - height - 24,
+    displayId: primaryDisplay.id
+  };
+}
+
+function isPointOnAnyDisplay(displays, x, y, width, height) {
+  if (typeof x !== 'number' || typeof y !== 'number') return false;
+  const centerX = x + Math.floor(width / 2);
+  const centerY = y + Math.floor(height / 2);
+  return displays.some((d) => {
+    const wa = d.workArea;
+    return (
+      centerX >= wa.x &&
+      centerX <= wa.x + wa.width &&
+      centerY >= wa.y &&
+      centerY <= wa.y + wa.height
+    );
+  });
+}
+
+function isFixedIslandStage(settings, isHudEditMode = false) {
+  return Boolean(
+    settings &&
+    settings.window &&
+    settings.window.dynamicIsland &&
+    !isHudEditMode &&
+    !(settings.lyrics && settings.lyrics.syncMode === 'spotify')
+  );
+}
+
+function computeClampedTargetBounds(display, fromBounds, targetW, targetH, anchorCenter = false, settings = null, isHudEditMode = false) {
+  const wa = display.workArea;
+  if (settings && settings.window && settings.window.dynamicIsland) {
+    const isFlush = settings.window.notchStyle === 'flush';
+    const islandX = wa.x + Math.round((wa.width - targetW) / 2);
+    const islandY = isFixedIslandStage(settings, isHudEditMode) ? wa.y : (isFlush ? wa.y : wa.y + 6);
+    return { x: islandX, y: islandY, width: Math.round(targetW), height: Math.round(targetH) };
+  }
+
+  let rawX = fromBounds.x;
+  let rawY = fromBounds.y;
+  if (anchorCenter) {
+    const centerX = fromBounds.x + fromBounds.width / 2;
+    const centerY = fromBounds.y + fromBounds.height / 2;
+    rawX = centerX - targetW / 2;
+    rawY = centerY - targetH / 2;
+  }
+
+  const nextX = Math.round(Math.min(Math.max(rawX, wa.x + 8), wa.x + wa.width - targetW - 8));
+  const nextY = Math.round(Math.min(Math.max(rawY, wa.y + 8), wa.y + wa.height - targetH - 8));
+  return { x: nextX, y: nextY, width: Math.round(targetW), height: Math.round(targetH) };
+}
+
+function buildRoundedRectShape(width, height, topRadius, bottomRadius = topRadius) {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  const maxR = Math.floor(Math.min(w, h) / 2);
+  const tr = Math.max(0, Math.min(maxR, Math.round(topRadius)));
+  const br = Math.max(0, Math.min(maxR, Math.round(bottomRadius)));
+  const topRows = tr > 1 ? tr : 0;
+  const botRows = br > 1 ? br : 0;
+  if (topRows === 0 && botRows === 0) return [{ x: 0, y: 0, width: w, height: h }];
+
+  const rects = [];
+  for (let y = 0; y < topRows; y++) {
+    const dy = tr - y - 0.5;
+    const dx = Math.sqrt(Math.max(0, tr * tr - dy * dy));
+    const inset = Math.max(0, Math.floor(tr - dx));
+    rects.push({ x: inset, y, width: Math.max(1, w - inset * 2), height: 1 });
+  }
+  const midH = h - topRows - botRows;
+  if (midH > 0) {
+    rects.push({ x: 0, y: topRows, width: w, height: midH });
+  }
+  for (let i = 0; i < botRows; i++) {
+    const y = h - botRows + i;
+    const dy = i + 0.5;
+    const dx = Math.sqrt(Math.max(0, br * br - dy * dy));
+    const inset = Math.max(0, Math.floor(br - dx));
+    rects.push({ x: inset, y, width: Math.max(1, w - inset * 2), height: 1 });
+  }
+  return rects;
+}
+
+function getEffectiveRadii(height, settings, isExpandedMode = false) {
+  const isIsland = Boolean(settings && settings.window && settings.window.dynamicIsland);
+  const isFlush = Boolean(isIsland && settings.window && settings.window.notchStyle === 'flush');
+  const isSpotify = Boolean(settings && settings.lyrics && settings.lyrics.syncMode === 'spotify');
+  if (isFlush) {
+    const bottomRadius = isExpandedMode ? 28 : Math.min(20, Math.floor(height / 2));
+    return { topRadius: 0, bottomRadius };
+  }
+  if (isIsland && !isExpandedMode && !isSpotify) {
+    const r = Math.floor(height / 2);
+    return { topRadius: r, bottomRadius: r };
+  }
+  if (isIsland && isExpandedMode) {
+    return { topRadius: 28, bottomRadius: 28 };
+  }
+  const r = (settings && settings.appearance && settings.appearance.borderRadius) || 22;
+  return { topRadius: r, bottomRadius: r };
+}
+
+function getTargetDimensions(settings, disp, state = {}) {
+  const { isExpandedMode = false, isHudEditMode = false, isNotchDormant = false, isNotchHovered = false, lastIsPlaying = false } = state;
+  const isSpotifyMode = settings.lyrics && settings.lyrics.syncMode === 'spotify';
+  const isIsland = Boolean(settings.window && settings.window.dynamicIsland);
+  const maxResponsiveW = Math.min(480, Math.max(280, Math.round(disp.workArea.width * 0.42)));
+
+  if (isFixedIslandStage(settings, isHudEditMode)) {
+    return { targetW: 500, targetH: 256 };
+  }
+  if (isExpandedMode) {
+    return {
+      targetW: Math.min(Math.max(isIsland ? 444 : 420, settings.window.width), Math.max(444, Math.round(disp.workArea.width * 0.65))),
+      targetH: isSpotifyMode ? Math.max(296, settings.window.height) : Math.max(216, settings.window.height)
+    };
+  }
+  if (isHudEditMode) {
+    return {
+      targetW: Math.max(340, settings.window.width),
+      targetH: Math.max(106, settings.window.height)
+    };
+  }
+  if (isIsland) {
+    if (isSpotifyMode) {
+      return {
+        targetW: Math.min(maxResponsiveW, Math.max(320, settings.window.width)),
+        targetH: Math.max(176, settings.window.height)
+      };
+    }
+    if (isNotchDormant && !isNotchHovered && !lastIsPlaying) {
+      return { targetW: 124, targetH: 12 };
+    }
+    const baseW = lastIsPlaying
+      ? Math.min(maxResponsiveW, Math.max(316, Math.min(400, settings.window.width)))
+      : 220;
+    const hasNext = Boolean(settings.appearance && settings.appearance.showNextLine);
+    const baseH = lastIsPlaying ? (hasNext ? 46 : 42) : (hasNext ? 44 : 38);
+    return {
+      targetW: isNotchHovered ? Math.min(maxResponsiveW + 84, baseW + 84) : baseW,
+      targetH: baseH
+    };
+  }
+  if (isSpotifyMode) {
+    return {
+      targetW: Math.max(330, settings.window.width),
+      targetH: Math.max(185, settings.window.height)
+    };
+  }
+  return { targetW: settings.window.width, targetH: settings.window.height };
+}
+
+module.exports = {
+  getDefaultPosition,
+  isPointOnAnyDisplay,
+  isFixedIslandStage,
+  computeClampedTargetBounds,
+  buildRoundedRectShape,
+  getEffectiveRadii,
+  getTargetDimensions
+};

@@ -68,7 +68,8 @@ const DEFAULT_SETTINGS = Object.freeze({
     timingOffsetMs: 0
   },
   system: {
-    extensionId: 'dobajogdagfhpmdgdiilepdbmjghjbpm'
+    extensionId: 'dobajogdagfhpmdgdiilepdbmjghjbpm',
+    onboardingDone: false
   },
   radio: {
     enabled247: false,
@@ -227,7 +228,8 @@ function validateSettings(raw) {
       timingOffsetMs: clampInt(lyrObj.timingOffsetMs, -5000, 5000, DEFAULT_SETTINGS.lyrics.timingOffsetMs)
     },
     system: {
-      extensionId: validExtId
+      extensionId: validExtId,
+      onboardingDone: typeof sysObj.onboardingDone === 'boolean' ? sysObj.onboardingDone : DEFAULT_SETTINGS.system.onboardingDone
     },
     radio: {
       enabled247: typeof radObj.enabled247 === 'boolean' ? radObj.enabled247 : DEFAULT_SETTINGS.radio.enabled247,

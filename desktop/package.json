@@ -15,6 +15,9 @@
   "build": {
     "appId": "com.princevadukul.lyricfloat",
     "productName": "LyricFloat",
+    "electronLanguages": [
+      "en-US"
+    ],
     "copyright": "Copyright (c) 2026 PrinceVadukul. All Rights Reserved.",
     "directories": {
       "output": "../release/dist"

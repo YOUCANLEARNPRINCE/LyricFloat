@@ -2,7 +2,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const https = require('https');
 const {
   app,
   BrowserWindow,
@@ -22,6 +21,8 @@ const { parseLrc, serializeLinesToLrc } = require('./lrc-parser');
 const { WinMediaBridge } = require('./win-media-bridge');
 const { ensureNativeHostRegistered, getNativeHostStatus, discoverExtensionIds } = require('./native-host-setup');
 const { RadioService } = require('./radio-service');
+const diagnostics = require('./diagnostics');
+const geom = require('./window-geometry');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -38,15 +39,7 @@ app.on('second-instance', () => {
 
 function writeDiagLog(message) {
   try {
-    const logDir = path.join(app.getPath('userData'), 'logs');
-    fs.mkdirSync(logDir, { recursive: true });
-    const logFile = path.join(logDir, 'main.log');
-    try {
-      if (fs.existsSync(logFile) && fs.statSync(logFile).size > 524288) {
-        fs.renameSync(logFile, path.join(logDir, 'main.prev.log'));
-      }
-    } catch {}
-    fs.appendFileSync(logFile, `[${new Date().toISOString()}] ${message}\n`);
+    diagnostics.writeDiagLog(app.getPath('userData'), message);
   } catch {}
 }
 
@@ -55,6 +48,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let mainWindow = null;
 let settingsWindow = null;
+let welcomeWindow = null;
 let tray = null;
 let settingsStore = null;
 let pipeServer = null;
@@ -147,30 +141,11 @@ app.on('child-process-gone', (_event, details) => {
 });
 
 function getDefaultPosition(width, height) {
-  const primary = screen.getPrimaryDisplay();
-  const { x, y, width: waW, height: waH } = primary.workArea;
-  return {
-    x: x + waW - width - 24,
-    y: y + waH - height - 24,
-    displayId: primary.id
-  };
+  return geom.getDefaultPosition(screen.getPrimaryDisplay(), width, height);
 }
 
 function isPointOnAnyDisplay(x, y, width, height) {
-  if (typeof x !== 'number' || typeof y !== 'number') return false;
-  const displays = screen.getAllDisplays();
-  const centerX = x + Math.floor(width / 2);
-  const centerY = y + Math.floor(height / 2);
-
-  return displays.some((d) => {
-    const wa = d.workArea;
-    return (
-      centerX >= wa.x &&
-      centerX <= wa.x + wa.width &&
-      centerY >= wa.y &&
-      centerY <= wa.y + wa.height
-    );
-  });
+  return geom.isPointOnAnyDisplay(screen.getAllDisplays(), x, y, width, height);
 }
 
 function resolveWindowBounds(settings) {
@@ -203,91 +178,18 @@ function stopMorphAnimation() {
 
 function isFixedIslandStage(settings) {
   const s = settings || (settingsStore ? settingsStore.get() : null);
-  return Boolean(
-    s &&
-    s.window &&
-    s.window.dynamicIsland &&
-    !isHudEditMode &&
-    !(s.lyrics && s.lyrics.syncMode === 'spotify')
-  );
+  return geom.isFixedIslandStage(s, isHudEditMode);
 }
 
 function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter = false, settings = null) {
   const display = screen.getDisplayMatching(fromBounds) || screen.getPrimaryDisplay();
-  const wa = display.workArea;
   const activeSettings = settings || (settingsStore ? settingsStore.get() : null);
-
-  if (activeSettings && activeSettings.window && activeSettings.window.dynamicIsland) {
-    const isFlush = activeSettings.window.notchStyle === 'flush';
-    const islandX = wa.x + Math.round((wa.width - targetW) / 2);
-    const islandY = isFixedIslandStage(activeSettings) ? wa.y : (isFlush ? wa.y : wa.y + 6);
-    return { x: islandX, y: islandY, width: Math.round(targetW), height: Math.round(targetH) };
-  }
-
-  let rawX = fromBounds.x;
-  let rawY = fromBounds.y;
-
-  if (anchorCenter) {
-    const centerX = fromBounds.x + fromBounds.width / 2;
-    const centerY = fromBounds.y + fromBounds.height / 2;
-    rawX = centerX - targetW / 2;
-    rawY = centerY - targetH / 2;
-  }
-
-  const nextX = Math.round(Math.min(Math.max(rawX, wa.x + 8), wa.x + wa.width - targetW - 8));
-  const nextY = Math.round(Math.min(Math.max(rawY, wa.y + 8), wa.y + wa.height - targetH - 8));
-  return { x: nextX, y: nextY, width: Math.round(targetW), height: Math.round(targetH) };
-}
-
-function buildRoundedRectShape(width, height, topRadius, bottomRadius = topRadius) {
-  const w = Math.max(1, Math.round(width));
-  const h = Math.max(1, Math.round(height));
-  const maxR = Math.floor(Math.min(w, h) / 2);
-  const tr = Math.max(0, Math.min(maxR, Math.round(topRadius)));
-  const br = Math.max(0, Math.min(maxR, Math.round(bottomRadius)));
-  const topRows = tr > 1 ? tr : 0;
-  const botRows = br > 1 ? br : 0;
-  if (topRows === 0 && botRows === 0) return [{ x: 0, y: 0, width: w, height: h }];
-
-  const rects = [];
-  for (let y = 0; y < topRows; y++) {
-    const dy = tr - y - 0.5;
-    const dx = Math.sqrt(Math.max(0, tr * tr - dy * dy));
-    const inset = Math.max(0, Math.floor(tr - dx));
-    rects.push({ x: inset, y, width: Math.max(1, w - inset * 2), height: 1 });
-  }
-  const midH = h - topRows - botRows;
-  if (midH > 0) {
-    rects.push({ x: 0, y: topRows, width: w, height: midH });
-  }
-  for (let i = 0; i < botRows; i++) {
-    const y = h - botRows + i;
-    const dy = i + 0.5;
-    const dx = Math.sqrt(Math.max(0, br * br - dy * dy));
-    const inset = Math.max(0, Math.floor(br - dx));
-    rects.push({ x: inset, y, width: Math.max(1, w - inset * 2), height: 1 });
-  }
-  return rects;
+  return geom.computeClampedTargetBounds(display, fromBounds, targetW, targetH, anchorCenter, activeSettings, isHudEditMode);
 }
 
 function getEffectiveRadii(height, settings) {
   const s = settings || (settingsStore ? settingsStore.get() : null);
-  const isIsland = Boolean(s && s.window && s.window.dynamicIsland);
-  const isFlush = Boolean(isIsland && s.window && s.window.notchStyle === 'flush');
-  const isSpotify = Boolean(s && s.lyrics && s.lyrics.syncMode === 'spotify');
-  if (isFlush) {
-    const bottomRadius = isExpandedMode ? 28 : Math.min(20, Math.floor(height / 2));
-    return { topRadius: 0, bottomRadius };
-  }
-  if (isIsland && !isExpandedMode && !isSpotify) {
-    const r = Math.floor(height / 2);
-    return { topRadius: r, bottomRadius: r };
-  }
-  if (isIsland && isExpandedMode) {
-    return { topRadius: 28, bottomRadius: 28 };
-  }
-  const r = (s && s.appearance && s.appearance.borderRadius) || 22;
-  return { topRadius: r, bottomRadius: r };
+  return geom.getEffectiveRadii(height, s, isExpandedMode);
 }
 
 function getEffectiveCornerRadius(height, settings) {
@@ -303,7 +205,7 @@ function applyWidgetShape(width, height, settings = null) {
       return;
     }
     const { topRadius, bottomRadius } = getEffectiveRadii(height, s);
-    mainWindow.setShape(buildRoundedRectShape(width, height, topRadius, bottomRadius));
+    mainWindow.setShape(geom.buildRoundedRectShape(width, height, topRadius, bottomRadius));
   } catch {}
 }
 
@@ -387,53 +289,14 @@ function animateWidgetMorph(targetW, targetH, durationMs = 240, settings = null)
 }
 
 function getTargetDimensions(settings) {
-  const isSpotifyMode = settings.lyrics && settings.lyrics.syncMode === 'spotify';
-  const isIsland = Boolean(settings.window && settings.window.dynamicIsland);
   const disp = (mainWindow && !mainWindow.isDestroyed() ? screen.getDisplayMatching(mainWindow.getBounds()) : null) || screen.getPrimaryDisplay();
-  const maxResponsiveW = Math.min(480, Math.max(280, Math.round(disp.workArea.width * 0.42)));
-
-  if (isFixedIslandStage(settings)) {
-    return { targetW: 500, targetH: 256 };
-  }
-  if (isExpandedMode) {
-    return {
-      targetW: Math.min(Math.max(isIsland ? 444 : 420, settings.window.width), Math.max(444, Math.round(disp.workArea.width * 0.65))),
-      targetH: isSpotifyMode ? Math.max(296, settings.window.height) : Math.max(216, settings.window.height)
-    };
-  }
-  if (isHudEditMode) {
-    return {
-      targetW: Math.max(340, settings.window.width),
-      targetH: Math.max(106, settings.window.height)
-    };
-  }
-  if (isIsland) {
-    if (isSpotifyMode) {
-      return {
-        targetW: Math.min(maxResponsiveW, Math.max(320, settings.window.width)),
-        targetH: Math.max(176, settings.window.height)
-      };
-    }
-    if (isNotchDormant && !isNotchHovered && !lastIsPlaying) {
-      return { targetW: 124, targetH: 12 };
-    }
-    const baseW = lastIsPlaying
-      ? Math.min(maxResponsiveW, Math.max(316, Math.min(400, settings.window.width)))
-      : 220;
-    const hasNext = Boolean(settings.appearance && settings.appearance.showNextLine);
-    const baseH = lastIsPlaying ? (hasNext ? 46 : 42) : (hasNext ? 44 : 38);
-    return {
-      targetW: isNotchHovered ? Math.min(maxResponsiveW + 84, baseW + 84) : baseW,
-      targetH: baseH
-    };
-  }
-  if (isSpotifyMode) {
-    return {
-      targetW: Math.max(330, settings.window.width),
-      targetH: Math.max(185, settings.window.height)
-    };
-  }
-  return { targetW: settings.window.width, targetH: settings.window.height };
+  return geom.getTargetDimensions(settings, disp, {
+    isExpandedMode,
+    isHudEditMode,
+    isNotchDormant,
+    isNotchHovered,
+    lastIsPlaying
+  });
 }
 
 function syncIgnoreMouseEvents(clickThrough) {
@@ -625,6 +488,40 @@ function openSettingsWindow(initialTab = 'vibe') {
   });
 }
 
+function openWelcomeWindow() {
+  if (welcomeWindow && !welcomeWindow.isDestroyed()) {
+    if (welcomeWindow.isMinimized()) welcomeWindow.restore();
+    welcomeWindow.show();
+    welcomeWindow.focus();
+    return;
+  }
+
+  welcomeWindow = new BrowserWindow({
+    width: 516,
+    height: 456,
+    resizable: false,
+    maximizable: false,
+    minimizable: true,
+    frame: false,
+    backgroundColor: '#090b10',
+    title: 'Welcome to LyricFloat',
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  welcomeWindow.setMenuBarVisibility(false);
+  welcomeWindow.webContents.on('will-navigate', (event) => event.preventDefault());
+  welcomeWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  welcomeWindow.loadFile(path.join(__dirname, '../renderer/welcome.html'));
+  welcomeWindow.on('closed', () => {
+    welcomeWindow = null;
+  });
+}
+
 function toggleClickThrough() {
   const current = settingsStore.get();
   hoveringUnlockBadge = false;
@@ -714,6 +611,10 @@ function buildContextMenu() {
     {
       label: 'Edit Song Lyrics (LRC)...',
       click: () => openSettingsWindow('lyrics')
+    },
+    {
+      label: 'Run Setup Wizard...',
+      click: () => openWelcomeWindow()
     },
     { type: 'separator' },
     {
@@ -895,58 +796,9 @@ function setupIpc() {
     return { ids, health: collectHealthStatus() };
   });
 
-  ipcMain.handle('app:open-logs', async () => {
-    const logDir = path.join(app.getPath('userData'), 'logs');
-    fs.mkdirSync(logDir, { recursive: true });
-    writeDiagLog('Opened logs folder from Studio');
-    await shell.openPath(logDir);
-    return { ok: true, logDir };
-  });
+  ipcMain.handle('app:open-logs', () => diagnostics.openLogsFolder(app.getPath('userData'), shell));
 
-  ipcMain.handle('app:check-updates', () => {
-    const currentVersion = app.getVersion();
-    return new Promise((resolve) => {
-      try {
-        const req = https.get(
-          'https://api.github.com/repos/YOUCANLEARNPRINCE/LyricFloat/releases/latest',
-          {
-            headers: { 'User-Agent': `LyricFloat/${currentVersion}` },
-            timeout: 4500
-          },
-          (res) => {
-            let body = '';
-            res.on('data', (c) => { body += c; });
-            res.on('end', () => {
-              try {
-                if (res.statusCode !== 200) {
-                  resolve({ ok: true, currentVersion, latestVersion: currentVersion, updateAvailable: false });
-                  return;
-                }
-                const data = JSON.parse(body);
-                const tag = String(data.tag_name || '').replace(/^v/i, '').trim() || currentVersion;
-                resolve({
-                  ok: true,
-                  currentVersion,
-                  latestVersion: tag,
-                  updateAvailable: tag !== currentVersion,
-                  releaseUrl: data.html_url || 'https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases'
-                });
-              } catch {
-                resolve({ ok: true, currentVersion, latestVersion: currentVersion, updateAvailable: false });
-              }
-            });
-          }
-        );
-        req.on('error', () => resolve({ ok: false, currentVersion, updateAvailable: false }));
-        req.on('timeout', () => {
-          try { req.destroy(); } catch {}
-          resolve({ ok: false, currentVersion, updateAvailable: false });
-        });
-      } catch {
-        resolve({ ok: false, currentVersion, updateAvailable: false });
-      }
-    });
-  });
+  ipcMain.handle('app:check-updates', () => diagnostics.checkForUpdates(app.getVersion()));
 
   ipcMain.handle('health:repair-host', (_event, extIdInput) => {
     const extId = typeof extIdInput === 'string' && extIdInput.trim()
@@ -1176,6 +1028,20 @@ function setupIpc() {
 
   ipcMain.on('settings:open', (_event, tab) => {
     openSettingsWindow(typeof tab === 'string' ? tab : 'vibe');
+  });
+
+  ipcMain.on('app:complete-onboarding', () => {
+    if (settingsStore) {
+      const updated = settingsStore.update({ system: { onboardingDone: true } });
+      applyWindowSettings(updated);
+    }
+    if (welcomeWindow && !welcomeWindow.isDestroyed()) {
+      welcomeWindow.close();
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+    }
   });
 
   ipcMain.on('media:command', (_event, command, value) => {
@@ -1537,10 +1403,10 @@ app.whenReady().then(() => {
     });
   }
 
-  // On brand-new PC first run, open Studio so the user immediately sees the app & controls
-  if (settingsStore.isFirstRun) {
+  // On brand-new PC / un-onboarded run, open the First-Run Welcome Wizard
+  if (!loadedSettings.system || !loadedSettings.system.onboardingDone) {
     mainWindow.once('ready-to-show', () => {
-      openSettingsWindow('vibe');
+      openWelcomeWindow();
     });
   }
 

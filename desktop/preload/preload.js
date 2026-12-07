@@ -34,6 +34,7 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   discoverExtensionIds: () => ipcRenderer.invoke('health:discover-ext'),
   openLogsFolder: () => ipcRenderer.invoke('app:open-logs'),
   checkForUpdates: () => ipcRenderer.invoke('app:check-updates'),
+  completeOnboarding: () => ipcRenderer.send('app:complete-onboarding'),
 
   // 24/7 Standalone Radio Controls
   setRadioCategory: (category) => ipcRenderer.send('radio:set-category', category),

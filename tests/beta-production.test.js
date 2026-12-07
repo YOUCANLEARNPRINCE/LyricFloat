@@ -8,6 +8,7 @@ const path = require('path');
 
 const { discoverExtensionIds } = require('../desktop/main/native-host-setup');
 const { DEFAULT_SETTINGS } = require('../desktop/main/settings-store');
+const geom = require('../desktop/main/window-geometry');
 
 test('discoverExtensionIds finds LyricFloat extension IDs in Chrome Preferences', () => {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-ext-test-'));
@@ -62,4 +63,35 @@ test('extension manifest declares v2.0.0 and valid 16/48/128 icon files', () => 
     const abs = path.join(__dirname, '../extension', rel);
     assert.ok(fs.existsSync(abs) && fs.statSync(abs).size > 0, `Missing icon file: ${rel}`);
   }
+});
+
+test('window-geometry buildRoundedRectShape, getEffectiveRadii, and isFixedIslandStage behave as expected', () => {
+  const rect = geom.buildRoundedRectShape(100, 40, 0, 0);
+  assert.deepEqual(rect, [{ x: 0, y: 0, width: 100, height: 40 }]);
+
+  const pill = geom.buildRoundedRectShape(200, 40, 20, 20);
+  assert.ok(pill.length > 1);
+  assert.ok(pill[0].x > 0 && pill[0].width < 200);
+
+  const flushRadii = geom.getEffectiveRadii(42, { window: { dynamicIsland: true, notchStyle: 'flush' }, lyrics: { syncMode: 'lyrics' } }, false);
+  assert.equal(flushRadii.topRadius, 0);
+  assert.equal(flushRadii.bottomRadius, 20);
+
+  const islandRadii = geom.getEffectiveRadii(42, { window: { dynamicIsland: true, notchStyle: 'island' }, lyrics: { syncMode: 'lyrics' } }, false);
+  assert.equal(islandRadii.topRadius, 21);
+  assert.equal(islandRadii.bottomRadius, 21);
+
+  assert.equal(geom.isFixedIslandStage({ window: { dynamicIsland: true }, lyrics: { syncMode: 'lyrics' } }, false), true);
+  assert.equal(geom.isFixedIslandStage({ window: { dynamicIsland: true }, lyrics: { syncMode: 'lyrics' } }, true), false);
+  assert.equal(geom.isFixedIslandStage({ window: { dynamicIsland: true }, lyrics: { syncMode: 'spotify' } }, false), false);
+});
+
+test('all welcome.js getElementById targets exist in welcome.html', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../desktop/renderer/welcome.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../desktop/renderer/welcome.js'), 'utf8');
+  const missing = [];
+  for (const m of js.matchAll(/getElementById\('([^']+)'\)/g)) {
+    if (!html.includes(`id="${m[1]}"`)) missing.push(m[1]);
+  }
+  assert.deepEqual(missing, []);
 });
