@@ -1385,8 +1385,8 @@ body {
 
 .widget.is-expanded .expanded-view {
   display: flex;
-  flex-direction: row;
-  align-items: stretch;
+  flex-direction: column;
+  justify-content: space-between;
   gap: 8px;
 }
 

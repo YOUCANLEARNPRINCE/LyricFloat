@@ -134,11 +134,15 @@ function getAppIcon() {
 }
 
 process.on('uncaughtException', (err) => {
-  try {
-    const logDir = app.getPath('userData');
-    fs.mkdirSync(logDir, { recursive: true });
-    fs.appendFileSync(path.join(logDir, 'startup.log'), `[${new Date().toISOString()}] ${err && err.stack ? err.stack : err}\n`);
-  } catch {}
+  writeDiagLog(`uncaughtException: ${err && err.stack ? err.stack : err}`);
+});
+
+process.on('unhandledRejection', (reason) => {
+  writeDiagLog(`unhandledRejection: ${reason && reason.stack ? reason.stack : reason}`);
+});
+
+app.on('child-process-gone', (_event, details) => {
+  writeDiagLog(`child-process-gone: ${JSON.stringify(details)}`);
 });
 
 function getDefaultPosition(width, height) {
@@ -1541,11 +1545,13 @@ app.whenReady().then(() => {
   screen.on('display-metrics-changed', ensureOnDisplay);
 });
 
-app.on('second-instance', () => {
-  openSettingsWindow('vibe');
+let isAppQuitting = false;
+app.on('before-quit', () => {
+  isAppQuitting = true;
 });
 
 app.on('will-quit', () => {
+  isAppQuitting = true;
   stopMorphAnimation();
   globalShortcut.unregisterAll();
   if (settingsStore) {
@@ -1562,6 +1568,14 @@ app.on('will-quit', () => {
   }
 });
 
+// Keep tray & named pipe server alive; only quit explicitly via Tray/Context Quit
 app.on('window-all-closed', () => {
-  app.quit();
+  if (!isAppQuitting && (!mainWindow || mainWindow.isDestroyed())) {
+    writeDiagLog('window-all-closed fired unexpectedly; recreating mainWindow');
+    setTimeout(() => {
+      if (!isAppQuitting && (!mainWindow || mainWindow.isDestroyed())) {
+        createMainWindow();
+      }
+    }, 300);
+  }
 });

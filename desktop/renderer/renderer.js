@@ -412,14 +412,14 @@ function renderPlaceholderLyrics() {
   s1.textContent = 'LyricFloat Ready';
   currentLineEl.appendChild(s1);
 
-  nextLineEl.textContent = 'Double-click for Full Player • ✥ for Custom HUD';
+  nextLineEl.textContent = '';
   miniSpotifyFeedEl.textContent = '';
   expSpotifyFeedEl.textContent = '';
   miniTitleEl.textContent = 'LyricFloat';
   miniArtistEl.textContent = 'Ready';
   expTitleEl.textContent = 'LyricFloat';
-  expArtistEl.textContent = 'Play any song on open.spotify.com';
-  expLyricEl.textContent = 'Waiting for Spotify Web...';
+  expArtistEl.textContent = 'Ready to play';
+  expLyricEl.textContent = '';
   expLyricNextEl.textContent = '';
   expPosEl.textContent = '0:00';
   expDurEl.textContent = '0:00';
@@ -1156,17 +1156,23 @@ function setupInteractions() {
   btnPlay.addEventListener('click', (e) => {
     e.stopPropagation();
     try { spawnButtonRipple(btnPlay, e.clientX, e.clientY); } catch {}
-    if (currentTrackMeta.activeOrigin === 'none') {
-      showIslandToast({ label: 'Open Spotify or Media to play', durationMs: 1800 });
-      window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
-      return;
-    }
     optimisticPlaying = !widgetEl.classList.contains('is-playing');
     lastManualPlayToggleAt = performance.now();
     setPlayUI(optimisticPlaying);
     syncArtworkElements(currentTrackMeta.artworkUrl, optimisticPlaying);
     clock.sync(clock.getPositionMs(performance.now()), optimisticPlaying, clock.playbackRate, performance.now());
     window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
+    if (currentTrackMeta.activeOrigin === 'none') {
+      setTimeout(() => {
+        if (currentTrackMeta.activeOrigin === 'none') {
+          lastManualPlayToggleAt = 0;
+          optimisticPlaying = false;
+          setPlayUI(false);
+          syncArtworkElements(currentTrackMeta.artworkUrl, false);
+          expArtistEl.textContent = 'No active media player found';
+        }
+      }, 1200);
+    }
   });
   bindControlBtn(btnNext, 'NEXT');
   bindControlBtn(btnRepeat, 'REPEAT');
