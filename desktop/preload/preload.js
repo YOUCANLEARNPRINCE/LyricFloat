@@ -83,12 +83,6 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
     ipcRenderer.on('audio:state', listener);
     return () => ipcRenderer.removeListener('audio:state', listener);
   },
-  onSystemStats: (callback) => {
-    if (typeof callback !== 'function') return () => {};
-    const listener = (_event, stats) => callback(stats);
-    ipcRenderer.on('sys:stats', listener);
-    return () => ipcRenderer.removeListener('sys:stats', listener);
-  },
   onHealthUpdated: (callback) => {
     if (typeof callback !== 'function') return () => {};
     const listener = (_event, status) => callback(status);

@@ -1523,11 +1523,6 @@ app.whenReady().then(() => {
     latestSmtcPayload = smtcState;
     evaluateActiveMedia();
   });
-  winMediaBridge.on('sys', (stats) => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('sys:stats', stats);
-    }
-  });
   try {
     winMediaBridge.start();
   } catch {}

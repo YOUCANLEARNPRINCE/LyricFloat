@@ -51,3 +51,15 @@ test('V2 Beta settings defaults match approved configuration', () => {
   assert.equal(DEFAULT_SETTINGS.window.notchStyle, 'island');
   assert.equal(DEFAULT_SETTINGS.appearance.glassTheme, 'obsidian');
 });
+
+test('extension manifest declares v2.0.0 and valid 16/48/128 icon files', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../desktop/package.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../extension/manifest.json'), 'utf8'));
+  assert.equal(manifest.version, pkg.version);
+  for (const sz of ['16', '48', '128']) {
+    const rel = manifest.icons && manifest.icons[sz];
+    assert.ok(rel, `Missing manifest.icons[${sz}]`);
+    const abs = path.join(__dirname, '../extension', rel);
+    assert.ok(fs.existsSync(abs) && fs.statSync(abs).size > 0, `Missing icon file: ${rel}`);
+  }
+});
