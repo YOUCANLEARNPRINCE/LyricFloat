@@ -4,7 +4,7 @@ const { parseLrc, parseLyricsfileYaml } = require('./lrc-parser');
 const { buildCacheKey } = require('./cache-store');
 
 const LRCLIB_BASE = 'https://lrclib.net';
-const DEFAULT_USER_AGENT = 'LyricFloat/0.1.0 (https://github.com/user/lyricfloat)';
+const DEFAULT_USER_AGENT = 'LyricFloat/2.0.0 (https://github.com/YOUCANLEARNPRINCE/LyricFloat)';
 
 function cleanTitle(title) {
   return String(title || '')

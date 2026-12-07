@@ -44,7 +44,7 @@ function scheduleReconnect() {
   if (reconnectTimer) return;
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
-    reconnectDelayMs = Math.min(30000, reconnectDelayMs * 2);
+    reconnectDelayMs = Math.min(5000, reconnectDelayMs * 2);
     chrome.tabs.query({ url: 'https://open.spotify.com/*' }, (tabs) => {
       if (tabs && tabs.length > 0) {
         connectNativeHost();
