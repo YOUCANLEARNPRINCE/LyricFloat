@@ -11,15 +11,17 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   snapToPreset: (preset) => ipcRenderer.send('widget:snap-preset', preset),
   startDrag: (screenX, screenY) => ipcRenderer.send('widget:drag-start', screenX, screenY),
   moveDrag: (screenX, screenY) => ipcRenderer.send('widget:drag-move', screenX, screenY),
+  endDrag: () => ipcRenderer.send('widget:drag-end'),
   startResize: (screenX, screenY) => ipcRenderer.send('widget:resize-start', screenX, screenY),
   moveResize: (screenX, screenY) => ipcRenderer.send('widget:resize-move', screenX, screenY),
   setHoverUnlock: (hovering) => ipcRenderer.send('widget:hover-unlock', Boolean(hovering)),
   setNotchHover: (hovering) => ipcRenderer.send('widget:notch-hover', Boolean(hovering)),
+  setIslandPointer: (inside) => ipcRenderer.send('widget:island-pointer', Boolean(inside)),
   setExpanded: (expanded) => ipcRenderer.send('widget:set-expanded', Boolean(expanded)),
   toggleExpanded: () => ipcRenderer.send('widget:toggle-expanded'),
   toggleHudEdit: () => ipcRenderer.send('widget:toggle-hud-edit'),
   openSettings: (tab) => ipcRenderer.send('settings:open', tab || 'vibe'),
-  sendMediaCommand: (command, value) => ipcRenderer.send('media:command', command, value),
+  sendMediaCommand: (command, value) => ipcRenderer.invoke('media:command', command, value),
   closeSettings: () => ipcRenderer.send('settings:close'),
 
   // Lyrics Editor APIs
@@ -30,6 +32,10 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   // System Health & Native Host Setup
   getHealthStatus: () => ipcRenderer.invoke('health:get'),
   repairNativeHost: (extensionId) => ipcRenderer.invoke('health:repair-host', extensionId),
+  discoverExtensionIds: () => ipcRenderer.invoke('health:discover-ext'),
+  openLogsFolder: () => ipcRenderer.invoke('app:open-logs'),
+  checkForUpdates: () => ipcRenderer.invoke('app:check-updates'),
+  completeOnboarding: () => ipcRenderer.send('app:complete-onboarding'),
 
   // 24/7 Standalone Radio Controls
   setRadioCategory: (category) => ipcRenderer.send('radio:set-category', category),
@@ -78,12 +84,6 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
     const listener = (_event, state) => callback(state);
     ipcRenderer.on('audio:state', listener);
     return () => ipcRenderer.removeListener('audio:state', listener);
-  },
-  onSystemStats: (callback) => {
-    if (typeof callback !== 'function') return () => {};
-    const listener = (_event, stats) => callback(stats);
-    ipcRenderer.on('sys:stats', listener);
-    return () => ipcRenderer.removeListener('sys:stats', listener);
   },
   onHealthUpdated: (callback) => {
     if (typeof callback !== 'function') return () => {};

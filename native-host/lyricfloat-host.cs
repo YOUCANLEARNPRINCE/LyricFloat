@@ -65,11 +65,18 @@ namespace LyricFloatHost
             {
                 string hostDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? ".";
                 string rootDir = Path.GetFullPath(Path.Combine(hostDir, ".."));
+                string appRootDir = Path.GetFullPath(Path.Combine(hostDir, "..", ".."));
+                string localProg = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Programs", "LyricFloat", "LyricFloat.exe");
 
                 string[] candidates = new[]
                 {
                     Path.Combine(hostDir, "LyricFloat.exe"),
+                    Path.Combine(appRootDir, "LyricFloat.exe"),
+                    localProg,
                     Path.Combine(rootDir, "LyricFloat.exe"),
+                    Path.Combine(rootDir, "release", "dist", "win-unpacked", "LyricFloat.exe"),
                     Path.Combine(rootDir, "release", "LyricFloat-win32-x64", "LyricFloat.exe")
                 };
 

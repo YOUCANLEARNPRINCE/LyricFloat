@@ -11,7 +11,41 @@ using Windows.Storage.Streams;
 
 namespace LyricFloatWinMedia
 {
-    #region Win32 CoreAudio COM Interop
+    #region Win32 CoreAudio COM Interop & DWM Helper
+
+    internal static class DwmHelper
+    {
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+        private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+        private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+        public static void DisableNonClient(long hwndVal)
+        {
+            if (hwndVal == 0) return;
+            try
+            {
+                IntPtr hwnd = new IntPtr(hwndVal);
+                int policy = 1; // DWMNCRP_DISABLED
+                DwmSetWindowAttribute(hwnd, 2 /* DWMWA_NCRENDERING_POLICY */, ref policy, 4);
+                long style = GetWindowLongPtr64(hwnd, -16 /* GWL_STYLE */).ToInt64();
+                long cleaned = style & ~0x00C40000L; // strip WS_CAPTION (0x00C00000) | WS_THICKFRAME (0x00040000)
+                if (cleaned != style)
+                {
+                    SetWindowLongPtr64(hwnd, -16, new IntPtr(cleaned));
+                }
+                SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0027 /* SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE */);
+            }
+            catch { }
+        }
+    }
 
     [ComImport]
     [Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
@@ -83,8 +117,18 @@ namespace LyricFloatWinMedia
                 var ep = GetEndpoint();
                 if (ep != null)
                 {
-                    ep.GetMasterVolumeLevelScalar(out volume);
-                    ep.GetMute(out muted);
+                    float rawVol;
+                    bool rawMute;
+                    int hrVol = ep.GetMasterVolumeLevelScalar(out rawVol);
+                    int hrMute = ep.GetMute(out rawMute);
+                    if (hrVol == 0 && !float.IsNaN(rawVol) && !float.IsInfinity(rawVol))
+                    {
+                        volume = Math.Max(0f, Math.Min(1f, rawVol));
+                    }
+                    if (hrMute == 0)
+                    {
+                        muted = rawMute;
+                    }
                     Marshal.ReleaseComObject(ep);
                 }
             }
@@ -124,104 +168,71 @@ namespace LyricFloatWinMedia
         }
     }
 
-    internal static class SystemStats
-    {
-        [StructLayout(LayoutKind.Sequential)]
-        private struct FILETIME
-        {
-            public uint dwLowDateTime;
-            public uint dwHighDateTime;
-        }
-
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
-        private struct MEMORYSTATUSEX
-        {
-            public uint dwLength;
-            public uint dwMemoryLoad;
-            public ulong ullTotalPhys;
-            public ulong ullAvailPhys;
-            public ulong ullTotalPageFile;
-            public ulong ullAvailPageFile;
-            public ulong ullTotalVirtual;
-            public ulong ullAvailVirtual;
-            public ulong ullAvailExtendedVirtual;
-        }
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool GetSystemTimes(out FILETIME idleTime, out FILETIME kernelTime, out FILETIME userTime);
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
-
-        private static ulong _prevIdle;
-        private static ulong _prevKernel;
-        private static ulong _prevUser;
-        private static bool _hasPrev;
-
-        private static ulong ToUInt64(FILETIME ft)
-        {
-            return ((ulong)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
-        }
-
-        public static void GetStats(out int cpuPct, out double ramUsedGb, out double ramTotalGb)
-        {
-            cpuPct = 0;
-            ramUsedGb = 0;
-            ramTotalGb = 0;
-
-            try
-            {
-                FILETIME idleFt, kernelFt, userFt;
-                if (GetSystemTimes(out idleFt, out kernelFt, out userFt))
-                {
-                    ulong idle = ToUInt64(idleFt);
-                    ulong kernel = ToUInt64(kernelFt);
-                    ulong user = ToUInt64(userFt);
-
-                    if (_hasPrev)
-                    {
-                        ulong idleDelta = idle - _prevIdle;
-                        ulong totalDelta = (kernel - _prevKernel) + (user - _prevUser);
-                        if (totalDelta > 0)
-                        {
-                            double busy = (double)(totalDelta - idleDelta) / totalDelta * 100.0;
-                            cpuPct = Math.Max(0, Math.Min(100, (int)Math.Round(busy)));
-                        }
-                    }
-
-                    _prevIdle = idle;
-                    _prevKernel = kernel;
-                    _prevUser = user;
-                    _hasPrev = true;
-                }
-            }
-            catch { }
-
-            try
-            {
-                var mem = new MEMORYSTATUSEX();
-                mem.dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX));
-                if (GlobalMemoryStatusEx(ref mem) && mem.ullTotalPhys > 0)
-                {
-                    const double GB = 1024.0 * 1024.0 * 1024.0;
-                    ramTotalGb = Math.Round(mem.ullTotalPhys / GB, 1);
-                    ramUsedGb = Math.Round((mem.ullTotalPhys - mem.ullAvailPhys) / GB, 1);
-                }
-            }
-            catch { }
-        }
-    }
-
     #endregion
 
     internal static class Program
     {
         private static readonly object OutLock = new object();
+        private static readonly object SessionLock = new object();
+        private static readonly AutoResetEvent WakeEvent = new AutoResetEvent(false);
         private static GlobalSystemMediaTransportControlsSessionManager _sessionMgr;
+        private static GlobalSystemMediaTransportControlsSession _hookedSession;
         private static volatile bool _running = true;
+        private static volatile bool _smtcEventPending = true;
         private static string _lastThumbKey = "";
         private static string _lastThumbDataUri = "";
+
+        private static void OnSmtcSessionChanged(GlobalSystemMediaTransportControlsSessionManager sender, CurrentSessionChangedEventArgs args)
+        {
+            BindActiveSessionEvents();
+            _smtcEventPending = true;
+            WakeEvent.Set();
+        }
+
+        private static void OnSmtcPlaybackInfoChanged(GlobalSystemMediaTransportControlsSession sender, PlaybackInfoChangedEventArgs args)
+        {
+            _smtcEventPending = true;
+            WakeEvent.Set();
+        }
+
+        private static void OnSmtcMediaPropertiesChanged(GlobalSystemMediaTransportControlsSession sender, MediaPropertiesChangedEventArgs args)
+        {
+            _smtcEventPending = true;
+            WakeEvent.Set();
+        }
+
+        private static void OnSmtcTimelineChanged(GlobalSystemMediaTransportControlsSession sender, TimelinePropertiesChangedEventArgs args)
+        {
+            _smtcEventPending = true;
+            WakeEvent.Set();
+        }
+
+        private static void BindActiveSessionEvents()
+        {
+            lock (SessionLock)
+            {
+                try
+                {
+                    if (_hookedSession != null)
+                    {
+                        try { _hookedSession.PlaybackInfoChanged -= OnSmtcPlaybackInfoChanged; } catch { }
+                        try { _hookedSession.MediaPropertiesChanged -= OnSmtcMediaPropertiesChanged; } catch { }
+                        try { _hookedSession.TimelinePropertiesChanged -= OnSmtcTimelineChanged; } catch { }
+                        _hookedSession = null;
+                    }
+                    if (_sessionMgr == null) return;
+                    var session = _sessionMgr.GetCurrentSession();
+                    if (session != null)
+                    {
+                        session.PlaybackInfoChanged += OnSmtcPlaybackInfoChanged;
+                        session.MediaPropertiesChanged += OnSmtcMediaPropertiesChanged;
+                        session.TimelinePropertiesChanged += OnSmtcTimelineChanged;
+                        _hookedSession = session;
+                    }
+                }
+                catch { }
+            }
+        }
 
         private static T AwaitWinRt<T>(IAsyncOperation<T> op, int timeoutMs = 4000)
         {
@@ -249,6 +260,11 @@ namespace LyricFloatWinMedia
             try
             {
                 _sessionMgr = AwaitWinRt(GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
+                if (_sessionMgr != null)
+                {
+                    _sessionMgr.CurrentSessionChanged += OnSmtcSessionChanged;
+                    BindActiveSessionEvents();
+                }
             }
             catch
             {
@@ -261,25 +277,11 @@ namespace LyricFloatWinMedia
             string lastAudioKey = "";
             string lastMediaKey = "";
             long lastEmitTicks = 0;
-            long lastSysStatsTicks = 0;
 
             while (_running)
             {
                 try
                 {
-                    long nowTicks = Environment.TickCount & 0x7FFFFFFF;
-                    if (lastSysStatsTicks == 0 || (nowTicks - lastSysStatsTicks) >= 2500 || nowTicks < lastSysStatsTicks)
-                    {
-                        lastSysStatsTicks = nowTicks;
-                        int cpuPct;
-                        double ramUsedGb, ramTotalGb;
-                        SystemStats.GetStats(out cpuPct, out ramUsedGb, out ramTotalGb);
-                        Console.WriteLine(string.Format(
-                            CultureInfo.InvariantCulture,
-                            "{{\"type\":\"SYS_STATS\",\"cpuPct\":{0},\"ramUsedGb\":{1:0.0},\"ramTotalGb\":{2:0.0}}}",
-                            cpuPct, ramUsedGb, ramTotalGb));
-                    }
-
                     float vol;
                     bool muted;
                     SystemAudio.GetState(out vol, out muted);
@@ -295,11 +297,13 @@ namespace LyricFloatWinMedia
                         ));
                     }
 
-                    EmitSmtcSnapshot(false, ref lastMediaKey, ref lastEmitTicks);
+                    bool forceSmtc = _smtcEventPending;
+                    _smtcEventPending = false;
+                    EmitSmtcSnapshot(forceSmtc, ref lastMediaKey, ref lastEmitTicks);
                 }
                 catch { }
 
-                Thread.Sleep(450);
+                WakeEvent.WaitOne(400);
             }
         }
 
@@ -431,6 +435,15 @@ namespace LyricFloatWinMedia
                         Environment.Exit(0);
                         return;
                     }
+                    if (trimmed.StartsWith("DISABLE_DWM_NC "))
+                    {
+                        long hwndVal;
+                        if (long.TryParse(trimmed.Substring(15), NumberStyles.Integer, CultureInfo.InvariantCulture, out hwndVal))
+                        {
+                            DwmHelper.DisableNonClient(hwndVal);
+                        }
+                        continue;
+                    }
                     if (trimmed == "TOGGLE_MUTE")
                     {
                         SystemAudio.ToggleMute();
@@ -487,7 +500,10 @@ namespace LyricFloatWinMedia
                         }
                     }
 
+                    Thread.Sleep(140);
                     string k = ""; long t = 0;
+                    EmitSmtcSnapshot(true, ref k, ref t);
+                    Thread.Sleep(240);
                     EmitSmtcSnapshot(true, ref k, ref t);
                 }
                 catch { }

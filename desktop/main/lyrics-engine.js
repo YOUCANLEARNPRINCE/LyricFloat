@@ -2,13 +2,14 @@
 
 const { parseLrc, parseLyricsfileYaml } = require('./lrc-parser');
 const { buildCacheKey } = require('./cache-store');
+const { fetchNeteaseLyrics, fetchLyricsOvhFallback } = require('./lyrics-providers');
 
 const LRCLIB_BASE = 'https://lrclib.net';
-const DEFAULT_USER_AGENT = 'LyricFloat/0.1.0 (https://github.com/user/lyricfloat)';
+const DEFAULT_USER_AGENT = 'LyricFloat/2.0.0 (https://github.com/YOUCANLEARNPRINCE/LyricFloat)';
 
 function cleanTitle(title) {
   return String(title || '')
-    .replace(/\s*[\(\[](?:feat\.?|ft\.?|remaster(?:ed)?|live|deluxe|bonus|explicit|mono|stereo)[^\)\]]*[\)\]]/gi, '')
+    .replace(/\s*[\(\[](?:feat\.?|ft\.?|remaster(?:ed)?|live|deluxe|bonus|explicit|mono|stereo|official\s*(?:music\s*)?(?:video|audio|visualizer)|lyric\s*video|lyrics|hd|4k)[^\)\]]*[\)\]]/gi, '')
     .replace(/\s+-\s+(?:\d{4}\s+)?(?:remaster(?:ed)?|live|single|radio edit).*$/i, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -198,53 +199,104 @@ class LyricsEngine {
 
     const promise = (async () => {
       try {
-        // Tier 1: Exact /api/get
-        const getParams = new URLSearchParams({
-          artist_name: artist,
-          track_name: title
-        });
-        if (album) getParams.set('album_name', album);
-        if (durationSec > 0) getParams.set('duration', String(durationSec));
+        const cleanedTitle = cleanTitle(title) || title;
+        const mainArtist = primaryArtist(artist) || artist;
+        let record = null;
+        let providerSource = 'lrclib';
+        let lrclibError = null;
 
-        let record = await this.fetchJson(`${LRCLIB_BASE}/api/get?${getParams.toString()}`, controller.signal);
-
-        // Tier 2: Check /api/v2/search (for word-synced lyricsfile) or /api/search fallback
-        if (!record || (!record.lyricsfile && !record.syncedLyrics && !record.instrumental)) {
-          const cleanedTitle = cleanTitle(title);
-          const mainArtist = primaryArtist(artist);
-          const searchParams = new URLSearchParams({
-            track_name: cleanedTitle || title,
-            artist_name: mainArtist || artist
+        try {
+          // Tier 1: Exact LRCLIB /api/get
+          const getParams = new URLSearchParams({
+            artist_name: artist,
+            track_name: title
           });
+          if (album) getParams.set('album_name', album);
+          if (durationSec > 0) getParams.set('duration', String(durationSec));
 
-          let results = await this.fetchJson(
-            `${LRCLIB_BASE}/api/v2/search?${searchParams.toString()}`,
-            controller.signal
-          ).catch(() => null);
+          record = await this.fetchJson(`${LRCLIB_BASE}/api/get?${getParams.toString()}`, controller.signal);
 
-          if (!Array.isArray(results) || results.length === 0) {
-            results = await this.fetchJson(
-              `${LRCLIB_BASE}/api/search?${searchParams.toString()}`,
+          // Tier 2: Check /api/v2/search (for word-synced lyricsfile) or /api/search fallback
+          if (!record || (!record.lyricsfile && !record.syncedLyrics && !record.instrumental)) {
+            const searchParams = new URLSearchParams({
+              track_name: cleanedTitle,
+              artist_name: mainArtist
+            });
+
+            let results = await this.fetchJson(
+              `${LRCLIB_BASE}/api/v2/search?${searchParams.toString()}`,
               controller.signal
-            );
-          }
+            ).catch(() => null);
 
-          const best = this.pickBestCandidate(results, durationSec);
-          if (best) {
-            if (best.id && !best.syncedLyrics && !best.lyricsfile && !best.instrumental) {
-              const fullRecord = await this.fetchJson(`${LRCLIB_BASE}/api/get/${best.id}`, controller.signal);
-              if (fullRecord) record = fullRecord;
-            } else {
-              record = best;
+            if (!Array.isArray(results) || results.length === 0) {
+              results = await this.fetchJson(
+                `${LRCLIB_BASE}/api/search?${searchParams.toString()}`,
+                controller.signal
+              );
+            }
+
+            const best = this.pickBestCandidate(results, durationSec);
+            if (best) {
+              if (best.id && !best.syncedLyrics && !best.lyricsfile && !best.instrumental) {
+                const fullRecord = await this.fetchJson(`${LRCLIB_BASE}/api/get/${best.id}`, controller.signal);
+                if (fullRecord) record = fullRecord;
+              } else {
+                record = best;
+              }
+            }
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') throw err;
+          lrclibError = err;
+        }
+
+        let normalized = this.normalizeRecord(record, durationMs);
+
+        // Provider #2: NetEase Cloud Music fallback if LRCLIB has no synced/instrumental match
+        if (normalized.status !== 'found' || (normalized.lines.length === 0 && !normalized.instrumental)) {
+          const neteaseRecord = await fetchNeteaseLyrics({
+            title: cleanedTitle,
+            artist: mainArtist,
+            durationSec,
+            fetchImpl: this.fetch,
+            signal: controller.signal,
+            timeoutMs: this.timeoutMs
+          });
+          if (neteaseRecord) {
+            const neteaseNorm = this.normalizeRecord(neteaseRecord, durationMs);
+            if (neteaseNorm.status === 'found' && neteaseNorm.lines.length > 0) {
+              normalized = neteaseNorm;
+              providerSource = 'netease';
             }
           }
         }
 
-        const normalized = this.normalizeRecord(record, durationMs);
+        // Provider #3: Lyrics.ovh plain-lyrics fallback if still nothing found
+        if (normalized.status !== 'found') {
+          const ovhRecord = await fetchLyricsOvhFallback({
+            title: cleanedTitle,
+            artist: mainArtist,
+            fetchImpl: this.fetch,
+            signal: controller.signal,
+            timeoutMs: this.timeoutMs
+          });
+          if (ovhRecord) {
+            const ovhNorm = this.normalizeRecord(ovhRecord, durationMs);
+            if (ovhNorm.status === 'found') {
+              normalized = ovhNorm;
+              providerSource = 'lyricsovh';
+            }
+          }
+        }
+
+        if (normalized.status !== 'found' && lrclibError) {
+          throw lrclibError;
+        }
+
         if (this.cacheStore) {
           this.cacheStore.set(artist, title, durationSec, normalized);
         }
-        return { ...normalized, source: 'lrclib' };
+        return { ...normalized, source: providerSource };
       } catch (err) {
         if (err && err.name === 'AbortError') {
           return { status: 'aborted', instrumental: false, syncType: 'line', lines: [], plainLyrics: null };

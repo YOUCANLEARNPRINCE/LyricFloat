@@ -55,9 +55,7 @@ const expLyricNextEl = document.getElementById('exp-lyric-next');
 const expSpotifyFeedEl = document.getElementById('exp-spotify-feed');
 
 const btnPrev = document.getElementById('btn-prev');
-const btnPlay = document.getElementById('btn-play');
-const iconPlayEl = document.getElementById('icon-play');
-const iconPauseEl = document.getElementById('icon-pause');
+const playPauseBtn = document.getElementById('play-pause-btn');
 const btnNext = document.getElementById('btn-next');
 const btnRepeat = document.getElementById('btn-repeat');
 
@@ -108,20 +106,34 @@ let isScrubbingVol = false;
 let currentVolumeRatio = 1.0;
 let currentMuted = false;
 let lastManualVolSetAt = 0;
-let lastManualPlayToggleAt = 0;
-let optimisticPlaying = false;
+let playbackLockUntilMs = 0;
+let lockedPlayingState = false;
+let lastManualSeekAt = 0;
+let manualSeekTargetMs = 0;
+
+function setPlayUI(playing) {
+  const isPlay = Boolean(playing);
+  widgetEl.classList.toggle('is-playing', isPlay);
+  if (playPauseBtn) {
+    playPauseBtn.dataset.playing = isPlay ? 'true' : 'false';
+    playPauseBtn.setAttribute('aria-pressed', isPlay ? 'true' : 'false');
+  }
+  if (eqBarsEl) eqBarsEl.hidden = !isPlay;
+}
 
 function applyVolumeUI(ratio, muted) {
   const safeRatio = Math.max(0, Math.min(1, typeof ratio === 'number' && Number.isFinite(ratio) ? ratio : 1));
-  const isZero = Boolean(muted) || safeRatio === 0;
+  const isMuted = Boolean(muted);
+  const isZero = safeRatio === 0;
   currentVolumeRatio = safeRatio;
-  currentMuted = Boolean(muted);
+  currentMuted = isMuted;
   const displayPct = isZero ? '0.0%' : `${(safeRatio * 100).toFixed(1)}%`;
   volBarFillEl.style.width = displayPct;
   volBarThumbEl.style.left = displayPct;
+  volBarFillEl.style.opacity = isMuted ? '0.35' : '1';
   if (volPctEl) volPctEl.textContent = isZero ? '0%' : `${Math.round(safeRatio * 100)}%`;
-  iconVolOnEl.hidden = isZero;
-  iconVolMuteEl.hidden = !isZero;
+  iconVolOnEl.hidden = isMuted || isZero;
+  iconVolMuteEl.hidden = !(isMuted || isZero);
 }
 
 const clock = new PlaybackClock();
@@ -277,12 +289,22 @@ function updateSpotifyFeedHighlight(els, container, activeIdx) {
   }
 }
 
+let lastPosText = '';
+let lastDurText = '';
+
 function updateProgressBars(posMs) {
   if (currentTrackMeta.activeOrigin === 'radio' && (!currentTrackMeta.durationMs || currentTrackMeta.durationMs <= 0)) {
     const livePlaying = widgetEl.classList.contains('is-playing');
     miniProgressFillEl.style.width = livePlaying ? '100%' : '0%';
-    expPosEl.textContent = livePlaying ? 'LIVE' : 'PAUSED';
-    expDurEl.textContent = '24/7';
+    const nextPos = livePlaying ? 'LIVE' : 'PAUSED';
+    if (nextPos !== lastPosText) {
+      lastPosText = nextPos;
+      expPosEl.textContent = nextPos;
+    }
+    if (lastDurText !== '24/7') {
+      lastDurText = '24/7';
+      expDurEl.textContent = '24/7';
+    }
     expBarFillEl.style.width = livePlaying ? '100%' : '0%';
     expBarThumbEl.style.left = livePlaying ? '100%' : '0%';
     return;
@@ -295,9 +317,17 @@ function updateProgressBars(posMs) {
   miniProgressFillEl.style.width = `${pct.toFixed(2)}%`;
 
   if (!isScrubbingSeek) {
-    expPosEl.textContent = formatMs(clamped);
+    const nextPos = formatMs(clamped);
+    if (nextPos !== lastPosText) {
+      lastPosText = nextPos;
+      expPosEl.textContent = nextPos;
+    }
     const remMs = Math.max(0, (currentTrackMeta.durationMs || 0) - clamped);
-    expDurEl.textContent = currentTrackMeta.durationMs > 0 ? `-${formatMs(remMs)}` : '0:00';
+    const nextDur = currentTrackMeta.durationMs > 0 ? `-${formatMs(remMs)}` : '0:00';
+    if (nextDur !== lastDurText) {
+      lastDurText = nextDur;
+      expDurEl.textContent = nextDur;
+    }
     expBarFillEl.style.width = `${pct.toFixed(2)}%`;
     expBarThumbEl.style.left = `${pct.toFixed(2)}%`;
   }
@@ -402,14 +432,14 @@ function renderPlaceholderLyrics() {
   s1.textContent = 'LyricFloat Ready';
   currentLineEl.appendChild(s1);
 
-  nextLineEl.textContent = 'Double-click for Full Player • ✥ for Custom HUD';
+  nextLineEl.textContent = '';
   miniSpotifyFeedEl.textContent = '';
   expSpotifyFeedEl.textContent = '';
   miniTitleEl.textContent = 'LyricFloat';
   miniArtistEl.textContent = 'Ready';
   expTitleEl.textContent = 'LyricFloat';
-  expArtistEl.textContent = 'Play any song on open.spotify.com';
-  expLyricEl.textContent = 'Waiting for Spotify Web...';
+  expArtistEl.textContent = 'Ready to play';
+  expLyricEl.textContent = '';
   expLyricNextEl.textContent = '';
   expPosEl.textContent = '0:00';
   expDurEl.textContent = '0:00';
@@ -577,6 +607,8 @@ function renderLyricsAtPosition(posMs, forceRender = false) {
   }
 }
 
+let lastTickDrawMs = 0;
+
 function startSyncLoop() {
   if (rafId !== null) return;
   const tick = (nowPerfMs) => {
@@ -584,7 +616,11 @@ function startSyncLoop() {
       rafId = null;
       return;
     }
-    renderLyricsAtPosition(clock.getPositionMs(nowPerfMs), false);
+    const minInterval = activeWordTimings ? 45 : 100;
+    if (nowPerfMs - lastTickDrawMs >= minInterval) {
+      lastTickDrawMs = nowPerfMs;
+      renderLyricsAtPosition(clock.getPositionMs(nowPerfMs), false);
+    }
     rafId = requestAnimationFrame(tick);
   };
   rafId = requestAnimationFrame(tick);
@@ -611,7 +647,8 @@ function handlePlaybackMessage(msg) {
     stopSyncLoop();
     clock.reset();
     currentLyrics = null;
-    widgetEl.classList.remove('is-playing');
+    playbackLockUntilMs = 0;
+    setPlayUI(false);
     renderPlaceholderLyrics();
     return;
   }
@@ -619,7 +656,6 @@ function handlePlaybackMessage(msg) {
   if (msg.type === 'PLAYBACK_STATE' && msg.payload) {
     const { title, artist, artworkUrl, durationMs, positionMs, isPlaying, playbackRate, volume, muted, shuffle, repeat, activeOrigin } = msg.payload;
     currentTrackMeta = { title, artist, artworkUrl: artworkUrl || '', durationMs: durationMs || 0, activeOrigin: activeOrigin || 'none' };
-    widgetEl.classList.toggle('is-playing', Boolean(isPlaying));
 
     const trackKey = `${artist || ''}|${title || ''}`;
     if (isPlaying && title && trackKey !== lastNotchTrackKey) {
@@ -631,22 +667,20 @@ function handlePlaybackMessage(msg) {
       });
     }
 
+    const rawPlaying = Boolean(isPlaying);
     const effectivePlaying =
-      performance.now() - lastManualPlayToggleAt < 1100 && Boolean(isPlaying) !== optimisticPlaying
-        ? optimisticPlaying
-        : Boolean(isPlaying);
-    if (Boolean(isPlaying) === optimisticPlaying) {
-      lastManualPlayToggleAt = 0;
+      performance.now() < playbackLockUntilMs && rawPlaying !== lockedPlayingState
+        ? lockedPlayingState
+        : rawPlaying;
+    if (rawPlaying === lockedPlayingState) {
+      playbackLockUntilMs = 0;
     }
 
-    widgetEl.classList.toggle('is-playing', effectivePlaying);
+    setPlayUI(effectivePlaying);
     miniTitleEl.textContent = title || 'Unknown';
     miniArtistEl.textContent = artist || '';
     expTitleEl.textContent = title || 'Unknown';
     expArtistEl.textContent = artist || '';
-    iconPlayEl.hidden = effectivePlaying;
-    iconPauseEl.hidden = !effectivePlaying;
-    eqBarsEl.hidden = !effectivePlaying;
 
     if (activeOrigin === 'radio' && (!durationMs || durationMs <= 0)) {
       updateProgressBars(0);
@@ -660,12 +694,20 @@ function handlePlaybackMessage(msg) {
       applyVolumeUI(volRatio, Boolean(muted));
     }
 
-    syncArtworkElements(artworkUrl, isPlaying);
+    syncArtworkElements(artworkUrl, effectivePlaying);
 
     const nowPerf = performance.now();
-    clock.sync(positionMs, isPlaying, playbackRate, nowPerf);
+    let effectivePosMs = positionMs;
+    if (nowPerf - lastManualSeekAt < 1500 && currentTrackMeta.durationMs > 0) {
+      if (Math.abs((positionMs || 0) - manualSeekTargetMs) > 2500) {
+        effectivePosMs = clock.getPositionMs(nowPerf);
+      } else {
+        lastManualSeekAt = 0;
+      }
+    }
+    clock.sync(effectivePosMs, effectivePlaying, playbackRate, nowPerf);
 
-    if (isPlaying) {
+    if (effectivePlaying) {
       renderLyricsAtPosition(clock.getPositionMs(nowPerf), false);
       startSyncLoop();
     } else {
@@ -756,6 +798,9 @@ function applySettings(settings) {
   widgetEl.classList.toggle('no-border', app.backgroundOpacity < 0.04 && (app.aberrationOpacity ?? 0.85) < 0.04);
   widgetEl.classList.toggle('click-through', isClickThrough);
   const isIslandMode = Boolean(settings.window && settings.window.dynamicIsland);
+  const isFixedStage = isIslandMode && !isHudEdit && syncMode !== 'spotify';
+  document.body.classList.toggle('is-island-stage', isFixedStage);
+  document.body.classList.toggle('is-flush-stage', isFixedStage && settings.window.notchStyle === 'flush');
   widgetEl.classList.toggle('island-mode', isIslandMode);
   widgetEl.classList.toggle('notch-flush', isIslandMode && settings.window.notchStyle === 'flush');
   widgetEl.dataset.glassTheme = app.glassTheme || 'obsidian';
@@ -807,7 +852,11 @@ function setupSeekSlider() {
     try { expSliderEl.releasePointerCapture(e.pointerId); } catch {}
     const ratio = computeRatio(e.clientX);
     if (currentTrackMeta.durationMs > 0) {
-      clock.sync(currentTrackMeta.durationMs * ratio, clock.isPlaying, clock.playbackRate, performance.now());
+      const targetMs = currentTrackMeta.durationMs * ratio;
+      lastManualSeekAt = performance.now();
+      manualSeekTargetMs = targetMs;
+      clock.sync(targetMs, clock.isPlaying, clock.playbackRate, performance.now());
+      updateProgressBars(targetMs);
     }
     window.lyricFloatAPI.sendMediaCommand('SEEK_RATIO', ratio);
   };
@@ -886,44 +935,6 @@ function setupVolumeController() {
     applyVolumeUI(currentVolumeRatio, !currentMuted);
     window.lyricFloatAPI.sendMediaCommand('TOGGLE_MUTE');
   });
-}
-
-/**
- * macOS Dock-style magnetic magnification across control bars + specular cursor spotlight.
- */
-function setupMacMagnification() {
-  widgetEl.addEventListener('pointermove', (e) => {
-    const rect = widgetEl.getBoundingClientRect();
-    widgetEl.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    widgetEl.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  });
-
-  const attachDockGroup = (container, maxScale = 1.30, maxLift = -3.5, radiusPx = 72) => {
-    if (!container) return;
-    const items = () => Array.from(container.querySelectorAll('.dock-item'));
-
-    container.addEventListener('pointermove', (e) => {
-      for (const el of items()) {
-        const r = el.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        const dist = Math.abs(e.clientX - cx);
-        const factor = dist < radiusPx ? Math.cos((dist / radiusPx) * (Math.PI / 2)) : 0;
-        const scale = 1 + (maxScale - 1) * factor;
-        const lift = maxLift * factor;
-        el.style.setProperty('--dock-scale', scale.toFixed(3));
-        el.style.setProperty('--dock-lift', `${lift.toFixed(2)}px`);
-      }
-    });
-
-    container.addEventListener('pointerleave', () => {
-      for (const el of items()) {
-        el.style.setProperty('--dock-scale', '1');
-        el.style.setProperty('--dock-lift', '0px');
-      }
-    });
-  };
-
-  attachDockGroup(expControlsEl, 1.15, -2.5, 68);
 }
 
 function setupHudBlockSorting() {
@@ -1066,18 +1077,41 @@ function setupInteractions() {
   const endDrag = (e) => {
     if (interactionMode !== 'drag' || activePointerId !== e.pointerId) return;
     try { widgetEl.releasePointerCapture(e.pointerId); } catch {}
+    const wasDragging = dragging;
     activePointerId = null;
     interactionMode = null;
     dragging = false;
+    if (wasDragging && window.lyricFloatAPI.endDrag) {
+      window.lyricFloatAPI.endDrag();
+    }
   };
   widgetEl.addEventListener('pointerup', endDrag);
   widgetEl.addEventListener('pointercancel', endDrag);
 
+  let sheenPending = false;
+  let lastSheenX = 0;
+  let lastSheenY = 0;
+  widgetEl.addEventListener('pointermove', (e) => {
+    if (!isExpanded) return;
+    lastSheenX = e.clientX;
+    lastSheenY = e.clientY;
+    if (sheenPending) return;
+    sheenPending = true;
+    requestAnimationFrame(() => {
+      sheenPending = false;
+      const r = widgetEl.getBoundingClientRect();
+      widgetEl.style.setProperty('--mx', `${(lastSheenX - r.left).toFixed(1)}px`);
+      widgetEl.style.setProperty('--my', `${(lastSheenY - r.top).toFixed(1)}px`);
+    });
+  });
+
   widgetEl.addEventListener('mouseenter', () => {
     if (window.lyricFloatAPI.setNotchHover) window.lyricFloatAPI.setNotchHover(true);
+    if (window.lyricFloatAPI.setIslandPointer) window.lyricFloatAPI.setIslandPointer(true);
   });
   widgetEl.addEventListener('mouseleave', () => {
     if (window.lyricFloatAPI.setNotchHover) window.lyricFloatAPI.setNotchHover(false);
+    if (window.lyricFloatAPI.setIslandPointer) window.lyricFloatAPI.setIslandPointer(false);
   });
 
   // Mouse wheel directly on collapsed Notch adjusts System Volume + shows Volume Pop-Up
@@ -1141,17 +1175,31 @@ function setupInteractions() {
     });
   };
   bindControlBtn(btnPrev, 'PREV');
-  btnPlay.addEventListener('click', (e) => {
+  playPauseBtn.addEventListener('click', async (e) => {
     e.stopPropagation();
-    spawnButtonRipple(btnPlay, e.clientX, e.clientY);
-    optimisticPlaying = !widgetEl.classList.contains('is-playing');
-    lastManualPlayToggleAt = performance.now();
-    widgetEl.classList.toggle('is-playing', optimisticPlaying);
-    iconPlayEl.hidden = optimisticPlaying;
-    iconPauseEl.hidden = !optimisticPlaying;
-    eqBarsEl.hidden = !optimisticPlaying;
-    clock.sync(clock.getPositionMs(performance.now()), optimisticPlaying, clock.playbackRate, performance.now());
-    window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
+    if (playPauseBtn.disabled) return;
+    try { spawnButtonRipple(playPauseBtn, e.clientX, e.clientY); } catch {}
+    const targetPlaying = playPauseBtn.dataset.playing !== 'true';
+    playPauseBtn.disabled = true;
+    lockedPlayingState = targetPlaying;
+    playbackLockUntilMs = performance.now() + 1200;
+    setPlayUI(targetPlaying);
+    syncArtworkElements(currentTrackMeta.artworkUrl, targetPlaying);
+    clock.sync(clock.getPositionMs(performance.now()), targetPlaying, clock.playbackRate, performance.now());
+    try {
+      const res = await window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
+      if (res && res.ok === false) {
+        playbackLockUntilMs = 0;
+        setPlayUI(false);
+        syncArtworkElements(currentTrackMeta.artworkUrl, false);
+        clock.sync(clock.getPositionMs(performance.now()), false, clock.playbackRate, performance.now());
+        if (res.reason === 'NO_ACTIVE_SESSION') {
+          expArtistEl.textContent = 'No active media player found';
+        }
+      }
+    } finally {
+      playPauseBtn.disabled = false;
+    }
   });
   bindControlBtn(btnNext, 'NEXT');
   bindControlBtn(btnRepeat, 'REPEAT');
@@ -1162,7 +1210,6 @@ async function init() {
   setupInteractions();
   setupSeekSlider();
   setupVolumeController();
-  setupMacMagnification();
   setupHudBlockSorting();
 
   const initialSettings = await window.lyricFloatAPI.getSettings();
@@ -1172,6 +1219,10 @@ async function init() {
   if (curState) {
     setExpandedUI(Boolean(curState.expanded));
     setHudEditUI(Boolean(curState.hudEdit));
+    if (curState.audio) {
+      lastNotchVolBucket = curState.audio.muted ? 0 : Math.round((curState.audio.volume ?? 1) * 100);
+      applyVolumeUI(curState.audio.volume, curState.audio.muted);
+    }
     if (curState.playback) {
       handlePlaybackMessage({ v: 1, type: 'PLAYBACK_STATE', payload: curState.playback });
     }
@@ -1212,20 +1263,12 @@ async function init() {
 
   radioAudio.addEventListener('playing', () => {
     if (currentTrackMeta.activeOrigin === 'radio') {
-      iconPlayEl.hidden = true;
-      iconPauseEl.hidden = false;
-      eqBarsEl.hidden = false;
-      widgetEl.classList.add('is-playing');
       updateProgressBars(0);
     }
   });
 
   radioAudio.addEventListener('pause', () => {
     if (!radioShouldPlay && currentTrackMeta.activeOrigin === 'radio') {
-      iconPlayEl.hidden = false;
-      iconPauseEl.hidden = true;
-      eqBarsEl.hidden = true;
-      widgetEl.classList.remove('is-playing');
       updateProgressBars(0);
     }
   });
@@ -1245,10 +1288,6 @@ async function init() {
       if (!cmd) return;
       if (cmd.action === 'play' && cmd.url) {
         radioShouldPlay = true;
-        iconPlayEl.hidden = true;
-        iconPauseEl.hidden = false;
-        eqBarsEl.hidden = false;
-        widgetEl.classList.add('is-playing');
         updateProgressBars(0);
         if (currentRadioStationId !== cmd.stationId || radioAudio.src !== cmd.url) {
           currentRadioStationId = cmd.stationId || '';
@@ -1258,10 +1297,6 @@ async function init() {
       } else if (cmd.action === 'pause') {
         radioShouldPlay = false;
         radioAudio.pause();
-        iconPlayEl.hidden = false;
-        iconPauseEl.hidden = true;
-        eqBarsEl.hidden = true;
-        widgetEl.classList.remove('is-playing');
         updateProgressBars(0);
       } else if (cmd.action === 'stop') {
         radioShouldPlay = false;

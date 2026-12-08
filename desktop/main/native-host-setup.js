@@ -84,10 +84,54 @@ function getNativeHostStatus({ extensionId, localAppDataDir, appDir, isPackaged,
   };
 }
 
+function discoverExtensionIds(localAppDataDir) {
+  const base = localAppDataDir || process.env.LOCALAPPDATA || '';
+  if (!base) return [];
+  const profileRoots = [
+    path.join(base, 'Google', 'Chrome', 'User Data'),
+    path.join(base, 'Microsoft', 'Edge', 'User Data')
+  ];
+  const found = new Set();
+  for (const root of profileRoots) {
+    if (!fs.existsSync(root)) continue;
+    let dirs = [];
+    try {
+      dirs = fs.readdirSync(root, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && (d.name === 'Default' || d.name.startsWith('Profile ')))
+        .map((d) => path.join(root, d.name));
+    } catch { continue; }
+    for (const prof of dirs) {
+      for (const prefName of ['Preferences', 'Secure Preferences']) {
+        const prefFile = path.join(prof, prefName);
+        if (!fs.existsSync(prefFile)) continue;
+        try {
+          const parsed = JSON.parse(fs.readFileSync(prefFile, 'utf8'));
+          const settings = parsed && parsed.extensions && parsed.extensions.settings;
+          if (!settings || typeof settings !== 'object') continue;
+          for (const [extId, info] of Object.entries(settings)) {
+            if (!EXT_ID_RE.test(extId)) continue;
+            const manifest = info && info.manifest;
+            const name = manifest && typeof manifest.name === 'string' ? manifest.name : '';
+            if (name.toLowerCase().includes('lyricfloat')) {
+              found.add(extId);
+            }
+          }
+        } catch {}
+      }
+    }
+  }
+  return Array.from(found);
+}
+
 function ensureNativeHostRegistered({ extensionId, localAppDataDir, appDir, isPackaged, resourcesPath }) {
   const cleanId = typeof extensionId === 'string' && EXT_ID_RE.test(extensionId.trim())
     ? extensionId.trim()
     : 'dobajogdagfhpmdgdiilepdbmjghjbpm';
+
+  const discovered = discoverExtensionIds(localAppDataDir);
+  const allOrigins = Array.from(new Set([cleanId, ...discovered]))
+    .filter((id) => EXT_ID_RE.test(id))
+    .map((id) => `chrome-extension://${id}/`);
 
   const hostExePath = resolveHostExecutable({ appDir, isPackaged, resourcesPath });
   if (!fs.existsSync(hostExePath)) {
@@ -104,7 +148,7 @@ function ensureNativeHostRegistered({ extensionId, localAppDataDir, appDir, isPa
     description: 'LyricFloat Native Messaging Host',
     path: hostExePath,
     type: 'stdio',
-    allowed_origins: [`chrome-extension://${cleanId}/`]
+    allowed_origins: allOrigins
   };
 
   try {
@@ -134,5 +178,6 @@ function ensureNativeHostRegistered({ extensionId, localAppDataDir, appDir, isPa
 
 module.exports = {
   ensureNativeHostRegistered,
-  getNativeHostStatus
+  getNativeHostStatus,
+  discoverExtensionIds
 };

@@ -61,12 +61,6 @@ class WinMediaBridge extends EventEmitter {
             });
           } else if (msg && msg.type === 'SMTC_STATE') {
             this.emit('smtc', msg);
-          } else if (msg && msg.type === 'SYS_STATS') {
-            this.emit('sys', {
-              cpuPct: typeof msg.cpuPct === 'number' ? msg.cpuPct : 0,
-              ramUsedGb: typeof msg.ramUsedGb === 'number' ? msg.ramUsedGb : 0,
-              ramTotalGb: typeof msg.ramTotalGb === 'number' ? msg.ramTotalGb : 0
-            });
           }
         } catch {}
       }
@@ -127,6 +121,17 @@ class WinMediaBridge extends EventEmitter {
 
   toggleMute() {
     return this.writeLine('TOGGLE_MUTE');
+  }
+
+  disableDwmNc(hwndBuffer) {
+    if (!hwndBuffer || !Buffer.isBuffer(hwndBuffer) || hwndBuffer.length < 4) return false;
+    try {
+      const val = hwndBuffer.length >= 8 ? hwndBuffer.readBigUInt64LE(0) : BigInt(hwndBuffer.readUInt32LE(0));
+      if (val <= 0n) return false;
+      return this.writeLine(`DISABLE_DWM_NC ${val.toString()}`);
+    } catch {
+      return false;
+    }
   }
 
   sendMediaCommand(command, value, durationMs = 0) {

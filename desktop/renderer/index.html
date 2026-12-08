@@ -10,6 +10,23 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <svg class="svg-defs" aria-hidden="true">
+    <defs>
+      <!-- Static Radial Normal-Map Refraction (replaces noisy feTurbulence) -->
+      <filter id="lf-refract" x="-15%" y="-15%" width="130%" height="130%">
+        <feImage x="0" y="0" width="100%" height="100%" result="normalMap"
+          href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><radialGradient id='g' cx='50%25' cy='50%25' r='70%25'><stop offset='0%25' stop-color='rgb(128,128,255)'/><stop offset='100%25' stop-color='rgb(255,255,255)'/></radialGradient><rect width='100%25' height='100%25' fill='url(%23g)'/></svg>" />
+        <feDisplacementMap in="SourceGraphic" in2="normalMap" scale="18" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+
+      <!-- Mini Liquid Lens for Droplet Slider Thumbs -->
+      <filter id="mini-liquid-lens" x="-50%" y="-50%" width="200%" height="200%">
+        <feImage x="0" y="0" width="100%" height="100%" result="thumbMap"
+          href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><radialGradient id='invmap' cx='50%25' cy='50%25' r='75%25'><stop offset='0%25' stop-color='rgb(128,128,255)'/><stop offset='90%25' stop-color='rgb(255,255,255)'/></radialGradient><rect width='100%25' height='100%25' fill='url(%23invmap)'/></svg>" />
+        <feDisplacementMap in="SourceGraphic" in2="thumbMap" scale="-24" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
   <main id="widget" class="widget">
     <!-- Layer 0: Dynamic Song Cover Ambient Backdrop -->
     <div id="ambient-backdrop" class="ambient-backdrop" aria-hidden="true">
@@ -17,7 +34,7 @@
       <img id="ambient-art" class="ambient-art" alt="" hidden />
     </div>
 
-    <!-- Layer 1: Clean Frosted Glass + Cursor Specular Spotlight -->
+    <!-- Layer 1: Clean Frosted Glass + Cursor Specular Sheen -->
     <div id="glass-lens" class="glass-lens" aria-hidden="true"></div>
     <div id="glass-spotlight" class="glass-spotlight" aria-hidden="true"></div>
 
@@ -115,7 +132,11 @@
                 <div class="exp-bar-track">
                   <div id="exp-bar-fill" class="exp-bar-fill"></div>
                 </div>
-                <div id="exp-bar-thumb" class="exp-bar-thumb"></div>
+                <div id="exp-bar-thumb" class="exp-bar-thumb">
+                  <div class="droplet-filter"></div>
+                  <div class="droplet-overlay"></div>
+                  <div class="droplet-specular"></div>
+                </div>
               </div>
               <span id="exp-dur" class="exp-time">0:00</span>
             </div>
@@ -123,25 +144,25 @@
             <!-- Transport + Live Volume Controller (No Shuffle, No Dots) -->
             <div class="exp-controls-row">
               <div id="exp-controls" class="exp-controls">
-                <button id="btn-prev" class="ctrl-btn dock-item" title="Previous Track" type="button">
+                <button id="btn-prev" class="ctrl-btn" title="Previous Track" type="button">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                     <path d="M6 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm3.4 7.8a1 1 0 0 1 0-1.6l8.5-6A1 1 0 0 1 19.5 6v12a1 1 0 0 1-1.6.8l-8.5-6z"/>
                   </svg>
                 </button>
-                <button id="btn-play" class="ctrl-btn ctrl-btn-main dock-item" title="Play / Pause" type="button">
-                  <svg id="icon-play" viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+                <button id="play-pause-btn" class="ctrl-btn play-pause-btn" type="button" data-playing="false" aria-label="Play or Pause" title="Play / Pause">
+                  <svg class="glyph-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                     <path d="M8 5.14v14l11-7-11-7z"/>
                   </svg>
-                  <svg id="icon-pause" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" hidden>
+                  <svg class="glyph-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                     <rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/>
                   </svg>
                 </button>
-                <button id="btn-next" class="ctrl-btn dock-item" title="Next Track" type="button">
+                <button id="btn-next" class="ctrl-btn" title="Next Track" type="button">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                     <path d="M18 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zM5 6a1 1 0 0 1 1.6-.8l8.5 6a1 1 0 0 1 0 1.6l-8.5 6A1 1 0 0 1 5 18V6z"/>
                   </svg>
                 </button>
-                <button id="btn-repeat" class="ctrl-btn ctrl-sub dock-item" title="Repeat" type="button">
+                <button id="btn-repeat" class="ctrl-btn ctrl-sub" title="Repeat" type="button">
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
                   </svg>
@@ -162,7 +183,11 @@
                   <div class="vol-bar-track">
                     <div id="vol-bar-fill" class="vol-bar-fill"></div>
                   </div>
-                  <div id="vol-bar-thumb" class="vol-bar-thumb"></div>
+                  <div id="vol-bar-thumb" class="vol-bar-thumb">
+                    <div class="droplet-filter"></div>
+                    <div class="droplet-overlay"></div>
+                    <div class="droplet-specular"></div>
+                  </div>
                 </div>
                 <span id="vol-pct" class="vol-pct">100%</span>
               </div>

@@ -4,15 +4,30 @@ function refreshStatus() {
   chrome.runtime.sendMessage({ type: 'GET_STATUS' }, (res) => {
     const pill = document.getElementById('statusPill');
     const desktop = document.getElementById('desktopState');
+    const host = document.getElementById('hostState');
     const track = document.getElementById('trackState');
+    const dotSpotify = document.getElementById('dotSpotify');
+    const dotHost = document.getElementById('dotHost');
+    const dotDesktop = document.getElementById('dotDesktop');
 
     if (chrome.runtime.lastError || !res) {
       pill.textContent = 'Error';
       pill.className = 'pill warn';
-      desktop.textContent = 'Extension worker sleeping';
+      host.textContent = 'Worker sleeping';
+      desktop.textContent = 'Unavailable';
       return;
     }
 
+    dotHost.className = `dot ${(res.wsConnected || res.nativePortOpen) ? 'ok' : 'warn'}`;
+    if (res.wsConnected) {
+      host.textContent = 'WebSocket Bridge (Zero-Config)';
+    } else if (res.nativePortOpen) {
+      host.textContent = 'Native Host active';
+    } else {
+      host.textContent = 'Disconnected';
+    }
+
+    dotDesktop.className = `dot ${res.electronConnected ? 'ok' : 'warn'}`;
     if (res.electronConnected) {
       pill.textContent = 'Connected';
       pill.className = 'pill ok';
@@ -20,20 +35,21 @@ function refreshStatus() {
     } else if (res.nativePortOpen) {
       pill.textContent = 'App Closed';
       pill.className = 'pill warn';
-      desktop.textContent = 'Start LyricFloat desktop app';
+      desktop.textContent = 'Open LyricFloat desktop app';
     } else {
-      pill.textContent = 'Disconnected';
+      pill.textContent = 'Offline';
       pill.className = 'pill warn';
-      desktop.textContent = 'Native host not connected';
+      desktop.textContent = 'Open LyricFloat desktop app';
     }
 
+    dotSpotify.className = `dot ${res.hasMediaTab ? 'ok' : ''}`;
     if (res.lastTrack) {
       const icon = res.lastTrack.isPlaying ? '▶' : '⏸';
       track.textContent = `${icon} ${res.lastTrack.title} — ${res.lastTrack.artist}`;
-    } else if (res.hasSpotifyTab) {
-      track.textContent = 'Spotify tab detected (idle)';
+    } else if (res.hasMediaTab) {
+      track.textContent = 'Media tab ready (idle)';
     } else {
-      track.textContent = 'Open open.spotify.com';
+      track.textContent = 'Open Spotify, YouTube or Music';
     }
   });
 }

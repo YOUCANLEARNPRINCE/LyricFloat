@@ -5,21 +5,27 @@ const path = require('path');
 const {
   app,
   BrowserWindow,
+  crashReporter,
   Menu,
   Tray,
   globalShortcut,
   ipcMain,
   nativeImage,
-  screen
+  screen,
+  shell
 } = require('electron');
 const { SettingsStore } = require('./settings-store');
 const { PipeServer } = require('./pipe-server');
+const { WsBridge } = require('./ws-bridge');
 const { CacheStore } = require('./cache-store');
 const { LyricsEngine } = require('./lyrics-engine');
 const { parseLrc, serializeLinesToLrc } = require('./lrc-parser');
 const { WinMediaBridge } = require('./win-media-bridge');
-const { ensureNativeHostRegistered, getNativeHostStatus } = require('./native-host-setup');
+const { ensureNativeHostRegistered, getNativeHostStatus, discoverExtensionIds } = require('./native-host-setup');
 const { RadioService } = require('./radio-service');
+const diagnostics = require('./diagnostics');
+const geom = require('./window-geometry');
+const { routeMediaCommand } = require('./playback-router');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -27,18 +33,38 @@ if (!gotLock) {
   process.exit(0);
 }
 
+try {
+  crashReporter.start({ uploadToServer: false });
+} catch {}
+
+app.on('second-instance', () => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.showInactive();
+  }
+  openSettingsWindow('vibe');
+});
+
+function writeDiagLog(message) {
+  try {
+    diagnostics.writeDiagLog(app.getPath('userData'), message);
+  } catch {}
+}
+
 // Allow 24/7 standalone radio audio to auto-play on startup without requiring a click
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let mainWindow = null;
 let settingsWindow = null;
+let welcomeWindow = null;
 let tray = null;
 let settingsStore = null;
 let pipeServer = null;
+let wsBridge = null;
 let cacheStore = null;
 let lyricsEngine = null;
 let winMediaBridge = null;
 let radioService = null;
+let isCursorInsideIslandWidget = false;
 
 let currentTrackBaseKey = '';
 let currentTrackHadDuration = false;
@@ -50,6 +76,7 @@ let isNotchHovered = false;
 let isNotchDormant = false;
 let notchDormantTimer = null;
 let lastEffectiveIgnoreMouse = null;
+let hasCustomWindowShape = false;
 
 let morphAnimTimer = null;
 let moveSaveTimer = null;
@@ -111,38 +138,23 @@ function getAppIcon() {
 }
 
 process.on('uncaughtException', (err) => {
-  try {
-    const logDir = app.getPath('userData');
-    fs.mkdirSync(logDir, { recursive: true });
-    fs.appendFileSync(path.join(logDir, 'startup.log'), `[${new Date().toISOString()}] ${err && err.stack ? err.stack : err}\n`);
-  } catch {}
+  writeDiagLog(`uncaughtException: ${err && err.stack ? err.stack : err}`);
+});
+
+process.on('unhandledRejection', (reason) => {
+  writeDiagLog(`unhandledRejection: ${reason && reason.stack ? reason.stack : reason}`);
+});
+
+app.on('child-process-gone', (_event, details) => {
+  writeDiagLog(`child-process-gone: ${JSON.stringify(details)}`);
 });
 
 function getDefaultPosition(width, height) {
-  const primary = screen.getPrimaryDisplay();
-  const { x, y, width: waW, height: waH } = primary.workArea;
-  return {
-    x: x + waW - width - 24,
-    y: y + waH - height - 24,
-    displayId: primary.id
-  };
+  return geom.getDefaultPosition(screen.getPrimaryDisplay(), width, height);
 }
 
 function isPointOnAnyDisplay(x, y, width, height) {
-  if (typeof x !== 'number' || typeof y !== 'number') return false;
-  const displays = screen.getAllDisplays();
-  const centerX = x + Math.floor(width / 2);
-  const centerY = y + Math.floor(height / 2);
-
-  return displays.some((d) => {
-    const wa = d.workArea;
-    return (
-      centerX >= wa.x &&
-      centerX <= wa.x + wa.width &&
-      centerY >= wa.y &&
-      centerY <= wa.y + wa.height
-    );
-  });
+  return geom.isPointOnAnyDisplay(screen.getAllDisplays(), x, y, width, height);
 }
 
 function resolveWindowBounds(settings) {
@@ -173,82 +185,20 @@ function stopMorphAnimation() {
   }
 }
 
-function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter = false, settings = null) {
-  const display = screen.getDisplayMatching(fromBounds) || screen.getPrimaryDisplay();
-  const wa = display.workArea;
-  const activeSettings = settings || (settingsStore ? settingsStore.get() : null);
-
-  if (activeSettings && activeSettings.window && activeSettings.window.dynamicIsland) {
-    const isFlush = activeSettings.window.notchStyle === 'flush';
-    const islandX = wa.x + Math.round((wa.width - targetW) / 2);
-    const islandY = isFlush ? wa.y : wa.y + 6;
-    return { x: islandX, y: islandY, width: Math.round(targetW), height: Math.round(targetH) };
-  }
-
-  let rawX = fromBounds.x;
-  let rawY = fromBounds.y;
-
-  if (anchorCenter) {
-    const centerX = fromBounds.x + fromBounds.width / 2;
-    const centerY = fromBounds.y + fromBounds.height / 2;
-    rawX = centerX - targetW / 2;
-    rawY = centerY - targetH / 2;
-  }
-
-  const nextX = Math.round(Math.min(Math.max(rawX, wa.x + 8), wa.x + wa.width - targetW - 8));
-  const nextY = Math.round(Math.min(Math.max(rawY, wa.y + 8), wa.y + wa.height - targetH - 8));
-  return { x: nextX, y: nextY, width: Math.round(targetW), height: Math.round(targetH) };
+function isFixedIslandStage(settings) {
+  const s = settings || (settingsStore ? settingsStore.get() : null);
+  return geom.isFixedIslandStage(s, isHudEditMode);
 }
 
-function buildRoundedRectShape(width, height, topRadius, bottomRadius = topRadius) {
-  const w = Math.max(1, Math.round(width));
-  const h = Math.max(1, Math.round(height));
-  const maxR = Math.floor(Math.min(w, h) / 2);
-  const tr = Math.max(0, Math.min(maxR, Math.round(topRadius)));
-  const br = Math.max(0, Math.min(maxR, Math.round(bottomRadius)));
-  const topRows = tr > 1 ? tr : 0;
-  const botRows = br > 1 ? br : 0;
-  if (topRows === 0 && botRows === 0) return [{ x: 0, y: 0, width: w, height: h }];
-
-  const rects = [];
-  for (let y = 0; y < topRows; y++) {
-    const dy = tr - y - 0.5;
-    const dx = Math.sqrt(Math.max(0, tr * tr - dy * dy));
-    const inset = Math.max(0, Math.floor(tr - dx));
-    rects.push({ x: inset, y, width: Math.max(1, w - inset * 2), height: 1 });
-  }
-  const midH = h - topRows - botRows;
-  if (midH > 0) {
-    rects.push({ x: 0, y: topRows, width: w, height: midH });
-  }
-  for (let i = 0; i < botRows; i++) {
-    const y = h - botRows + i;
-    const dy = i + 0.5;
-    const dx = Math.sqrt(Math.max(0, br * br - dy * dy));
-    const inset = Math.max(0, Math.floor(br - dx));
-    rects.push({ x: inset, y, width: Math.max(1, w - inset * 2), height: 1 });
-  }
-  return rects;
+function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter = false, settings = null) {
+  const display = screen.getDisplayMatching(fromBounds) || screen.getPrimaryDisplay();
+  const activeSettings = settings || (settingsStore ? settingsStore.get() : null);
+  return geom.computeClampedTargetBounds(display, fromBounds, targetW, targetH, anchorCenter, activeSettings, isHudEditMode);
 }
 
 function getEffectiveRadii(height, settings) {
   const s = settings || (settingsStore ? settingsStore.get() : null);
-  const isIsland = Boolean(s && s.window && s.window.dynamicIsland);
-  const isFlush = Boolean(isIsland && s.window && s.window.notchStyle === 'flush');
-  const isSpotify = Boolean(s && s.lyrics && s.lyrics.syncMode === 'spotify');
-  if (isFlush) {
-    const bottomRadius = isExpandedMode ? 28 : Math.min(20, Math.floor(height / 2));
-    return { topRadius: 0, bottomRadius };
-  }
-  if (isIsland && !isExpandedMode && !isSpotify) {
-    const r = Math.floor(height / 2);
-    return { topRadius: r, bottomRadius: r };
-  }
-  if (isIsland && isExpandedMode) {
-    return { topRadius: 28, bottomRadius: 28 };
-  }
-  const r = (s && s.appearance && s.appearance.borderRadius) || 22;
-  return { topRadius: r, bottomRadius: r };
+  return geom.getEffectiveRadii(height, s, isExpandedMode);
 }
 
 function getEffectiveCornerRadius(height, settings) {
@@ -258,8 +208,23 @@ function getEffectiveCornerRadius(height, settings) {
 function applyWidgetShape(width, height, settings = null) {
   if (!mainWindow || mainWindow.isDestroyed() || typeof mainWindow.setShape !== 'function') return;
   try {
-    const { topRadius, bottomRadius } = getEffectiveRadii(height, settings);
-    mainWindow.setShape(buildRoundedRectShape(width, height, topRadius, bottomRadius));
+    const s = settings || (settingsStore ? settingsStore.get() : null);
+    if (isFixedIslandStage(s)) {
+      const card = geom.getIslandCardBounds(s, {
+        isExpandedMode,
+        isNotchDormant,
+        isNotchHovered,
+        lastIsPlaying
+      });
+      mainWindow.setShape(
+        geom.buildOffsetRoundedRectShape(card.x, card.y, card.width, card.height, card.topRadius, card.bottomRadius)
+      );
+      hasCustomWindowShape = true;
+      return;
+    }
+    const { topRadius, bottomRadius } = getEffectiveRadii(height, s);
+    mainWindow.setShape(geom.buildRoundedRectShape(width, height, topRadius, bottomRadius));
+    hasCustomWindowShape = true;
   } catch {}
 }
 
@@ -343,54 +308,23 @@ function animateWidgetMorph(targetW, targetH, durationMs = 240, settings = null)
 }
 
 function getTargetDimensions(settings) {
-  const isSpotifyMode = settings.lyrics && settings.lyrics.syncMode === 'spotify';
-  const isIsland = Boolean(settings.window && settings.window.dynamicIsland);
   const disp = (mainWindow && !mainWindow.isDestroyed() ? screen.getDisplayMatching(mainWindow.getBounds()) : null) || screen.getPrimaryDisplay();
-  const maxResponsiveW = Math.min(480, Math.max(280, Math.round(disp.workArea.width * 0.42)));
-
-  if (isExpandedMode) {
-    return {
-      targetW: Math.min(Math.max(isIsland ? 444 : 420, settings.window.width), Math.max(444, Math.round(disp.workArea.width * 0.65))),
-      targetH: isSpotifyMode ? Math.max(296, settings.window.height) : Math.max(216, settings.window.height)
-    };
-  }
-  if (isHudEditMode) {
-    return {
-      targetW: Math.max(340, settings.window.width),
-      targetH: Math.max(106, settings.window.height)
-    };
-  }
-  if (isIsland) {
-    if (isSpotifyMode) {
-      return {
-        targetW: Math.min(maxResponsiveW, Math.max(320, settings.window.width)),
-        targetH: Math.max(176, settings.window.height)
-      };
-    }
-    if (isNotchDormant && !isNotchHovered && !lastIsPlaying) {
-      return { targetW: 124, targetH: 12 };
-    }
-    const baseW = lastIsPlaying
-      ? Math.min(maxResponsiveW, Math.max(316, Math.min(400, settings.window.width)))
-      : 220;
-    const baseH = lastIsPlaying ? 42 : 38;
-    return {
-      targetW: isNotchHovered ? Math.min(maxResponsiveW + 84, baseW + 84) : baseW,
-      targetH: baseH
-    };
-  }
-  if (isSpotifyMode) {
-    return {
-      targetW: Math.max(330, settings.window.width),
-      targetH: Math.max(185, settings.window.height)
-    };
-  }
-  return { targetW: settings.window.width, targetH: settings.window.height };
+  return geom.getTargetDimensions(settings, disp, {
+    isExpandedMode,
+    isHudEditMode,
+    isNotchDormant,
+    isNotchHovered,
+    lastIsPlaying
+  });
 }
 
 function syncIgnoreMouseEvents(clickThrough) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const shouldIgnore = Boolean(clickThrough) && !hoveringUnlockBadge && !isHudEditMode;
+  const s = settingsStore ? settingsStore.get() : null;
+  const fixedStage = isFixedIslandStage(s);
+  const shouldIgnore =
+    (Boolean(clickThrough) && !hoveringUnlockBadge && !isHudEditMode) ||
+    (fixedStage && !isCursorInsideIslandWidget);
   if (shouldIgnore === lastEffectiveIgnoreMouse) return;
   lastEffectiveIgnoreMouse = shouldIgnore;
 
@@ -434,7 +368,8 @@ function syncVisibility(settings) {
     return;
   }
 
-  if (settings.window.hideWhenPaused && !lastIsPlaying && currentTrackBaseKey !== '') {
+  // Dynamic Island remains visible in dormant pill state instead of vanishing on pause (LF-005)
+  if (!settings.window.dynamicIsland && settings.window.hideWhenPaused && !lastIsPlaying && currentTrackBaseKey !== '') {
     if (mainWindow.isVisible()) mainWindow.hide();
   } else if (!mainWindow.isVisible()) {
     mainWindow.showInactive();
@@ -454,6 +389,9 @@ function applyWindowSettings(settings, { animateMorph = false, meta = null } = {
   mainWindow.setAlwaysOnTop(settings.window.alwaysOnTop, 'screen-saver');
   syncIgnoreMouseEvents(settings.window.clickThrough);
   syncVisibility(settings);
+  if (winMediaBridge && winMediaBridge.available) {
+    winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
+  }
 
   if (app.isPackaged) {
     try {
@@ -483,7 +421,16 @@ function setExpandedMode(expanded) {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.webContents.send('widget:expanded-changed', isExpandedMode);
   }
-  applyWindowSettings(settingsStore.get(), { animateMorph: true });
+  const curSettings = settingsStore.get();
+  if (isFixedIslandStage(curSettings) && mainWindow && !mainWindow.isDestroyed()) {
+    const b = mainWindow.getBounds();
+    const { targetW, targetH } = getTargetDimensions(curSettings);
+    if (b.width === targetW && b.height === targetH) {
+      applyWindowSettings(curSettings, { animateMorph: false });
+      return;
+    }
+  }
+  applyWindowSettings(curSettings, { animateMorph: true });
 }
 
 function setHudEditMode(active) {
@@ -499,7 +446,16 @@ function setHudEditMode(active) {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.webContents.send('widget:hud-edit-changed', isHudEditMode);
   }
-  applyWindowSettings(settingsStore.get(), { animateMorph: true });
+  const curSettings = settingsStore.get();
+  if (isFixedIslandStage(curSettings) && mainWindow && !mainWindow.isDestroyed()) {
+    const b = mainWindow.getBounds();
+    const { targetW, targetH } = getTargetDimensions(curSettings);
+    if (b.width === targetW && b.height === targetH) {
+      applyWindowSettings(curSettings, { animateMorph: false });
+      return;
+    }
+  }
+  applyWindowSettings(curSettings, { animateMorph: true });
 }
 
 function snapWidgetToPreset(preset) {
@@ -570,6 +526,40 @@ function openSettingsWindow(initialTab = 'vibe') {
   settingsWindow.on('closed', () => {
     settingsWindow = null;
     syncVisibility(settingsStore.get());
+  });
+}
+
+function openWelcomeWindow() {
+  if (welcomeWindow && !welcomeWindow.isDestroyed()) {
+    if (welcomeWindow.isMinimized()) welcomeWindow.restore();
+    welcomeWindow.show();
+    welcomeWindow.focus();
+    return;
+  }
+
+  welcomeWindow = new BrowserWindow({
+    width: 516,
+    height: 456,
+    resizable: false,
+    maximizable: false,
+    minimizable: true,
+    frame: false,
+    backgroundColor: '#090b10',
+    title: 'Welcome to LyricFloat',
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  welcomeWindow.setMenuBarVisibility(false);
+  welcomeWindow.webContents.on('will-navigate', (event) => event.preventDefault());
+  welcomeWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  welcomeWindow.loadFile(path.join(__dirname, '../renderer/welcome.html'));
+  welcomeWindow.on('closed', () => {
+    welcomeWindow = null;
   });
 }
 
@@ -663,6 +653,10 @@ function buildContextMenu() {
       label: 'Edit Song Lyrics (LRC)...',
       click: () => openSettingsWindow('lyrics')
     },
+    {
+      label: 'Run Setup Wizard...',
+      click: () => openWelcomeWindow()
+    },
     { type: 'separator' },
     {
       label: s.window.clickThrough ? 'Unlock Click-Through (Ctrl+Shift+L)' : 'Lock Click-Through (Ctrl+Shift+L)',
@@ -728,6 +722,7 @@ function createWindow() {
     maximizable: false,
     minimizable: false,
     fullscreenable: false,
+    paintWhenInitiallyHidden: true,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
@@ -740,6 +735,7 @@ function createWindow() {
     }
   });
 
+  mainWindow.setMenu(null);
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
@@ -749,6 +745,9 @@ function createWindow() {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     applyWindowSettings(settingsStore.get());
     mainWindow.showInactive();
+    if (winMediaBridge && winMediaBridge.available) {
+      winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
+    }
   });
 
   mainWindow.on('moved', () => {
@@ -765,6 +764,21 @@ function createWindow() {
         { debounce: true }
       );
     }, 250);
+  });
+
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    try {
+      const logDir = app.getPath('userData');
+      fs.mkdirSync(logDir, { recursive: true });
+      fs.appendFileSync(path.join(logDir, 'startup.log'), `[${new Date().toISOString()}] render-process-gone: ${JSON.stringify(details)}\n`);
+    } catch {}
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
+        }
+      }, 300);
+    }
   });
 
   mainWindow.on('closed', () => {
@@ -793,6 +807,7 @@ function collectHealthStatus() {
       audioMuted: latestSystemAudio.muted
     },
     chromeConnected: Boolean(latestChromePayload && (Date.now() - latestChromeAt) < 10000),
+    wsBridgeClients: wsBridge ? wsBridge.clients.size : 0,
     activeOrigin: activeMediaOrigin
   };
 }
@@ -811,6 +826,26 @@ function setupIpc() {
   ipcMain.handle('health:get', () => {
     return collectHealthStatus();
   });
+
+  ipcMain.handle('health:discover-ext', () => {
+    const ids = discoverExtensionIds(process.env.LOCALAPPDATA);
+    if (ids.length > 0) {
+      const updated = settingsStore.update({ system: { extensionId: ids[0] } });
+      ensureNativeHostRegistered({
+        extensionId: updated.system.extensionId,
+        localAppDataDir: process.env.LOCALAPPDATA,
+        appDir: __dirname,
+        isPackaged: app.isPackaged,
+        resourcesPath: process.resourcesPath
+      });
+      broadcastHealthUpdated();
+    }
+    return { ids, health: collectHealthStatus() };
+  });
+
+  ipcMain.handle('app:open-logs', () => diagnostics.openLogsFolder(app.getPath('userData'), shell));
+
+  ipcMain.handle('app:check-updates', () => diagnostics.checkForUpdates(app.getVersion()));
 
   ipcMain.handle('health:repair-host', (_event, extIdInput) => {
     const extId = typeof extIdInput === 'string' && extIdInput.trim()
@@ -881,6 +916,7 @@ function setupIpc() {
     return {
       playback: latestPlayback,
       lyrics: latestLyrics,
+      audio: latestSystemAudio,
       expanded: isExpandedMode,
       hudEdit: isHudEditMode
     };
@@ -965,12 +1001,29 @@ function setupIpc() {
     }
   });
 
+  ipcMain.on('widget:island-pointer', (_event, inside) => {
+    const next = Boolean(inside);
+    if (next === isCursorInsideIslandWidget) return;
+    isCursorInsideIslandWidget = next;
+    if (settingsStore) {
+      syncIgnoreMouseEvents(settingsStore.get().window.clickThrough);
+    }
+  });
+
   ipcMain.on('widget:notch-hover', (_event, hovering) => {
     const next = Boolean(hovering);
     if (next === isNotchHovered) return;
     isNotchHovered = next;
     const s = settingsStore ? settingsStore.get() : null;
     if (!s || !s.window || !s.window.dynamicIsland || isExpandedMode) return;
+    if (isFixedIslandStage(s)) {
+      if (isNotchHovered && isNotchDormant) {
+        isNotchDormant = false;
+      }
+      applyWidgetShape(500, 256, s);
+      refreshNotchDormantTimer(s);
+      return;
+    }
     if (isNotchHovered && isNotchDormant) {
       isNotchDormant = false;
     }
@@ -992,6 +1045,16 @@ function setupIpc() {
     const nextX = Math.round(dragAnchor.winX + (screenX - dragAnchor.screenX));
     const nextY = Math.round(dragAnchor.winY + (screenY - dragAnchor.screenY));
     mainWindow.setPosition(nextX, nextY);
+  });
+
+  ipcMain.on('widget:drag-end', () => {
+    dragAnchor = null;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const s = settingsStore ? settingsStore.get() : null;
+    if (s && s.window && s.window.dynamicIsland) {
+      const { targetW, targetH } = getTargetDimensions(s);
+      animateWidgetMorph(targetW, targetH, 280, s);
+    }
   });
 
   ipcMain.on('widget:resize-start', (_event, screenX, screenY) => {
@@ -1029,62 +1092,65 @@ function setupIpc() {
     openSettingsWindow(typeof tab === 'string' ? tab : 'vibe');
   });
 
-  ipcMain.on('media:command', (_event, command, value) => {
-    const allowed = ['TOGGLE_PLAY', 'NEXT', 'PREV', 'SHUFFLE', 'REPEAT', 'SEEK_RATIO', 'SET_VOLUME', 'TOGGLE_MUTE'];
-    if (!allowed.includes(command)) return;
-
-    const s = settingsStore ? settingsStore.get() : null;
-    const soundTarget = s && s.window && s.window.soundTarget ? s.window.soundTarget : 'system';
-    const clampedVal = typeof value === 'number' && Number.isFinite(value)
-      ? Math.max(0, Math.min(1, value))
-      : undefined;
-
-    if (command === 'SET_VOLUME' || command === 'TOGGLE_MUTE') {
-      if (soundTarget === 'system' || activeMediaOrigin !== 'chrome') {
-        if (winMediaBridge && winMediaBridge.available) {
-          winMediaBridge.sendMediaCommand(command, clampedVal);
-          return;
-        }
-      }
-      if (pipeServer) {
-        const msg = { v: 1, type: 'MEDIA_COMMAND', command };
-        if (clampedVal !== undefined) msg.value = clampedVal;
-        pipeServer.broadcast(msg);
-      }
-      return;
-    }
-
-    if (activeMediaOrigin === 'radio' && radioService) {
-      if (command === 'TOGGLE_PLAY') radioService.togglePlay();
-      else if (command === 'NEXT') radioService.nextStation();
-      else if (command === 'PREV') radioService.prevStation();
-      return;
-    }
-
-    if (activeMediaOrigin === 'chrome' && pipeServer && pipeServer.clients.size > 0) {
-      const msg = { v: 1, type: 'MEDIA_COMMAND', command };
-      if (command === 'SEEK_RATIO' && clampedVal !== undefined) {
-        msg.value = clampedVal;
-      }
-      pipeServer.broadcast(msg);
-      return;
-    }
-
-    if (activeMediaOrigin === 'none' && command === 'TOGGLE_PLAY' && radioService) {
-      const cat = (s && s.radio && s.radio.category) || 'english';
-      const updated = settingsStore.update({
-        lyrics: { mediaSource: s && s.lyrics && s.lyrics.mediaSource === 'smtc' ? 'auto' : (s.lyrics.mediaSource || 'auto') },
-        radio: { enabled247: true, category: cat }
-      });
-      radioService.start(cat);
+  ipcMain.on('app:complete-onboarding', () => {
+    if (settingsStore) {
+      const updated = settingsStore.update({ system: { onboardingDone: true } });
       applyWindowSettings(updated);
-      evaluateActiveMedia();
-      return;
     }
+    if (welcomeWindow && !welcomeWindow.isDestroyed()) {
+      welcomeWindow.close();
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+    }
+  });
 
-    if (winMediaBridge && winMediaBridge.available) {
-      const dur = (latestPlayback && latestPlayback.durationMs) || 0;
-      winMediaBridge.sendMediaCommand(command, clampedVal, dur);
+  ipcMain.handle('media:command', (_event, command, value) => {
+    try {
+      const s = settingsStore ? settingsStore.get() : null;
+      const hasBrowserClient =
+        (pipeServer && pipeServer.clients.size > 0) ||
+        (wsBridge && wsBridge.clients.size > 0);
+      const hasSmtcSession = Boolean(latestSmtcPayload && latestSmtcPayload.active);
+
+      return routeMediaCommand({
+        command,
+        value,
+        settings: s,
+        activeMediaOrigin,
+        hasBrowserClient,
+        hasSmtcSession,
+        winMediaAvailable: Boolean(winMediaBridge && winMediaBridge.available),
+        radioEnabled247: Boolean(s && s.radio && s.radio.enabled247),
+        radioCategory: (s && s.radio && s.radio.category) || 'english',
+        latestDurationMs: (latestPlayback && latestPlayback.durationMs) || 0,
+        sendToBrowser: (msg) => {
+          if (wsBridge && wsBridge.clients.size > 0) {
+            wsBridge.broadcast(msg);
+          } else if (pipeServer) {
+            pipeServer.broadcast(msg);
+          }
+        },
+        sendToWinMedia: (cmd, val, dur) => {
+          if (winMediaBridge && winMediaBridge.available) {
+            winMediaBridge.sendMediaCommand(cmd, val, dur);
+          }
+        },
+        controlRadio: (cmd) => {
+          if (!radioService) return;
+          if (cmd === 'TOGGLE_PLAY') radioService.togglePlay();
+          else if (cmd === 'NEXT') radioService.nextStation();
+          else if (cmd === 'PREV') radioService.prevStation();
+        },
+        startRadio: (cat) => {
+          if (!radioService) return;
+          radioService.start(cat);
+          evaluateActiveMedia();
+        }
+      });
+    } catch {
+      return { ok: false, reason: 'INTERNAL_ERROR' };
     }
   });
 
@@ -1179,6 +1245,12 @@ async function evaluateActiveMedia() {
     if (latestChromePayload) {
       chosen = latestChromePayload;
       origin = 'chrome';
+    } else if (smtcActive) {
+      chosen = latestSmtcPayload;
+      origin = 'smtc';
+    } else if (radioState && radioState.active) {
+      chosen = radioState;
+      origin = 'radio';
     }
   } else if (sourcePref === 'smtc') {
     if (smtcActive) {
@@ -1359,6 +1431,13 @@ app.whenReady().then(() => {
   });
   pipeServer.start();
 
+  wsBridge = new WsBridge();
+  wsBridge.on('message', handlePipeMessage);
+  wsBridge.on('error', () => {
+    // Handled gracefully by WsBridge retry; prevent uncaughtException popup
+  });
+  wsBridge.start();
+
   winMediaBridge = new WinMediaBridge({
     appDir: __dirname,
     isPackaged: app.isPackaged,
@@ -1377,13 +1456,11 @@ app.whenReady().then(() => {
     latestSmtcPayload = smtcState;
     evaluateActiveMedia();
   });
-  winMediaBridge.on('sys', (stats) => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('sys:stats', stats);
-    }
-  });
   try {
     winMediaBridge.start();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
+    }
   } catch {}
 
   radioService = new RadioService();
@@ -1396,10 +1473,10 @@ app.whenReady().then(() => {
     });
   }
 
-  // On brand-new PC first run, open Studio so the user immediately sees the app & controls
-  if (settingsStore.isFirstRun) {
+  // On brand-new PC / un-onboarded run, open the First-Run Welcome Wizard
+  if (!loadedSettings.system || !loadedSettings.system.onboardingDone) {
     mainWindow.once('ready-to-show', () => {
-      openSettingsWindow('vibe');
+      openWelcomeWindow();
     });
   }
 
@@ -1436,11 +1513,13 @@ app.whenReady().then(() => {
   screen.on('display-metrics-changed', ensureOnDisplay);
 });
 
-app.on('second-instance', () => {
-  openSettingsWindow('vibe');
+let isAppQuitting = false;
+app.on('before-quit', () => {
+  isAppQuitting = true;
 });
 
 app.on('will-quit', () => {
+  isAppQuitting = true;
   stopMorphAnimation();
   globalShortcut.unregisterAll();
   if (settingsStore) {
@@ -1448,6 +1527,9 @@ app.on('will-quit', () => {
   }
   if (pipeServer) {
     pipeServer.stop();
+  }
+  if (wsBridge) {
+    wsBridge.stop();
   }
   if (winMediaBridge) {
     winMediaBridge.stop();
@@ -1457,6 +1539,14 @@ app.on('will-quit', () => {
   }
 });
 
+// Keep tray & named pipe server alive; only quit explicitly via Tray/Context Quit
 app.on('window-all-closed', () => {
-  app.quit();
+  if (!isAppQuitting && (!mainWindow || mainWindow.isDestroyed())) {
+    writeDiagLog('window-all-closed fired unexpectedly; recreating mainWindow');
+    setTimeout(() => {
+      if (!isAppQuitting && (!mainWindow || mainWindow.isDestroyed())) {
+        createMainWindow();
+      }
+    }, 300);
+  }
 });

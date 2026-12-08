@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none';"
+  />
+  <title>Welcome to LyricFloat</title>
+  <style>
+    :root {
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+      color: #ededf0;
+      background:
+        radial-gradient(460px circle at 15% 15%, rgba(56, 189, 248, 0.20), transparent 55%),
+        radial-gradient(420px circle at 85% 85%, rgba(139, 92, 246, 0.20), transparent 55%),
+        #090b10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .wizard-card {
+      width: 100%;
+      height: 100%;
+      border-radius: 22px;
+      padding: 22px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(179, 179, 179, 0.03));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .head { display: flex; align-items: center; gap: 12px; -webkit-app-region: drag; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.35), rgba(99, 102, 241, 0.28));
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      display: flex; flex-direction: column; justify-content: center; gap: 3.5px; padding: 0 8px;
+    }
+    .logo span { height: 2.5px; border-radius: 99px; background: #fff; }
+    .logo span:nth-child(1) { width: 19px; background: #7dd3fc; }
+    .logo span:nth-child(2) { width: 14px; }
+    .logo span:nth-child(3) { width: 9px; opacity: 0.65; }
+    .h-title { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; }
+    .h-sub { font-size: 11.5px; color: rgba(255, 255, 255, 0.58); margin-top: 2px; }
+    .sec-lbl {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em;
+      color: rgba(255, 255, 255, 0.52); margin-bottom: 7px;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .opt-card {
+      padding: 11px 10px; border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.04);
+      color: #fff; text-align: left; cursor: pointer;
+      display: flex; flex-direction: column; gap: 3px;
+      transition: all 140ms ease;
+    }
+    .opt-card:hover { background: rgba(255, 255, 255, 0.09); }
+    .opt-card.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .opt-name { font-size: 12px; font-weight: 700; }
+    .opt-desc { font-size: 10px; color: rgba(255, 255, 255, 0.58); }
+    .host-box {
+      padding: 11px 13px; border-radius: 13px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .host-title { font-size: 12px; font-weight: 700; }
+    .host-sub { font-size: 10.5px; color: #34d399; margin-top: 2px; }
+    .btn-sm {
+      padding: 6px 12px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .btn-sm:hover { background: rgba(255, 255, 255, 0.16); }
+    .cta {
+      width: 100%; padding: 10px; border-radius: 999px; border: none;
+      background: #ffffff; color: #090b10; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: background 140ms ease;
+    }
+    .cta:hover { background: #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="wizard-card">
+    <div class="head">
+      <div class="logo"><span></span><span></span><span></span></div>
+      <div>
+        <div class="h-title">Welcome to LyricFloat v2.0</div>
+        <div class="h-sub">Quick setup for your Windows desktop &amp; browser</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-lbl">1. Choose Your Notch Shell</div>
+      <div class="grid-3" id="shellGroup">
+        <button class="opt-card active" data-shell="island" type="button">
+          <span class="opt-name">Floating Island</span>
+          <span class="opt-desc">Smooth top pill</span>
+        </button>
+        <button class="opt-card" data-shell="flush" type="button">
+          <span class="opt-name">Flush Top</span>
+          <span class="opt-desc">Hugs screen edge</span>
+        </button>
+        <button class="opt-card" data-shell="hud" type="button">
+          <span class="opt-name">Floating HUD</span>
+          <span class="opt-desc">Drag anywhere</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-lbl">2. Mini Player Album Art</div>
+      <div class="grid-2" id="artGroup">
+        <button class="opt-card active" data-art="vinyl" type="button">
+          <span class="opt-name">Vinyl Disk</span>
+          <span class="opt-desc">Spinning record style</span>
+        </button>
+        <button class="opt-card" data-art="squircle" type="button">
+          <span class="opt-name">Squircle</span>
+          <span class="opt-desc">Clean rounded cover</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-lbl">3. Browser Extension &amp; Instant Media</div>
+      <div class="host-box">
+        <div>
+          <div class="host-title">Zero-Config WebSocket + Native Host</div>
+          <div class="host-sub" id="hostStatus">Works with Windows Media &amp; Radio • Checking extension...</div>
+        </div>
+        <button class="btn-sm" id="btnDetect" type="button">Re-Check</button>
+      </div>
+    </div>
+
+    <button class="cta" id="btnStart" type="button">Launch LyricFloat</button>
+  </div>
+  <script src="welcome.js"></script>
+</body>
+</html>

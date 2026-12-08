@@ -9,19 +9,19 @@
   <title>LyricFloat Studio</title>
   <style>
     :root {
-      --bg-app: #111216;
-      --bg-sidebar: #14161b;
-      --bg-panel: #17191f;
-      --bg-surface: rgba(255, 255, 255, 0.03);
-      --bg-hover: rgba(255, 255, 255, 0.055);
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --text-primary: #eceef2;
-      --text-secondary: #8c92a0;
-      --text-muted: #5d6370;
-      --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.14);
-      --green: #22c55e;
+      --bg-app: #090b10;
+      --bg-sidebar: rgba(255, 255, 255, 0.025);
+      --bg-panel: rgba(255, 255, 255, 0.045);
+      --bg-surface: rgba(255, 255, 255, 0.04);
+      --bg-hover: rgba(255, 255, 255, 0.075);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text-primary: #ededf0;
+      --text-secondary: #9aa1b2;
+      --text-muted: #656c7d;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --green: #34d399;
       --amber: #f59e0b;
       --red: #ef4444;
     }
@@ -41,13 +41,76 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--bg-app);
+      background:
+        radial-gradient(520px circle at 10% 10%, rgba(56, 189, 248, 0.18), transparent 55%),
+        radial-gradient(480px circle at 90% 18%, rgba(139, 92, 246, 0.20), transparent 55%),
+        radial-gradient(540px circle at 70% 90%, rgba(236, 72, 153, 0.12), transparent 58%),
+        var(--bg-app);
       color: var(--text-primary);
-      font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 13px;
       user-select: none;
       -webkit-font-smoothing: antialiased;
     }
+
+    .bento-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .bento-kpi {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(179, 179, 179, 0.03));
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .bento-kpi-lbl { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+    .bento-kpi-val { font-size: 12.5px; font-weight: 700; margin-top: 4px; color: #fff; }
+    .studio-preview-stage {
+      padding: 14px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 25% 30%, rgba(56, 189, 248, 0.22), transparent 50%), radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.20), transparent 55%), #0b0f19;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .studio-preview-pill {
+      width: 320px;
+      height: 46px;
+      border-radius: 999px;
+      padding: 0 14px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(179, 179, 179, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50), 0 12px 28px rgba(0, 0, 0, 0.4);
+    }
+    .studio-preview-art {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      flex-shrink: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .studio-preview-art::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #0b0f19;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+    }
+    .studio-preview-art.squircle { border-radius: 9px; }
+    .studio-preview-art.squircle::after { display: none; }
 
     .shell {
       display: grid;
@@ -792,6 +855,8 @@
       <header class="topbar">
         <h1 class="page-title" id="pageTitle">Presets & Mode</h1>
         <div class="top-actions">
+          <button id="btnOpenLogs" class="btn-ghost" type="button">Open Logs</button>
+          <button id="btnCheckUpdates" class="btn-ghost" type="button">Check Updates</button>
           <button id="btnToggleHudEdit" class="btn-ghost" type="button">Edit HUD Blocks</button>
           <button id="btnToggleExpand" class="btn-ghost" type="button">Expand Player</button>
           <button id="closeBtn" class="btn-ghost btn-icon" title="Close" type="button">
@@ -806,23 +871,32 @@
         <!-- TAB: PRESETS & MODE -->
         <section id="tab-vibe" class="tab-pane">
           <div class="section" style="margin-bottom: 14px;">
-            <div class="section-head">V2 Studio Overview</div>
-            <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
-              <div style="padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
-                <div style="font-size:10px; color:rgba(255,255,255,0.52); text-transform:uppercase; letter-spacing:0.06em;">Notch Shell</div>
-                <div id="bento-shell-val" style="font-size:12.5px; font-weight:700; margin-top:4px; color:#fff;">Island</div>
+            <div class="section-head">Beta Studio Overview &amp; Live Glass Preview</div>
+            <div class="bento-grid-4">
+              <div class="bento-kpi">
+                <div class="bento-kpi-lbl">Notch Shell</div>
+                <div id="bento-shell-val" class="bento-kpi-val">Island</div>
               </div>
-              <div style="padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
-                <div style="font-size:10px; color:rgba(255,255,255,0.52); text-transform:uppercase; letter-spacing:0.06em;">Liquid Glass</div>
-                <div id="bento-theme-val" style="font-size:12.5px; font-weight:700; margin-top:4px; color:#fff;">Obsidian</div>
+              <div class="bento-kpi">
+                <div class="bento-kpi-lbl">Liquid Glass</div>
+                <div id="bento-theme-val" class="bento-kpi-val">Obsidian</div>
               </div>
-              <div style="padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
-                <div style="font-size:10px; color:rgba(255,255,255,0.52); text-transform:uppercase; letter-spacing:0.06em;">Album Accent</div>
-                <div id="bento-accent-val" style="font-size:12.5px; font-weight:700; margin-top:4px; color:#fff;">Adaptive</div>
+              <div class="bento-kpi">
+                <div class="bento-kpi-lbl">Album Accent</div>
+                <div id="bento-accent-val" class="bento-kpi-val">Adaptive</div>
               </div>
-              <div style="padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
-                <div style="font-size:10px; color:rgba(255,255,255,0.52); text-transform:uppercase; letter-spacing:0.06em;">Peekaboo Pet</div>
-                <div id="bento-pet-val" style="font-size:12.5px; font-weight:700; margin-top:4px; color:#fff;">Active</div>
+              <div class="bento-kpi">
+                <div class="bento-kpi-lbl">Owl Pet</div>
+                <div id="bento-pet-val" class="bento-kpi-val">Active</div>
+              </div>
+            </div>
+            <div class="studio-preview-stage">
+              <div class="studio-preview-pill">
+                <div id="studio-preview-art" class="studio-preview-art"></div>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:12px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">And I can't get enough of this feeling</div>
+                  <div id="studio-preview-next" style="font-size:10px; color:rgba(255,255,255,0.58); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Waiting for the night to begin again</div>
+                </div>
               </div>
             </div>
           </div>
@@ -1249,6 +1323,7 @@
               </div>
               <div class="input-row">
                 <input id="extIdInput" class="text-input" type="text" maxlength="32" spellcheck="false" placeholder="Chrome Extension ID (32 lowercase a-p chars)" />
+                <button id="discoverExtBtn" class="btn-ghost" type="button">Auto-Detect ID</button>
                 <button id="repairHostBtn" class="btn-primary" type="button">Register / Repair Host</button>
               </div>
             </div>
