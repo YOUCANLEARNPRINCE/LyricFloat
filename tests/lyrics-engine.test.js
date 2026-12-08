@@ -177,3 +177,67 @@ test('parseLrc groups single-word-per-line LRC into readable phrases with real w
   assert.equal(res.lines[0].words[1].startTimeMs, 10400);
   assert.equal(res.lines[1].text, 'Every day I wake');
 });
+
+test('cleanTitle strips YouTube official video and lyric tags', () => {
+  assert.equal(cleanTitle('Blinding Lights (Official Video)'), 'Blinding Lights');
+  assert.equal(cleanTitle('Starboy [Official Audio]'), 'Starboy');
+  assert.equal(cleanTitle('Dandelions (Lyric Video)'), 'Dandelions');
+});
+
+test('LyricsEngine cascades to NetEase synced lyrics when LRCLIB returns 404', async () => {
+  const mockFetch = async (url) => {
+    if (url.includes('lrclib.net')) {
+      return { ok: false, status: 404 };
+    }
+    if (url.includes('music.163.com/api/search')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          result: {
+            songs: [
+              { id: 99123, name: 'Starboy', duration: 230000, artists: [{ name: 'The Weeknd' }] }
+            ]
+          }
+        })
+      };
+    }
+    if (url.includes('music.163.com/api/song/lyric')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          lrc: { lyric: '[00:08.00] I\'m tryna put you in the worst mood\n[00:12.00] P1 cleaner than your church shoes' }
+        })
+      };
+    }
+    return { ok: false, status: 404 };
+  };
+
+  const engine = new LyricsEngine({ fetchImpl: mockFetch });
+  const res = await engine.lookupTrack({ title: 'Starboy (Official Video)', artist: 'The Weeknd', durationMs: 230000 });
+  assert.equal(res.status, 'found');
+  assert.equal(res.source, 'netease');
+  assert.equal(res.lines.length, 2);
+  assert.equal(res.lines[0].text, "I'm tryna put you in the worst mood");
+});
+
+test('LyricsEngine cascades to Lyrics.ovh plain lyrics when LRCLIB and NetEase have no match', async () => {
+  const mockFetch = async (url) => {
+    if (url.includes('api.lyrics.ovh')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ lyrics: 'Plain line one\nPlain line two' })
+      };
+    }
+    return { ok: false, status: 404 };
+  };
+
+  const engine = new LyricsEngine({ fetchImpl: mockFetch });
+  const res = await engine.lookupTrack({ title: 'Indie Track', artist: 'Indie Artist', durationMs: 180000 });
+  assert.equal(res.status, 'found');
+  assert.equal(res.source, 'lyricsovh');
+  assert.equal(res.syncType, 'none');
+  assert.equal(res.plainLyrics, 'Plain line one\nPlain line two');
+});
