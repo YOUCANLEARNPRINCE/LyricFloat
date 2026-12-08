@@ -1,0 +1,57 @@
+name: Release LyricFloat
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-and-extension:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install desktop dependencies
+        run: npm --prefix desktop ci
+
+      - name: Run unit tests
+        run: npm --prefix desktop test
+
+      - name: Package browser extension ZIP
+        run: npm --prefix desktop run pack:ext
+
+      - name: Build Windows Installer & Portable EXE
+        run: npm --prefix desktop run dist
+
+      - name: Include signed Android APK and generate checksums
+        shell: pwsh
+        run: |
+          if (Test-Path "release/LyricFloat-v1.0.0.apk") {
+            Copy-Item "release/LyricFloat-v1.0.0.apk" "release/dist/LyricFloat-v1.0.0.apk" -Force
+          }
+          npm --prefix desktop run release:prep
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release/dist/RELEASE_NOTES.md
+          files: |
+            release/dist/LyricFloat-Setup-*.exe
+            release/dist/LyricFloat-Portable-*.exe
+            release/dist/LyricFloat-Extension-v*.zip
+            release/dist/LyricFloat-v*.apk
+            release/dist/SHA256SUMS.txt
