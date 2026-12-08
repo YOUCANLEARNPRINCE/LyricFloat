@@ -234,9 +234,9 @@
     if (!title || !artist) return null;
 
     let isPlaying = false;
-    if (ms && ms.playbackState === 'playing') isPlaying = true;
+    if (dom.isPlaying !== null) isPlaying = dom.isPlaying;
+    else if (ms && ms.playbackState === 'playing') isPlaying = true;
     else if (ms && ms.playbackState === 'paused') isPlaying = false;
-    else if (dom.isPlaying !== null) isPlaying = dom.isPlaying;
 
     let source = 'mediaSession';
     let durationMs = dom.durationMs !== null ? dom.durationMs : 0;

@@ -1126,8 +1126,11 @@ function setupIpc() {
         radioCategory: (s && s.radio && s.radio.category) || 'english',
         latestDurationMs: (latestPlayback && latestPlayback.durationMs) || 0,
         sendToBrowser: (msg) => {
-          if (pipeServer) pipeServer.broadcast(msg);
-          if (wsBridge) wsBridge.broadcast(msg);
+          if (wsBridge && wsBridge.clients.size > 0) {
+            wsBridge.broadcast(msg);
+          } else if (pipeServer) {
+            pipeServer.broadcast(msg);
+          }
         },
         sendToWinMedia: (cmd, val, dur) => {
           if (winMediaBridge && winMediaBridge.available) {

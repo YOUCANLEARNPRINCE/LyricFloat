@@ -623,7 +623,9 @@ function handlePlaybackMessage(msg) {
     stopSyncLoop();
     clock.reset();
     currentLyrics = null;
-    widgetEl.classList.remove('is-playing');
+    lastManualPlayToggleAt = 0;
+    optimisticPlaying = false;
+    setPlayUI(false);
     renderPlaceholderLyrics();
     return;
   }
