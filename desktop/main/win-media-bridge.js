@@ -123,6 +123,17 @@ class WinMediaBridge extends EventEmitter {
     return this.writeLine('TOGGLE_MUTE');
   }
 
+  disableDwmNc(hwndBuffer) {
+    if (!hwndBuffer || !Buffer.isBuffer(hwndBuffer) || hwndBuffer.length < 4) return false;
+    try {
+      const val = hwndBuffer.length >= 8 ? hwndBuffer.readBigUInt64LE(0) : BigInt(hwndBuffer.readUInt32LE(0));
+      if (val <= 0n) return false;
+      return this.writeLine(`DISABLE_DWM_NC ${val.toString()}`);
+    } catch {
+      return false;
+    }
+  }
+
   sendMediaCommand(command, value, durationMs = 0) {
     if (command === 'SET_VOLUME') return this.setVolume(value);
     if (command === 'TOGGLE_MUTE') return this.toggleMute();

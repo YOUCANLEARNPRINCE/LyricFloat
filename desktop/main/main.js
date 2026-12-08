@@ -736,6 +736,9 @@ function createWindow() {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     applyWindowSettings(settingsStore.get());
     mainWindow.showInactive();
+    if (winMediaBridge && winMediaBridge.available) {
+      winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
+    }
   });
 
   mainWindow.on('moved', () => {
@@ -1226,6 +1229,12 @@ async function evaluateActiveMedia() {
     if (latestChromePayload) {
       chosen = latestChromePayload;
       origin = 'chrome';
+    } else if (smtcActive) {
+      chosen = latestSmtcPayload;
+      origin = 'smtc';
+    } else if (radioState && radioState.active) {
+      chosen = radioState;
+      origin = 'radio';
     }
   } else if (sourcePref === 'smtc') {
     if (smtcActive) {
@@ -1433,6 +1442,9 @@ app.whenReady().then(() => {
   });
   try {
     winMediaBridge.start();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
+    }
   } catch {}
 
   radioService = new RadioService();

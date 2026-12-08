@@ -11,7 +11,41 @@ using Windows.Storage.Streams;
 
 namespace LyricFloatWinMedia
 {
-    #region Win32 CoreAudio COM Interop
+    #region Win32 CoreAudio COM Interop & DWM Helper
+
+    internal static class DwmHelper
+    {
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+        private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+        private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+        public static void DisableNonClient(long hwndVal)
+        {
+            if (hwndVal == 0) return;
+            try
+            {
+                IntPtr hwnd = new IntPtr(hwndVal);
+                int policy = 1; // DWMNCRP_DISABLED
+                DwmSetWindowAttribute(hwnd, 2 /* DWMWA_NCRENDERING_POLICY */, ref policy, 4);
+                long style = GetWindowLongPtr64(hwnd, -16 /* GWL_STYLE */).ToInt64();
+                long cleaned = style & ~0x00C40000L; // strip WS_CAPTION (0x00C00000) | WS_THICKFRAME (0x00040000)
+                if (cleaned != style)
+                {
+                    SetWindowLongPtr64(hwnd, -16, new IntPtr(cleaned));
+                }
+                SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0027 /* SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE */);
+            }
+            catch { }
+        }
+    }
 
     [ComImport]
     [Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
@@ -400,6 +434,15 @@ namespace LyricFloatWinMedia
                         _running = false;
                         Environment.Exit(0);
                         return;
+                    }
+                    if (trimmed.StartsWith("DISABLE_DWM_NC "))
+                    {
+                        long hwndVal;
+                        if (long.TryParse(trimmed.Substring(15), NumberStyles.Integer, CultureInfo.InvariantCulture, out hwndVal))
+                        {
+                            DwmHelper.DisableNonClient(hwndVal);
+                        }
+                        continue;
                     }
                     if (trimmed == "TOGGLE_MUTE")
                     {
