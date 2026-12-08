@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -23,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var lyricText: TextView
     private lateinit var playBtn: Button
     private lateinit var overlayBtn: Button
+    private lateinit var syncPermBtn: Button
 
     private val uiReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -33,7 +35,9 @@ class MainActivity : Activity() {
             val playing = intent.getBooleanExtra("radioPlaying", false)
             val overlay = intent.getBooleanExtra("overlayVisible", false)
             playBtn.text = if (playing) "Pause Radio" else "Play Radio"
-            overlayBtn.text = if (overlay) "Hide Floating Pill" else "Show Floating Pill"
+            if (Settings.canDrawOverlays(this@MainActivity)) {
+                overlayBtn.text = if (overlay) "Hide Floating Pill" else "Show Floating Pill"
+            }
         }
     }
 
@@ -194,7 +198,7 @@ class MainActivity : Activity() {
         }
         root.addView(overlayBtn)
 
-        val syncPermBtn = Button(this).apply {
+        syncPermBtn = Button(this).apply {
             text = "Enable Spotify / Music App Sync"
             setTextColor(Color.parseColor("#CBD5E1"))
             background = GradientDrawable().apply {
@@ -223,6 +227,41 @@ class MainActivity : Activity() {
         root.addView(footer)
 
         setContentView(root)
+        updatePermissionUI()
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updatePermissionUI()
+    }
+
+    private fun isNotificationListenerEnabled(): Boolean {
+        val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        return enabled.split(':').any { it.contains(packageName) }
+    }
+
+    private fun updatePermissionUI() {
+        val hasOverlay = Settings.canDrawOverlays(this)
+        if (!hasOverlay) {
+            overlayBtn.text = "1. Grant Floating Overlay Permission"
+        } else if (overlayBtn.text.startsWith("1.")) {
+            overlayBtn.text = "Show Floating Pill"
+        }
+
+        val hasMediaSync = isNotificationListenerEnabled()
+        if (hasMediaSync) {
+            syncPermBtn.text = "Spotify / Music App Sync: Connected ✓"
+            syncPermBtn.setTextColor(Color.parseColor("#34D399"))
+        } else {
+            syncPermBtn.text = "2. Enable Spotify / Music App Sync"
+            syncPermBtn.setTextColor(Color.parseColor("#CBD5E1"))
+        }
     }
 
     override fun onStart() {
