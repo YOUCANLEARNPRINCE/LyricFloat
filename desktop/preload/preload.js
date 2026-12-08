@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   toggleExpanded: () => ipcRenderer.send('widget:toggle-expanded'),
   toggleHudEdit: () => ipcRenderer.send('widget:toggle-hud-edit'),
   openSettings: (tab) => ipcRenderer.send('settings:open', tab || 'vibe'),
-  sendMediaCommand: (command, value) => ipcRenderer.send('media:command', command, value),
+  sendMediaCommand: (command, value) => ipcRenderer.invoke('media:command', command, value),
   closeSettings: () => ipcRenderer.send('settings:close'),
 
   // Lyrics Editor APIs

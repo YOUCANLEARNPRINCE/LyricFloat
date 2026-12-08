@@ -83,8 +83,18 @@ namespace LyricFloatWinMedia
                 var ep = GetEndpoint();
                 if (ep != null)
                 {
-                    ep.GetMasterVolumeLevelScalar(out volume);
-                    ep.GetMute(out muted);
+                    float rawVol;
+                    bool rawMute;
+                    int hrVol = ep.GetMasterVolumeLevelScalar(out rawVol);
+                    int hrMute = ep.GetMute(out rawMute);
+                    if (hrVol == 0 && !float.IsNaN(rawVol) && !float.IsInfinity(rawVol))
+                    {
+                        volume = Math.Max(0f, Math.Min(1f, rawVol));
+                    }
+                    if (hrMute == 0)
+                    {
+                        muted = rawMute;
+                    }
                     Marshal.ReleaseComObject(ep);
                 }
             }

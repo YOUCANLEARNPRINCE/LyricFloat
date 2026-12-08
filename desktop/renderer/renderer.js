@@ -123,15 +123,17 @@ function setPlayUI(playing) {
 
 function applyVolumeUI(ratio, muted) {
   const safeRatio = Math.max(0, Math.min(1, typeof ratio === 'number' && Number.isFinite(ratio) ? ratio : 1));
-  const isZero = Boolean(muted) || safeRatio === 0;
+  const isMuted = Boolean(muted);
+  const isZero = safeRatio === 0;
   currentVolumeRatio = safeRatio;
-  currentMuted = Boolean(muted);
+  currentMuted = isMuted;
   const displayPct = isZero ? '0.0%' : `${(safeRatio * 100).toFixed(1)}%`;
   volBarFillEl.style.width = displayPct;
   volBarThumbEl.style.left = displayPct;
+  volBarFillEl.style.opacity = isMuted ? '0.35' : '1';
   if (volPctEl) volPctEl.textContent = isZero ? '0%' : `${Math.round(safeRatio * 100)}%`;
-  iconVolOnEl.hidden = isZero;
-  iconVolMuteEl.hidden = !isZero;
+  iconVolOnEl.hidden = isMuted || isZero;
+  iconVolMuteEl.hidden = !(isMuted || isZero);
 }
 
 const clock = new PlaybackClock();
@@ -1162,15 +1164,26 @@ function setupInteractions() {
     });
   };
   bindControlBtn(btnPrev, 'PREV');
-  btnPlay.addEventListener('click', (e) => {
+  btnPlay.addEventListener('click', async (e) => {
     e.stopPropagation();
     try { spawnButtonRipple(btnPlay, e.clientX, e.clientY); } catch {}
-    optimisticPlaying = !widgetEl.classList.contains('is-playing');
+    const nextPlaying = !widgetEl.classList.contains('is-playing');
+    optimisticPlaying = nextPlaying;
     lastManualPlayToggleAt = performance.now();
-    setPlayUI(optimisticPlaying);
-    syncArtworkElements(currentTrackMeta.artworkUrl, optimisticPlaying);
-    clock.sync(clock.getPositionMs(performance.now()), optimisticPlaying, clock.playbackRate, performance.now());
-    window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
+    setPlayUI(nextPlaying);
+    syncArtworkElements(currentTrackMeta.artworkUrl, nextPlaying);
+    clock.sync(clock.getPositionMs(performance.now()), nextPlaying, clock.playbackRate, performance.now());
+    const res = await window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
+    if (res && res.ok === false) {
+      lastManualPlayToggleAt = 0;
+      optimisticPlaying = false;
+      setPlayUI(false);
+      syncArtworkElements(currentTrackMeta.artworkUrl, false);
+      clock.sync(clock.getPositionMs(performance.now()), false, clock.playbackRate, performance.now());
+      if (res.reason === 'NO_ACTIVE_SESSION') {
+        expArtistEl.textContent = 'No active media player found';
+      }
+    }
   });
   bindControlBtn(btnNext, 'NEXT');
   bindControlBtn(btnRepeat, 'REPEAT');
@@ -1191,6 +1204,10 @@ async function init() {
   if (curState) {
     setExpandedUI(Boolean(curState.expanded));
     setHudEditUI(Boolean(curState.hudEdit));
+    if (curState.audio) {
+      lastNotchVolBucket = curState.audio.muted ? 0 : Math.round((curState.audio.volume ?? 1) * 100);
+      applyVolumeUI(curState.audio.volume, curState.audio.muted);
+    }
     if (curState.playback) {
       handlePlaybackMessage({ v: 1, type: 'PLAYBACK_STATE', payload: curState.playback });
     }
@@ -1231,20 +1248,12 @@ async function init() {
 
   radioAudio.addEventListener('playing', () => {
     if (currentTrackMeta.activeOrigin === 'radio') {
-      iconPlayEl.hidden = true;
-      iconPauseEl.hidden = false;
-      eqBarsEl.hidden = false;
-      widgetEl.classList.add('is-playing');
       updateProgressBars(0);
     }
   });
 
   radioAudio.addEventListener('pause', () => {
     if (!radioShouldPlay && currentTrackMeta.activeOrigin === 'radio') {
-      iconPlayEl.hidden = false;
-      iconPauseEl.hidden = true;
-      eqBarsEl.hidden = true;
-      widgetEl.classList.remove('is-playing');
       updateProgressBars(0);
     }
   });
@@ -1264,10 +1273,6 @@ async function init() {
       if (!cmd) return;
       if (cmd.action === 'play' && cmd.url) {
         radioShouldPlay = true;
-        iconPlayEl.hidden = true;
-        iconPauseEl.hidden = false;
-        eqBarsEl.hidden = false;
-        widgetEl.classList.add('is-playing');
         updateProgressBars(0);
         if (currentRadioStationId !== cmd.stationId || radioAudio.src !== cmd.url) {
           currentRadioStationId = cmd.stationId || '';
@@ -1277,10 +1282,6 @@ async function init() {
       } else if (cmd.action === 'pause') {
         radioShouldPlay = false;
         radioAudio.pause();
-        iconPlayEl.hidden = false;
-        iconPauseEl.hidden = true;
-        eqBarsEl.hidden = true;
-        widgetEl.classList.remove('is-playing');
         updateProgressBars(0);
       } else if (cmd.action === 'stop') {
         radioShouldPlay = false;
