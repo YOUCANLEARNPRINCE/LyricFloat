@@ -84,6 +84,14 @@ test('window-geometry buildRoundedRectShape, getEffectiveRadii, and isFixedIslan
   assert.equal(geom.isFixedIslandStage({ window: { dynamicIsland: true }, lyrics: { syncMode: 'lyrics' } }, false), true);
   assert.equal(geom.isFixedIslandStage({ window: { dynamicIsland: true }, lyrics: { syncMode: 'lyrics' } }, true), false);
   assert.equal(geom.isFixedIslandStage({ window: { dynamicIsland: true }, lyrics: { syncMode: 'spotify' } }, false), false);
+
+  const card = geom.getIslandCardBounds({ window: { notchStyle: 'island' } }, { isExpandedMode: true });
+  assert.equal(card.x, 24);
+  assert.equal(card.y, 6);
+  assert.equal(card.width, 452);
+  assert.equal(card.height, 214);
+  const clipped = geom.buildOffsetRoundedRectShape(card.x, card.y, card.width, card.height, card.topRadius, card.bottomRadius);
+  assert.ok(clipped.every((r) => r.y >= 6 && r.x >= 24 && r.x + r.width <= 476));
 });
 
 test('all welcome.js getElementById targets exist in welcome.html', () => {

@@ -210,10 +210,16 @@ function applyWidgetShape(width, height, settings = null) {
   try {
     const s = settings || (settingsStore ? settingsStore.get() : null);
     if (isFixedIslandStage(s)) {
-      if (hasCustomWindowShape) {
-        mainWindow.setShape([]);
-        hasCustomWindowShape = false;
-      }
+      const card = geom.getIslandCardBounds(s, {
+        isExpandedMode,
+        isNotchDormant,
+        isNotchHovered,
+        lastIsPlaying
+      });
+      mainWindow.setShape(
+        geom.buildOffsetRoundedRectShape(card.x, card.y, card.width, card.height, card.topRadius, card.bottomRadius)
+      );
+      hasCustomWindowShape = true;
       return;
     }
     const { topRadius, bottomRadius } = getEffectiveRadii(height, s);
@@ -383,6 +389,9 @@ function applyWindowSettings(settings, { animateMorph = false, meta = null } = {
   mainWindow.setAlwaysOnTop(settings.window.alwaysOnTop, 'screen-saver');
   syncIgnoreMouseEvents(settings.window.clickThrough);
   syncVisibility(settings);
+  if (winMediaBridge && winMediaBridge.available) {
+    winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
+  }
 
   if (app.isPackaged) {
     try {
@@ -1008,6 +1017,10 @@ function setupIpc() {
     const s = settingsStore ? settingsStore.get() : null;
     if (!s || !s.window || !s.window.dynamicIsland || isExpandedMode) return;
     if (isFixedIslandStage(s)) {
+      if (isNotchHovered && isNotchDormant) {
+        isNotchDormant = false;
+      }
+      applyWidgetShape(500, 256, s);
       refreshNotchDormantTimer(s);
       return;
     }

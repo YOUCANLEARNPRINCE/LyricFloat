@@ -335,6 +335,7 @@
           lastPositionState.capturedAt = performance.now();
         }
         setTimeout(() => emitSnapshot(true), 120);
+      setTimeout(() => emitSnapshot(true), 380);
         return;
       } catch {}
     }
@@ -442,6 +443,7 @@
           lastIsPlaying = !lastIsPlaying;
         }
         setTimeout(() => emitSnapshot(true), 140);
+        setTimeout(() => emitSnapshot(true), 380);
         return;
       }
     }
@@ -458,6 +460,7 @@
         else mediaEl.pause();
       }
       setTimeout(() => emitSnapshot(true), 120);
+      setTimeout(() => emitSnapshot(true), 380);
     } else if (cmd === 'NEXT') {
       if (typeof mediaHandlers.nexttrack === 'function') {
         mediaHandlers.nexttrack();

@@ -157,12 +157,61 @@ function getTargetDimensions(settings, disp, state = {}) {
   return { targetW: settings.window.width, targetH: settings.window.height };
 }
 
+function buildOffsetRoundedRectShape(offsetX, offsetY, width, height, topRadius, bottomRadius = topRadius) {
+  const ox = Math.max(0, Math.round(offsetX));
+  const oy = Math.max(0, Math.round(offsetY));
+  return buildRoundedRectShape(width, height, topRadius, bottomRadius).map((r) => ({
+    x: r.x + ox,
+    y: r.y + oy,
+    width: r.width,
+    height: r.height
+  }));
+}
+
+function getIslandCardBounds(settings, state = {}) {
+  const { isExpandedMode = false, isNotchDormant = false, isNotchHovered = false, lastIsPlaying = false } = state;
+  const isFlush = Boolean(settings && settings.window && settings.window.notchStyle === 'flush');
+  let width = 240;
+  let height = 44;
+  let topRadius = 22;
+  let bottomRadius = 22;
+
+  if (isExpandedMode) {
+    width = 452;
+    height = 214;
+    topRadius = isFlush ? 0 : 26;
+    bottomRadius = isFlush ? 28 : 26;
+  } else if (isNotchDormant && !isNotchHovered && !lastIsPlaying) {
+    width = 124;
+    height = 12;
+    topRadius = isFlush ? 0 : 6;
+    bottomRadius = 6;
+  } else {
+    const baseW = lastIsPlaying ? 344 : 240;
+    width = isNotchHovered ? (lastIsPlaying ? 412 : 304) : baseW;
+    height = lastIsPlaying ? 46 : 44;
+    topRadius = isFlush ? 0 : Math.floor(height / 2);
+    bottomRadius = isFlush ? Math.min(20, Math.floor(height / 2)) : Math.floor(height / 2);
+  }
+
+  return {
+    x: Math.round((500 - width) / 2),
+    y: isFlush ? 0 : 6,
+    width,
+    height,
+    topRadius,
+    bottomRadius
+  };
+}
+
 module.exports = {
   getDefaultPosition,
   isPointOnAnyDisplay,
   isFixedIslandStage,
   computeClampedTargetBounds,
   buildRoundedRectShape,
+  buildOffsetRoundedRectShape,
+  getIslandCardBounds,
   getEffectiveRadii,
   getTargetDimensions
 };

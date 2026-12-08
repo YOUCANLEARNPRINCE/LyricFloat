@@ -503,6 +503,8 @@ namespace LyricFloatWinMedia
                     Thread.Sleep(140);
                     string k = ""; long t = 0;
                     EmitSmtcSnapshot(true, ref k, ref t);
+                    Thread.Sleep(240);
+                    EmitSmtcSnapshot(true, ref k, ref t);
                 }
                 catch { }
             }
