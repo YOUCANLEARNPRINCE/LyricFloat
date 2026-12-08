@@ -405,7 +405,16 @@ function setExpandedMode(expanded) {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.webContents.send('widget:expanded-changed', isExpandedMode);
   }
-  applyWindowSettings(settingsStore.get(), { animateMorph: true });
+  const curSettings = settingsStore.get();
+  if (isFixedIslandStage(curSettings) && mainWindow && !mainWindow.isDestroyed()) {
+    const b = mainWindow.getBounds();
+    const { targetW, targetH } = getTargetDimensions(curSettings);
+    if (b.width === targetW && b.height === targetH) {
+      applyWindowSettings(curSettings, { animateMorph: false });
+      return;
+    }
+  }
+  applyWindowSettings(curSettings, { animateMorph: true });
 }
 
 function setHudEditMode(active) {
@@ -421,7 +430,16 @@ function setHudEditMode(active) {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.webContents.send('widget:hud-edit-changed', isHudEditMode);
   }
-  applyWindowSettings(settingsStore.get(), { animateMorph: true });
+  const curSettings = settingsStore.get();
+  if (isFixedIslandStage(curSettings) && mainWindow && !mainWindow.isDestroyed()) {
+    const b = mainWindow.getBounds();
+    const { targetW, targetH } = getTargetDimensions(curSettings);
+    if (b.width === targetW && b.height === targetH) {
+      applyWindowSettings(curSettings, { animateMorph: false });
+      return;
+    }
+  }
+  applyWindowSettings(curSettings, { animateMorph: true });
 }
 
 function snapWidgetToPreset(preset) {
