@@ -130,25 +130,25 @@
             <!-- Transport + Live Volume Controller (No Shuffle, No Dots) -->
             <div class="exp-controls-row">
               <div id="exp-controls" class="exp-controls">
-                <button id="btn-prev" class="ctrl-btn dock-item" title="Previous Track" type="button">
+                <button id="btn-prev" class="ctrl-btn" title="Previous Track" type="button">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                     <path d="M6 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm3.4 7.8a1 1 0 0 1 0-1.6l8.5-6A1 1 0 0 1 19.5 6v12a1 1 0 0 1-1.6.8l-8.5-6z"/>
                   </svg>
                 </button>
-                <button id="btn-play" class="ctrl-btn ctrl-btn-main dock-item" title="Play / Pause" type="button">
-                  <svg id="icon-play" viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+                <button id="play-pause-btn" class="ctrl-btn play-pause-btn" type="button" data-playing="false" aria-label="Play or Pause" title="Play / Pause">
+                  <svg class="glyph-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                     <path d="M8 5.14v14l11-7-11-7z"/>
                   </svg>
-                  <svg id="icon-pause" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" hidden>
+                  <svg class="glyph-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                     <rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/>
                   </svg>
                 </button>
-                <button id="btn-next" class="ctrl-btn dock-item" title="Next Track" type="button">
+                <button id="btn-next" class="ctrl-btn" title="Next Track" type="button">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                     <path d="M18 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zM5 6a1 1 0 0 1 1.6-.8l8.5 6a1 1 0 0 1 0 1.6l-8.5 6A1 1 0 0 1 5 18V6z"/>
                   </svg>
                 </button>
-                <button id="btn-repeat" class="ctrl-btn ctrl-sub dock-item" title="Repeat" type="button">
+                <button id="btn-repeat" class="ctrl-btn ctrl-sub" title="Repeat" type="button">
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
                   </svg>

@@ -55,9 +55,7 @@ const expLyricNextEl = document.getElementById('exp-lyric-next');
 const expSpotifyFeedEl = document.getElementById('exp-spotify-feed');
 
 const btnPrev = document.getElementById('btn-prev');
-const btnPlay = document.getElementById('btn-play');
-const iconPlayEl = document.getElementById('icon-play');
-const iconPauseEl = document.getElementById('icon-pause');
+const playPauseBtn = document.getElementById('play-pause-btn');
 const btnNext = document.getElementById('btn-next');
 const btnRepeat = document.getElementById('btn-repeat');
 
@@ -108,16 +106,18 @@ let isScrubbingVol = false;
 let currentVolumeRatio = 1.0;
 let currentMuted = false;
 let lastManualVolSetAt = 0;
-let lastManualPlayToggleAt = 0;
-let optimisticPlaying = false;
+let playbackLockUntilMs = 0;
+let lockedPlayingState = false;
 let lastManualSeekAt = 0;
 let manualSeekTargetMs = 0;
 
 function setPlayUI(playing) {
   const isPlay = Boolean(playing);
   widgetEl.classList.toggle('is-playing', isPlay);
-  if (iconPlayEl) iconPlayEl.hidden = isPlay;
-  if (iconPauseEl) iconPauseEl.hidden = !isPlay;
+  if (playPauseBtn) {
+    playPauseBtn.dataset.playing = isPlay ? 'true' : 'false';
+    playPauseBtn.setAttribute('aria-pressed', isPlay ? 'true' : 'false');
+  }
   if (eqBarsEl) eqBarsEl.hidden = !isPlay;
 }
 
@@ -623,8 +623,7 @@ function handlePlaybackMessage(msg) {
     stopSyncLoop();
     clock.reset();
     currentLyrics = null;
-    lastManualPlayToggleAt = 0;
-    optimisticPlaying = false;
+    playbackLockUntilMs = 0;
     setPlayUI(false);
     renderPlaceholderLyrics();
     return;
@@ -644,12 +643,13 @@ function handlePlaybackMessage(msg) {
       });
     }
 
+    const rawPlaying = Boolean(isPlaying);
     const effectivePlaying =
-      performance.now() - lastManualPlayToggleAt < 2000 && Boolean(isPlaying) !== optimisticPlaying
-        ? optimisticPlaying
-        : Boolean(isPlaying);
-    if (Boolean(isPlaying) === optimisticPlaying) {
-      lastManualPlayToggleAt = 0;
+      performance.now() < playbackLockUntilMs && rawPlaying !== lockedPlayingState
+        ? lockedPlayingState
+        : rawPlaying;
+    if (rawPlaying === lockedPlayingState) {
+      playbackLockUntilMs = 0;
     }
 
     setPlayUI(effectivePlaying);
@@ -913,38 +913,6 @@ function setupVolumeController() {
   });
 }
 
-/**
- * macOS Dock-style magnetic magnification across control bars + specular cursor spotlight.
- */
-function setupMacMagnification() {
-  const attachDockGroup = (container, maxScale = 1.30, maxLift = -3.5, radiusPx = 72) => {
-    if (!container) return;
-    const items = () => Array.from(container.querySelectorAll('.dock-item'));
-
-    container.addEventListener('pointermove', (e) => {
-      for (const el of items()) {
-        const r = el.getBoundingClientRect();
-        const cx = r.left + r.width / 2;
-        const dist = Math.abs(e.clientX - cx);
-        const factor = dist < radiusPx ? Math.cos((dist / radiusPx) * (Math.PI / 2)) : 0;
-        const scale = 1 + (maxScale - 1) * factor;
-        const lift = maxLift * factor;
-        el.style.setProperty('--dock-scale', scale.toFixed(3));
-        el.style.setProperty('--dock-lift', `${lift.toFixed(2)}px`);
-      }
-    });
-
-    container.addEventListener('pointerleave', () => {
-      for (const el of items()) {
-        el.style.setProperty('--dock-scale', '1');
-        el.style.setProperty('--dock-lift', '0px');
-      }
-    });
-  };
-
-  attachDockGroup(expControlsEl, 1.15, -2.5, 68);
-}
-
 function setupHudBlockSorting() {
   let draggedBlock = null;
 
@@ -1166,25 +1134,30 @@ function setupInteractions() {
     });
   };
   bindControlBtn(btnPrev, 'PREV');
-  btnPlay.addEventListener('click', async (e) => {
+  playPauseBtn.addEventListener('click', async (e) => {
     e.stopPropagation();
-    try { spawnButtonRipple(btnPlay, e.clientX, e.clientY); } catch {}
-    const nextPlaying = !widgetEl.classList.contains('is-playing');
-    optimisticPlaying = nextPlaying;
-    lastManualPlayToggleAt = performance.now();
-    setPlayUI(nextPlaying);
-    syncArtworkElements(currentTrackMeta.artworkUrl, nextPlaying);
-    clock.sync(clock.getPositionMs(performance.now()), nextPlaying, clock.playbackRate, performance.now());
-    const res = await window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
-    if (res && res.ok === false) {
-      lastManualPlayToggleAt = 0;
-      optimisticPlaying = false;
-      setPlayUI(false);
-      syncArtworkElements(currentTrackMeta.artworkUrl, false);
-      clock.sync(clock.getPositionMs(performance.now()), false, clock.playbackRate, performance.now());
-      if (res.reason === 'NO_ACTIVE_SESSION') {
-        expArtistEl.textContent = 'No active media player found';
+    if (playPauseBtn.disabled) return;
+    try { spawnButtonRipple(playPauseBtn, e.clientX, e.clientY); } catch {}
+    const targetPlaying = playPauseBtn.dataset.playing !== 'true';
+    playPauseBtn.disabled = true;
+    lockedPlayingState = targetPlaying;
+    playbackLockUntilMs = performance.now() + 1200;
+    setPlayUI(targetPlaying);
+    syncArtworkElements(currentTrackMeta.artworkUrl, targetPlaying);
+    clock.sync(clock.getPositionMs(performance.now()), targetPlaying, clock.playbackRate, performance.now());
+    try {
+      const res = await window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY');
+      if (res && res.ok === false) {
+        playbackLockUntilMs = 0;
+        setPlayUI(false);
+        syncArtworkElements(currentTrackMeta.artworkUrl, false);
+        clock.sync(clock.getPositionMs(performance.now()), false, clock.playbackRate, performance.now());
+        if (res.reason === 'NO_ACTIVE_SESSION') {
+          expArtistEl.textContent = 'No active media player found';
+        }
       }
+    } finally {
+      playPauseBtn.disabled = false;
     }
   });
   bindControlBtn(btnNext, 'NEXT');
@@ -1196,7 +1169,6 @@ async function init() {
   setupInteractions();
   setupSeekSlider();
   setupVolumeController();
-  setupMacMagnification();
   setupHudBlockSorting();
 
   const initialSettings = await window.lyricFloatAPI.getSettings();
