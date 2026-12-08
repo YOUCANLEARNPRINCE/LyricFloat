@@ -15,6 +15,7 @@ const {
 } = require('electron');
 const { SettingsStore } = require('./settings-store');
 const { PipeServer } = require('./pipe-server');
+const { WsBridge } = require('./ws-bridge');
 const { CacheStore } = require('./cache-store');
 const { LyricsEngine } = require('./lyrics-engine');
 const { parseLrc, serializeLinesToLrc } = require('./lrc-parser');
@@ -52,6 +53,7 @@ let welcomeWindow = null;
 let tray = null;
 let settingsStore = null;
 let pipeServer = null;
+let wsBridge = null;
 let cacheStore = null;
 let lyricsEngine = null;
 let winMediaBridge = null;
@@ -767,6 +769,7 @@ function collectHealthStatus() {
       audioMuted: latestSystemAudio.muted
     },
     chromeConnected: Boolean(latestChromePayload && (Date.now() - latestChromeAt) < 10000),
+    wsBridgeClients: wsBridge ? wsBridge.clients.size : 0,
     activeOrigin: activeMediaOrigin
   };
 }
@@ -1078,10 +1081,11 @@ function setupIpc() {
             return;
           }
         }
-        if (pipeServer) {
+        if (pipeServer || wsBridge) {
           const msg = { v: 1, type: 'MEDIA_COMMAND', command };
           if (clampedVal !== undefined) msg.value = clampedVal;
-          pipeServer.broadcast(msg);
+          if (pipeServer) pipeServer.broadcast(msg);
+          if (wsBridge) wsBridge.broadcast(msg);
         }
         return;
       }
@@ -1093,12 +1097,16 @@ function setupIpc() {
         return;
       }
 
-      if (activeMediaOrigin === 'chrome' && pipeServer && pipeServer.clients.size > 0) {
+      const hasBrowserClient =
+        (pipeServer && pipeServer.clients.size > 0) ||
+        (wsBridge && wsBridge.clients.size > 0);
+      if (activeMediaOrigin === 'chrome' && hasBrowserClient) {
         const msg = { v: 1, type: 'MEDIA_COMMAND', command };
         if (command === 'SEEK_RATIO' && clampedVal !== undefined) {
           msg.value = clampedVal;
         }
-        pipeServer.broadcast(msg);
+        if (pipeServer) pipeServer.broadcast(msg);
+        if (wsBridge) wsBridge.broadcast(msg);
         return;
       }
 
@@ -1387,6 +1395,13 @@ app.whenReady().then(() => {
   });
   pipeServer.start();
 
+  wsBridge = new WsBridge();
+  wsBridge.on('message', handlePipeMessage);
+  wsBridge.on('error', () => {
+    // Handled gracefully by WsBridge retry; prevent uncaughtException popup
+  });
+  wsBridge.start();
+
   winMediaBridge = new WinMediaBridge({
     appDir: __dirname,
     isPackaged: app.isPackaged,
@@ -1473,6 +1488,9 @@ app.on('will-quit', () => {
   }
   if (pipeServer) {
     pipeServer.stop();
+  }
+  if (wsBridge) {
+    wsBridge.stop();
   }
   if (winMediaBridge) {
     winMediaBridge.stop();

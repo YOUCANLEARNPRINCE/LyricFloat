@@ -1,8 +1,34 @@
 (() => {
   'use strict';
 
-  const ORIGIN = 'https://open.spotify.com';
+  const ORIGIN = window.location.origin;
   const SOURCE_TAG = 'lyricfloat-main';
+
+  function getSiteKind() {
+    const host = window.location.hostname || '';
+    if (host.includes('spotify.com')) return 'spotify';
+    if (host.includes('music.youtube.com')) return 'ytmusic';
+    if (host.includes('youtube.com')) return 'youtube';
+    if (host.includes('soundcloud.com')) return 'soundcloud';
+    if (host.includes('music.apple.com')) return 'apple';
+    return 'web';
+  }
+
+  function findActiveMediaElement() {
+    let fallback = null;
+    const all = new Set(trackedMediaElements);
+    try {
+      for (const el of document.querySelectorAll('video, audio')) {
+        all.add(el);
+      }
+    } catch {}
+    for (const el of all) {
+      if (!el) continue;
+      if (!el.paused && Number.isFinite(el.duration) && el.duration > 0) return el;
+      if (!fallback && Number.isFinite(el.duration) && el.duration > 0) fallback = el;
+    }
+    return fallback;
+  }
 
   const mediaHandlers = Object.create(null);
   const trackedMediaElements = new Set();
@@ -103,8 +129,35 @@
   }
 
   function readDomFallback() {
+    const site = getSiteKind();
     if (!document.body) {
-      return { title: '', artist: '', positionMs: null, durationMs: null, isPlaying: null };
+      return { title: '', artist: '', positionMs: null, durationMs: null, isPlaying: null, volume: 1.0, muted: false, shuffle: false, repeat: 'off' };
+    }
+    if (site === 'youtube' || site === 'ytmusic') {
+      const mediaEl = findActiveMediaElement();
+      const titleEl = site === 'ytmusic'
+        ? document.querySelector('ytmusic-player-bar .title')
+        : (document.querySelector('ytd-watch-metadata h1 yt-formatted-string') || document.querySelector('h1.ytd-video-primary-info-renderer'));
+      const artistEl = site === 'ytmusic'
+        ? document.querySelector('ytmusic-player-bar .byline a') || document.querySelector('ytmusic-player-bar .byline')
+        : document.querySelector('ytd-watch-metadata #channel-name a');
+      const title = titleEl ? titleEl.textContent.trim() : '';
+      const artist = artistEl ? artistEl.textContent.trim() : (site === 'youtube' ? 'YouTube' : '');
+      const durationMs = mediaEl && Number.isFinite(mediaEl.duration) && mediaEl.duration > 0 ? Math.round(mediaEl.duration * 1000) : null;
+      const positionMs = mediaEl && Number.isFinite(mediaEl.currentTime) ? Math.round(mediaEl.currentTime * 1000) : null;
+      const isPlaying = mediaEl ? !mediaEl.paused : null;
+      const volume = mediaEl && typeof mediaEl.volume === 'number' ? mediaEl.volume : 1.0;
+      const muted = mediaEl ? Boolean(mediaEl.muted || volume === 0) : false;
+      return { title, artist, positionMs, durationMs, isPlaying, volume, muted, shuffle: false, repeat: 'off' };
+    }
+    if (site !== 'spotify') {
+      const mediaEl = findActiveMediaElement();
+      const durationMs = mediaEl && Number.isFinite(mediaEl.duration) && mediaEl.duration > 0 ? Math.round(mediaEl.duration * 1000) : null;
+      const positionMs = mediaEl && Number.isFinite(mediaEl.currentTime) ? Math.round(mediaEl.currentTime * 1000) : null;
+      const isPlaying = mediaEl ? !mediaEl.paused : null;
+      const volume = mediaEl && typeof mediaEl.volume === 'number' ? mediaEl.volume : 1.0;
+      const muted = mediaEl ? Boolean(mediaEl.muted || volume === 0) : false;
+      return { title: '', artist: '', positionMs, durationMs, isPlaying, volume, muted, shuffle: false, repeat: 'off' };
     }
     const titleEl =
       document.querySelector('[data-testid="context-item-info-title"] a') ||
@@ -205,11 +258,12 @@
       source = 'dom';
     }
 
+    const site = getSiteKind();
     const trackKey = `${artist}|${title}|${Math.round(durationMs / 1000)}`;
     return {
       trackKey,
       payload: {
-        trackId: `spotify-web:${trackKey}`,
+        trackId: `${site}:${trackKey}`,
         title,
         artist,
         album,
@@ -392,15 +446,35 @@
       }
     }
 
-    // Fallback to captured MediaSession action handlers
+    // Fallback to captured MediaSession action handlers & HTMLMediaElement
+    const mediaEl = findActiveMediaElement();
     if (cmd === 'TOGGLE_PLAY') {
       const snap = getSnapshot();
       const fn = snap && snap.payload.isPlaying ? mediaHandlers.pause : mediaHandlers.play;
-      if (typeof fn === 'function') fn();
-    } else if (cmd === 'NEXT' && typeof mediaHandlers.nexttrack === 'function') {
-      mediaHandlers.nexttrack();
-    } else if (cmd === 'PREV' && typeof mediaHandlers.previoustrack === 'function') {
-      mediaHandlers.previoustrack();
+      if (typeof fn === 'function') {
+        fn();
+      } else if (mediaEl) {
+        if (mediaEl.paused) mediaEl.play().catch(() => {});
+        else mediaEl.pause();
+      }
+      setTimeout(() => emitSnapshot(true), 120);
+    } else if (cmd === 'NEXT') {
+      if (typeof mediaHandlers.nexttrack === 'function') {
+        mediaHandlers.nexttrack();
+      } else if (getSiteKind() === 'youtube' || getSiteKind() === 'ytmusic') {
+        const nextBtn = document.querySelector('.ytp-next-button, ytmusic-player-bar .next-button');
+        if (nextBtn) nextBtn.click();
+      }
+    } else if (cmd === 'PREV') {
+      if (typeof mediaHandlers.previoustrack === 'function') {
+        mediaHandlers.previoustrack();
+      } else if (getSiteKind() === 'youtube' || getSiteKind() === 'ytmusic') {
+        const prevBtn = document.querySelector('.ytp-prev-button, ytmusic-player-bar .previous-button');
+        if (prevBtn) prevBtn.click();
+      }
+    } else if (cmd === 'TOGGLE_MUTE' && mediaEl) {
+      mediaEl.muted = !mediaEl.muted;
+      setTimeout(() => emitSnapshot(true), 80);
     }
   }
 

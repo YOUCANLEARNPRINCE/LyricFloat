@@ -1,13 +1,67 @@
 'use strict';
 
 const HOST_NAME = 'com.lyricfloat.host';
+const WS_URL = 'ws://127.0.0.1:29741';
+const SUPPORTED_URLS = [
+  'https://open.spotify.com/*',
+  'https://music.youtube.com/*',
+  'https://www.youtube.com/*',
+  'https://soundcloud.com/*',
+  'https://music.apple.com/*'
+];
 
+let ws = null;
+let wsConnected = false;
 let nativePort = null;
 let reconnectTimer = null;
 let reconnectDelayMs = 1000;
-let activeSpotifyTabId = null;
-let electronConnected = false;
+let activeMediaTabId = null;
+let nativeElectronConnected = false;
 let lastTrackSummary = null;
+
+function forwardCommandToActiveTab(msg) {
+  if (msg && msg.type === 'MEDIA_COMMAND' && activeMediaTabId !== null) {
+    chrome.tabs.sendMessage(activeMediaTabId, msg).catch(() => {});
+  }
+}
+
+function connectWebSocket() {
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+  try {
+    const socket = new WebSocket(WS_URL);
+    ws = socket;
+
+    socket.addEventListener('open', () => {
+      wsConnected = true;
+      reconnectDelayMs = 1000;
+    });
+
+    socket.addEventListener('message', (event) => {
+      try {
+        const msg = JSON.parse(String(event.data || ''));
+        forwardCommandToActiveTab(msg);
+      } catch {}
+    });
+
+    socket.addEventListener('close', () => {
+      if (ws === socket) {
+        ws = null;
+        wsConnected = false;
+        scheduleReconnect();
+      }
+    });
+
+    socket.addEventListener('error', () => {
+      try { socket.close(); } catch {}
+    });
+  } catch {
+    ws = null;
+    wsConnected = false;
+    scheduleReconnect();
+  }
+}
 
 function connectNativeHost() {
   if (nativePort) return;
@@ -18,11 +72,11 @@ function connectNativeHost() {
 
     nativePort.onMessage.addListener((msg) => {
       if (msg && msg.type === 'HOST_STATUS') {
-        electronConnected = Boolean(msg.electronConnected);
+        nativeElectronConnected = Boolean(msg.electronConnected);
       } else if (msg && msg.type === 'HOST_ERROR') {
         console.warn('[LyricFloat] Native host error:', msg.error);
-      } else if (msg && msg.type === 'MEDIA_COMMAND' && activeSpotifyTabId !== null) {
-        chrome.tabs.sendMessage(activeSpotifyTabId, msg).catch(() => {});
+      } else {
+        forwardCommandToActiveTab(msg);
       }
     });
 
@@ -30,7 +84,7 @@ function connectNativeHost() {
       const errMsg = chrome.runtime.lastError ? chrome.runtime.lastError.message : 'disconnected';
       console.warn('[LyricFloat] Native port disconnected:', errMsg);
       nativePort = null;
-      electronConnected = false;
+      nativeElectronConnected = false;
       scheduleReconnect();
     });
   } catch (err) {
@@ -45,15 +99,28 @@ function scheduleReconnect() {
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
     reconnectDelayMs = Math.min(5000, reconnectDelayMs * 2);
-    chrome.tabs.query({ url: 'https://open.spotify.com/*' }, (tabs) => {
+    chrome.tabs.query({ url: SUPPORTED_URLS }, (tabs) => {
       if (tabs && tabs.length > 0) {
-        connectNativeHost();
+        connectWebSocket();
+        if (!wsConnected) connectNativeHost();
       }
     });
   }, reconnectDelayMs);
 }
 
-function postToNative(message) {
+function postToDesktop(message) {
+  if (!wsConnected) {
+    connectWebSocket();
+  }
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    try {
+      ws.send(JSON.stringify(message));
+      return;
+    } catch {
+      wsConnected = false;
+    }
+  }
+
   if (!nativePort) {
     connectNativeHost();
   }
@@ -70,17 +137,19 @@ function postToNative(message) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message && message.type === 'GET_STATUS') {
     sendResponse({
+      wsConnected,
       nativePortOpen: Boolean(nativePort),
-      electronConnected,
-      hasSpotifyTab: activeSpotifyTabId !== null,
+      electronConnected: wsConnected || nativeElectronConnected,
+      hasMediaTab: activeMediaTabId !== null,
       lastTrack: lastTrackSummary
     });
     return;
   }
 
   if (message && message.type === 'RECONNECT_NATIVE') {
+    connectWebSocket();
     if (!nativePort) connectNativeHost();
-    postToNative({ v: 1, type: 'LAUNCH_APP', sentAt: Date.now() });
+    postToDesktop({ v: 1, type: 'LAUNCH_APP', sentAt: Date.now() });
     sendResponse({ ok: true });
     return;
   }
@@ -90,14 +159,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const tabId = sender.tab.id;
 
   if (message.type === 'PLAYBACK_STATE') {
-    // Prioritize the playing tab if multiple Spotify tabs are open
     if (message.payload && message.payload.isPlaying) {
-      activeSpotifyTabId = tabId;
-    } else if (activeSpotifyTabId !== null && activeSpotifyTabId !== tabId) {
-      // Ignore paused updates from background Spotify tabs while another tab is playing
+      activeMediaTabId = tabId;
+    } else if (activeMediaTabId !== null && activeMediaTabId !== tabId) {
       return;
     } else {
-      activeSpotifyTabId = tabId;
+      activeMediaTabId = tabId;
     }
 
     if (message.payload) {
@@ -108,20 +175,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       };
     }
 
-    postToNative(message);
+    postToDesktop(message);
   } else if (message.type === 'PLAYER_DISCONNECTED') {
-    if (tabId === activeSpotifyTabId) {
-      activeSpotifyTabId = null;
+    if (tabId === activeMediaTabId) {
+      activeMediaTabId = null;
       lastTrackSummary = null;
-      postToNative(message);
+      postToDesktop(message);
     }
   }
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
-  if (tabId === activeSpotifyTabId) {
-    activeSpotifyTabId = null;
-    postToNative({
+  if (tabId === activeMediaTabId) {
+    activeMediaTabId = null;
+    lastTrackSummary = null;
+    postToDesktop({
       v: 1,
       type: 'PLAYER_DISCONNECTED',
       sentAt: Date.now(),
@@ -129,3 +197,5 @@ chrome.tabs.onRemoved.addListener((tabId) => {
     });
   }
 });
+
+connectWebSocket();

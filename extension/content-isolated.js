@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const EXPECTED_ORIGIN = 'https://open.spotify.com';
+  const EXPECTED_ORIGIN = window.location.origin;
   const SOURCE_TAG = 'lyricfloat-main';
 
   window.addEventListener('message', (event) => {
