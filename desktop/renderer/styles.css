@@ -73,7 +73,6 @@ body.is-island-stage .widget.island-mode {
     border-radius 300ms cubic-bezier(0.22, 1, 0.36, 1),
     padding 220ms ease,
     transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: width, height, border-radius, transform;
 }
 
 body.is-island-stage .widget.island-mode:not(.is-expanded):hover {
@@ -149,7 +148,6 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 .ambient-aurora {
   position: absolute;
   inset: -12px;
-  filter: url(#lf-refract);
   background:
     radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.36) 0%, transparent 52%),
     radial-gradient(circle at 82% 80%, rgba(139, 92, 246, 0.34) 0%, transparent 52%),
@@ -174,8 +172,6 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   z-index: 1;
   border-radius: inherit;
   background: var(--lens-bg);
-  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(195%) contrast(1.04);
-  backdrop-filter: blur(var(--frost-blur)) saturate(195%) contrast(1.04);
   transform: translateZ(0);
   backface-visibility: hidden;
   pointer-events: none;
@@ -812,8 +808,6 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
   filter: url(#mini-liquid-lens);
 }
 
@@ -888,8 +882,6 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   color: rgba(255, 255, 255, 0.94);
   width: 28px;
   height: 28px;

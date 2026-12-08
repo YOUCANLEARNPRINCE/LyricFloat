@@ -487,12 +487,19 @@
     executeCommand(event.data);
   });
 
+  let mutationTimer = null;
   function attachDomObserver() {
     if (!document.body) {
       window.addEventListener('DOMContentLoaded', attachDomObserver, { once: true });
       return;
     }
-    const observer = new MutationObserver(() => emitSnapshot(false));
+    const observer = new MutationObserver(() => {
+      if (mutationTimer) return;
+      mutationTimer = setTimeout(() => {
+        mutationTimer = null;
+        emitSnapshot(false);
+      }, 180);
+    });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   attachDomObserver();

@@ -289,12 +289,22 @@ function updateSpotifyFeedHighlight(els, container, activeIdx) {
   }
 }
 
+let lastPosText = '';
+let lastDurText = '';
+
 function updateProgressBars(posMs) {
   if (currentTrackMeta.activeOrigin === 'radio' && (!currentTrackMeta.durationMs || currentTrackMeta.durationMs <= 0)) {
     const livePlaying = widgetEl.classList.contains('is-playing');
     miniProgressFillEl.style.width = livePlaying ? '100%' : '0%';
-    expPosEl.textContent = livePlaying ? 'LIVE' : 'PAUSED';
-    expDurEl.textContent = '24/7';
+    const nextPos = livePlaying ? 'LIVE' : 'PAUSED';
+    if (nextPos !== lastPosText) {
+      lastPosText = nextPos;
+      expPosEl.textContent = nextPos;
+    }
+    if (lastDurText !== '24/7') {
+      lastDurText = '24/7';
+      expDurEl.textContent = '24/7';
+    }
     expBarFillEl.style.width = livePlaying ? '100%' : '0%';
     expBarThumbEl.style.left = livePlaying ? '100%' : '0%';
     return;
@@ -307,9 +317,17 @@ function updateProgressBars(posMs) {
   miniProgressFillEl.style.width = `${pct.toFixed(2)}%`;
 
   if (!isScrubbingSeek) {
-    expPosEl.textContent = formatMs(clamped);
+    const nextPos = formatMs(clamped);
+    if (nextPos !== lastPosText) {
+      lastPosText = nextPos;
+      expPosEl.textContent = nextPos;
+    }
     const remMs = Math.max(0, (currentTrackMeta.durationMs || 0) - clamped);
-    expDurEl.textContent = currentTrackMeta.durationMs > 0 ? `-${formatMs(remMs)}` : '0:00';
+    const nextDur = currentTrackMeta.durationMs > 0 ? `-${formatMs(remMs)}` : '0:00';
+    if (nextDur !== lastDurText) {
+      lastDurText = nextDur;
+      expDurEl.textContent = nextDur;
+    }
     expBarFillEl.style.width = `${pct.toFixed(2)}%`;
     expBarThumbEl.style.left = `${pct.toFixed(2)}%`;
   }
@@ -589,6 +607,8 @@ function renderLyricsAtPosition(posMs, forceRender = false) {
   }
 }
 
+let lastTickDrawMs = 0;
+
 function startSyncLoop() {
   if (rafId !== null) return;
   const tick = (nowPerfMs) => {
@@ -596,7 +616,11 @@ function startSyncLoop() {
       rafId = null;
       return;
     }
-    renderLyricsAtPosition(clock.getPositionMs(nowPerfMs), false);
+    const minInterval = activeWordTimings ? 45 : 100;
+    if (nowPerfMs - lastTickDrawMs >= minInterval) {
+      lastTickDrawMs = nowPerfMs;
+      renderLyricsAtPosition(clock.getPositionMs(nowPerfMs), false);
+    }
     rafId = requestAnimationFrame(tick);
   };
   rafId = requestAnimationFrame(tick);
@@ -1064,10 +1088,21 @@ function setupInteractions() {
   widgetEl.addEventListener('pointerup', endDrag);
   widgetEl.addEventListener('pointercancel', endDrag);
 
+  let sheenPending = false;
+  let lastSheenX = 0;
+  let lastSheenY = 0;
   widgetEl.addEventListener('pointermove', (e) => {
-    const r = widgetEl.getBoundingClientRect();
-    widgetEl.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(1)}px`);
-    widgetEl.style.setProperty('--my', `${(e.clientY - r.top).toFixed(1)}px`);
+    if (!isExpanded) return;
+    lastSheenX = e.clientX;
+    lastSheenY = e.clientY;
+    if (sheenPending) return;
+    sheenPending = true;
+    requestAnimationFrame(() => {
+      sheenPending = false;
+      const r = widgetEl.getBoundingClientRect();
+      widgetEl.style.setProperty('--mx', `${(lastSheenX - r.left).toFixed(1)}px`);
+      widgetEl.style.setProperty('--my', `${(lastSheenY - r.top).toFixed(1)}px`);
+    });
   });
 
   widgetEl.addEventListener('mouseenter', () => {
