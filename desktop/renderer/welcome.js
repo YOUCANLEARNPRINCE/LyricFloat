@@ -36,9 +36,9 @@
     if (res && Array.isArray(res.ids) && res.ids.length > 0) {
       hostStatusEl.textContent = `Auto-detected LyricFloat Extension (${res.ids[0].slice(0, 8)}...) • Ready`;
     } else if (res && res.health && res.health.nativeHost && res.health.nativeHost.ok) {
-      hostStatusEl.textContent = 'Chrome & Edge Native Host registered • Ready';
+      hostStatusEl.textContent = 'WebSocket + Native Host ready (Spotify, YouTube, SoundCloud)';
     } else {
-      hostStatusEl.textContent = 'Host ready • Load extension in chrome://extensions anytime';
+      hostStatusEl.textContent = 'WebSocket Bridge ready • Windows Media & Radio work immediately';
     }
   }
 
