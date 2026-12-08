@@ -108,6 +108,7 @@ test('Hybrid Glass SVG refraction filter and prefers-reduced-motion support are 
   const html = fs.readFileSync(path.join(__dirname, '../desktop/renderer/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../desktop/renderer/styles.css'), 'utf8');
   assert.ok(html.includes('id="lf-refract"'));
-  assert.ok(html.includes('<feTurbulence') && html.includes('<feDisplacementMap'));
+  assert.ok(html.includes('id="mini-liquid-lens"'));
+  assert.ok(html.includes('<feImage') && html.includes('<feDisplacementMap'));
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 });

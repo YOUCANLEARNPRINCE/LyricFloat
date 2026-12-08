@@ -12,9 +12,18 @@
 <body>
   <svg class="svg-defs" aria-hidden="true">
     <defs>
-      <filter id="lf-refract" x="-10%" y="-10%" width="120%" height="120%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.015 0.025" numOctaves="2" seed="3" result="noise" />
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G" />
+      <!-- Static Radial Normal-Map Refraction (replaces noisy feTurbulence) -->
+      <filter id="lf-refract" x="-15%" y="-15%" width="130%" height="130%">
+        <feImage x="0" y="0" width="100%" height="100%" result="normalMap"
+          href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><radialGradient id='g' cx='50%25' cy='50%25' r='70%25'><stop offset='0%25' stop-color='rgb(128,128,255)'/><stop offset='100%25' stop-color='rgb(255,255,255)'/></radialGradient><rect width='100%25' height='100%25' fill='url(%23g)'/></svg>" />
+        <feDisplacementMap in="SourceGraphic" in2="normalMap" scale="18" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+
+      <!-- Mini Liquid Lens for Droplet Slider Thumbs -->
+      <filter id="mini-liquid-lens" x="-50%" y="-50%" width="200%" height="200%">
+        <feImage x="0" y="0" width="100%" height="100%" result="thumbMap"
+          href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><radialGradient id='invmap' cx='50%25' cy='50%25' r='75%25'><stop offset='0%25' stop-color='rgb(128,128,255)'/><stop offset='90%25' stop-color='rgb(255,255,255)'/></radialGradient><rect width='100%25' height='100%25' fill='url(%23invmap)'/></svg>" />
+        <feDisplacementMap in="SourceGraphic" in2="thumbMap" scale="-24" xChannelSelector="R" yChannelSelector="G" />
       </filter>
     </defs>
   </svg>
@@ -25,8 +34,9 @@
       <img id="ambient-art" class="ambient-art" alt="" hidden />
     </div>
 
-    <!-- Layer 1: Clean Frosted Glass -->
+    <!-- Layer 1: Clean Frosted Glass + Cursor Specular Sheen -->
     <div id="glass-lens" class="glass-lens" aria-hidden="true"></div>
+    <div id="glass-spotlight" class="glass-spotlight" aria-hidden="true"></div>
 
     <!-- Click-Through Unlock Badge -->
     <button id="unlock-badge" class="unlock-badge" title="Unlock Widget (Ctrl+Shift+L)" type="button" hidden>
@@ -122,7 +132,11 @@
                 <div class="exp-bar-track">
                   <div id="exp-bar-fill" class="exp-bar-fill"></div>
                 </div>
-                <div id="exp-bar-thumb" class="exp-bar-thumb"></div>
+                <div id="exp-bar-thumb" class="exp-bar-thumb">
+                  <div class="droplet-filter"></div>
+                  <div class="droplet-overlay"></div>
+                  <div class="droplet-specular"></div>
+                </div>
               </div>
               <span id="exp-dur" class="exp-time">0:00</span>
             </div>
@@ -169,7 +183,11 @@
                   <div class="vol-bar-track">
                     <div id="vol-bar-fill" class="vol-bar-fill"></div>
                   </div>
-                  <div id="vol-bar-thumb" class="vol-bar-thumb"></div>
+                  <div id="vol-bar-thumb" class="vol-bar-thumb">
+                    <div class="droplet-filter"></div>
+                    <div class="droplet-overlay"></div>
+                    <div class="droplet-specular"></div>
+                  </div>
                 </div>
                 <span id="vol-pct" class="vol-pct">100%</span>
               </div>

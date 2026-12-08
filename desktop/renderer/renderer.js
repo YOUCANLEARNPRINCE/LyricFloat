@@ -1064,6 +1064,12 @@ function setupInteractions() {
   widgetEl.addEventListener('pointerup', endDrag);
   widgetEl.addEventListener('pointercancel', endDrag);
 
+  widgetEl.addEventListener('pointermove', (e) => {
+    const r = widgetEl.getBoundingClientRect();
+    widgetEl.style.setProperty('--mx', `${(e.clientX - r.left).toFixed(1)}px`);
+    widgetEl.style.setProperty('--my', `${(e.clientY - r.top).toFixed(1)}px`);
+  });
+
   widgetEl.addEventListener('mouseenter', () => {
     if (window.lyricFloatAPI.setNotchHover) window.lyricFloatAPI.setNotchHover(true);
     if (window.lyricFloatAPI.setIslandPointer) window.lyricFloatAPI.setIslandPointer(true);
