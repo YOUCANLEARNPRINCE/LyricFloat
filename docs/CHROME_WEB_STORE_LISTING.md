@@ -10,8 +10,8 @@ Use this guide when uploading `release/dist/LyricFloat-Extension-v2.0.0.zip` to 
 - **Summary (≤132 chars):** `Syncs real-time playback from Spotify Web, YouTube Music, YouTube, SoundCloud, and Apple Music Web to the LyricFloat desktop app.`
 - **Category:** `Entertainment` (or `Productivity`)
 - **Language:** `English`
-- **Privacy Policy URL:** `https://github.com/rikenfree/LyricFloat/blob/v2-beta/PRIVACY.md`
-- **Homepage URL:** `https://rikenfree.github.io/LyricFloat/`
+- **Privacy Policy URL:** `https://github.com/YOUCANLEARNPRINCE/LyricFloat/blob/main/PRIVACY.md`
+- **Homepage URL:** `https://youcanlearnprince.github.io/LyricFloat/`
 
 ### Detailed Description
 > LyricFloat connects your browser music tabs directly to the **LyricFloat Desktop App** on Windows 10/11, enabling a Liquid Glass Dynamic Island & floating lyrics overlay with word-by-word sync and media controls.
