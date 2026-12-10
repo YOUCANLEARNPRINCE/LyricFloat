@@ -12,8 +12,8 @@ LyricFloat is a lightweight, local-first desktop & mobile lyrics overlay and med
 
 ## Download & Quick Install
 
-1. **Windows App (`v2.0.0`):** Download `LyricFloat-Setup-2.0.0.exe` (recommended installer) or `LyricFloat-Portable-2.0.0.exe` from [GitHub Releases](https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases). Works out of the box with Spotify Desktop, Apple Music, YouTube Music, VLC, and built-in 24/7 Live Radio.
-2. **Chrome / Edge / Brave Extension (`v2.0.0`):** Download `LyricFloat-Extension-v2.0.0.zip`, unzip it, open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked** (auto-connects over local WebSocket `ws://127.0.0.1:29741` for Spotify Web, YouTube Music, YouTube, SoundCloud, and Apple Music Web).
+1. **Windows App (`v2.0.1`):** Download `LyricFloat-Setup-2.0.1.exe` (recommended installer) or `LyricFloat-Portable-2.0.1.exe` from [GitHub Releases](https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases). Works out of the box with Spotify Desktop, Apple Music, YouTube Music, VLC, and built-in 24/7 Live Radio.
+2. **Chrome / Edge / Brave Extension (`v2.0.1`):** Download `LyricFloat-Extension-v2.0.1.zip`, unzip it, open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked** (auto-connects over local WebSocket `ws://127.0.0.1:29741` for Spotify Web, YouTube Music, YouTube, SoundCloud, and Apple Music Web).
 3. **Android App (`v1.0.0`):** Download and install `LyricFloat-v1.0.0.apk`, then tap **1. Grant Floating Overlay Permission** and **2. Enable Spotify / Music App Sync** inside the app.
 
 ---

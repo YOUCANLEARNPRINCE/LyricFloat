@@ -1335,6 +1335,21 @@ async function init() {
       }
     }, 15000);
   }
+
+  const glassLensEl = document.getElementById('glass-lens');
+  if (glassLensEl && window.LiquidGlass) {
+    const syncGlassMode = () => {
+      const expanded = widgetEl.classList.contains('is-expanded');
+      return expanded
+        ? { refraction: 70, bezel: 40, blur: 1.5, saturation: 1.5, aberration: 0.1 }
+        : { refraction: 64, bezel: 20, blur: 1.5, saturation: 1.5, aberration: 0.1 };
+    };
+    window.__lfLiquidGlass = window.LiquidGlass.apply(glassLensEl, syncGlassMode());
+    const glassMo = new MutationObserver(() => {
+      window.__lfLiquidGlass.update(syncGlassMode());
+    });
+    glassMo.observe(widgetEl, { attributes: true, attributeFilter: ['class'] });
+  }
 }
 
 init();
