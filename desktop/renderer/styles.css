@@ -63,10 +63,8 @@ body.is-island-stage .widget.island-mode {
   height: 44px;
   transform: translateZ(0);
   backface-visibility: hidden;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.50),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
-    0 16px 40px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.40);
   transition:
     width 340ms cubic-bezier(0.22, 1, 0.36, 1),
     height 340ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -115,10 +113,8 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   padding: var(--pad-y) var(--pad-x);
   border-radius: var(--border-radius);
   background: transparent;
-  box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.65),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.25),
-    inset 0 0 18px rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -149,9 +145,8 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   position: absolute;
   inset: -12px;
   background:
-    radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.36) 0%, transparent 52%),
-    radial-gradient(circle at 82% 80%, rgba(139, 92, 246, 0.34) 0%, transparent 52%),
-    linear-gradient(135deg, #101422 0%, #151828 100%);
+    radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.22) 0%, transparent 55%),
+    radial-gradient(circle at 82% 80%, rgba(139, 92, 246, 0.20) 0%, transparent 55%);
 }
 
 .ambient-art {
@@ -160,8 +155,8 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   width: calc(100% + 32px);
   height: calc(100% + 32px);
   object-fit: cover;
-  filter: url(#lf-refract) blur(22px) saturate(190%) brightness(0.75);
-  transform: scale(1.22);
+  filter: saturate(165%) brightness(0.9);
+  transform: scale(1.12);
   transition: opacity 380ms ease;
 }
 
@@ -176,6 +171,15 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   backface-visibility: hidden;
   pointer-events: none;
   transition: background 180ms ease;
+}
+
+.glass-lens.liquid-glass {
+  background: rgba(16, 20, 30, 0.18);
+  border-radius: inherit;
+}
+
+.glass-lens.liquid-glass--fallback {
+  backdrop-filter: blur(14px) saturate(1.8) brightness(1.06);
 }
 
 /* Cursor Specular Spotlight (Subtle Liquid Glass Sheen) */
