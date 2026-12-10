@@ -3,710 +3,855 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LyricFloat — Liquid Glass Floating Lyrics &amp; 24/7 Radio</title>
-  <meta name="description" content="Floating Liquid Glass lyrics, Dynamic Island pill, universal Windows media & CoreAudio controls, 5-platform browser sync, and Android APK. 100% local, zero tracking." />
-  <meta property="og:title" content="LyricFloat v2.0.1 — Liquid Glass Floating Lyrics" />
-  <meta property="og:description" content="Real-time synced lyrics & Dynamic Island media HUD for Windows, Chrome/Edge, and Android." />
+  <title>LyricFloat — Desktop, Browser &amp; Android Lyrics HUD</title>
+  <meta name="description" content="A local-first Dynamic Island lyrics overlay and media controller for Windows 10/11, Chromium browsers, and Android." />
+  <meta property="og:title" content="LyricFloat — Desktop, Browser &amp; Android Lyrics HUD" />
+  <meta property="og:description" content="Real-time synced lyrics, CoreAudio volume control, 5-platform browser sync, and 24/7 live radio. Zero telemetry." />
   <meta property="og:image" content="assets/social-preview.png" />
-  <meta name="theme-color" content="#05070c" />
+  <meta name="theme-color" content="#08090c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #05070c;
-      --panel: rgba(255, 255, 255, 0.045);
-      --panel-hover: rgba(255, 255, 255, 0.075);
-      --border: rgba(255, 255, 255, 0.11);
-      --border-strong: rgba(255, 255, 255, 0.22);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --cyan: #38bdf8;
-      --indigo: #818cf8;
-      --rose: #fb7185;
-      --emerald: #34d399;
-      --radius: 24px;
+      --bg: #08090c;
+      --bg-elevated: #0e1016;
+      --bg-card: #11131a;
+      --hairline: rgba(255, 255, 255, 0.09);
+      --hairline-strong: rgba(255, 255, 255, 0.18);
+      --ink: #f4f4f6;
+      --ink-muted: #9399a8;
+      --ink-dim: #5e6473;
+      --accent: #ffffff;
+      --accent-ink: #08090c;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; background: var(--bg); }
     body {
-      font-family: "SF Pro Display", "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      font-family: var(--sans);
       background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      overflow-x: hidden;
+      color: var(--ink);
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
-    }
-
-    /* Ambient Aurora Canvas */
-    .aurora-bg {
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      pointer-events: none;
-      background:
-        radial-gradient(880px 520px at 14% 8%, rgba(56, 189, 248, 0.18), transparent 62%),
-        radial-gradient(760px 520px at 86% 12%, rgba(129, 140, 248, 0.17), transparent 60%),
-        radial-gradient(700px 480px at 50% 88%, rgba(251, 113, 133, 0.10), transparent 62%),
-        #05070c;
-    }
-    .grid-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background-image:
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      background-size: 64px 64px;
-      mask-image: radial-gradient(ellipse 80% 60% at 50% 15%, #000 35%, transparent 100%);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
 
     a { color: inherit; text-decoration: none; }
-    .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+    button { font-family: inherit; cursor: pointer; }
 
-    /* Floating Glass Navbar */
-    .nav-wrap {
-      position: sticky;
-      top: 16px;
-      z-index: 40;
-      padding: 0 24px;
-      margin-top: 16px;
-    }
-    .nav {
-      max-width: 1100px;
+    .wrap {
+      max-width: 1120px;
       margin: 0 auto;
+      padding: 0 28px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(8, 9, 12, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .topbar-inner {
       height: 60px;
-      padding: 0 18px 0 22px;
-      border-radius: 999px;
-      background: rgba(12, 16, 26, 0.65);
-      backdrop-filter: blur(22px) saturate(1.6);
-      -webkit-backdrop-filter: blur(22px) saturate(1.6);
-      border: 1px solid var(--border);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 24px;
     }
-    .brand {
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    .wordmark-sq {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: var(--bg);
+      display: grid;
+      place-items: center;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+    .nav a { transition: color 0.15s ease; }
+    .nav a:hover { color: var(--ink); }
+    .nav-actions {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
-      letter-spacing: -0.01em;
     }
-    .brand-mark {
-      width: 26px;
-      height: 26px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, var(--cyan), var(--indigo), var(--rose));
-      display: grid;
-      place-items: center;
+    .btn-ghost {
+      padding: 7px 13px;
       font-size: 13px;
-      box-shadow: 0 0 20px rgba(56, 189, 248, 0.45);
+      font-weight: 500;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      color: var(--ink-muted);
+      transition: border-color 0.15s ease, color 0.15s ease;
     }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      font-size: 13.5px;
-      color: var(--muted);
-    }
-    .nav-links a { transition: color 0.15s ease; }
-    .nav-links a:hover { color: var(--text); }
-    .nav-cta {
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--text);
-      transition: background 0.15s ease, transform 0.15s ease;
-    }
-    .nav-cta:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-1px); }
-
-    /* Hero */
-    .hero {
-      padding: 64px 0 44px;
-      text-align: center;
-    }
-    .version-pill {
+    .btn-ghost:hover { border-color: var(--hairline-strong); color: var(--ink); }
+    .btn-solid {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      color: #7dd3fc;
-      font-size: 12.5px;
+      padding: 9px 16px;
+      font-size: 13.5px;
       font-weight: 600;
-      letter-spacing: 0.02em;
-      margin-bottom: 24px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 1px solid var(--accent);
+      transition: opacity 0.15s ease, transform 0.15s ease;
     }
-    .pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 10px var(--emerald);
+    .btn-solid:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      font-size: 13.5px;
+      font-weight: 500;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--hairline-strong);
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.32); }
 
+    /* Hero */
+    .hero {
+      padding: 76px 0 64px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 48px;
+      align-items: end;
+    }
+    .kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
     h1 {
-      font-size: clamp(38px, 6.2vw, 68px);
-      line-height: 1.06;
-      letter-spacing: -0.035em;
-      font-weight: 800;
-      max-width: 860px;
-      margin: 0 auto 18px;
-      background: linear-gradient(180deg, #ffffff 30%, #cbd5e1 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-size: clamp(36px, 5.2vw, 60px);
+      font-weight: 600;
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+      color: var(--ink);
     }
-    .gradient-word {
-      background: linear-gradient(135deg, #7dd3fc 0%, #a5b4fc 50%, #fda4af 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    .hero-copy {
+      color: var(--ink-muted);
+      font-size: 16.5px;
+      line-height: 1.6;
+      max-width: 460px;
     }
-    .hero-sub {
-      max-width: 650px;
-      margin: 0 auto 30px;
-      color: var(--muted);
-      font-size: clamp(16px, 2vw, 18.5px);
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .hero-meta {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-dim);
     }
 
-    /* Interactive Live Island Demo */
-    .island-stage {
+    /* Interactive Stage */
+    .stage-wrap {
+      margin-top: 52px;
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+    .stage-toolbar {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .stage-label {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--hairline);
+      gap: 2px;
+    }
+    .seg-btn {
+      padding: 5px 12px;
+      border: 0;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      background: transparent;
+      color: var(--ink-muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .seg-btn.is-active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--ink);
+    }
+
+    .stage-canvas {
+      position: relative;
+      padding: 40px 24px 36px;
+      min-height: 290px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      margin: 0 auto 34px;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 28px;
+      background:
+        radial-gradient(600px 260px at 50% 0%, rgba(255, 255, 255, 0.04), transparent 70%),
+        #0b0d12;
     }
-    .demo-island {
-      width: 340px;
-      height: 48px;
+    .hud-widget {
+      width: 344px;
+      height: 46px;
       border-radius: 999px;
       padding: 0 14px;
-      background: rgba(16, 20, 30, 0.55);
-      backdrop-filter: blur(22px) saturate(1.7);
-      -webkit-backdrop-filter: blur(22px) saturate(1.7);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+      background: rgba(18, 20, 28, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
       display: flex;
       flex-direction: column;
       justify-content: center;
-      cursor: pointer;
       overflow: hidden;
-      transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1),
-                  height 360ms cubic-bezier(0.22, 1, 0.36, 1),
-                  border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1),
-                  padding 260ms ease;
+      transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+                  height 320ms cubic-bezier(0.22, 1, 0.36, 1),
+                  border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1),
+                  padding 240ms ease;
     }
-    .demo-island.is-expanded {
-      width: 410px;
-      height: 158px;
-      border-radius: 26px;
+    .hud-widget.mode-expanded {
+      width: 430px;
+      height: 172px;
+      border-radius: 24px;
       padding: 16px 18px;
       justify-content: space-between;
     }
-    .demo-compact {
+    .hud-widget.mode-studio {
+      width: 430px;
+      height: 172px;
+      border-radius: 24px;
+      padding: 16px 18px;
+      justify-content: space-between;
+    }
+    .hud-row {
       display: flex;
       align-items: center;
       gap: 11px;
       width: 100%;
     }
-    .demo-art {
+    .hud-cover {
       width: 28px;
       height: 28px;
       border-radius: 50%;
       flex-shrink: 0;
-      background: conic-gradient(from 40deg, #38bdf8, #818cf8, #fb7185, #38bdf8);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      animation: spin 9s linear infinite;
+      background: conic-gradient(from 90deg, #334155, #e2e8f0, #475569, #334155);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      transition: all 240ms ease;
     }
-    .demo-island.is-expanded .demo-art {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      animation: none;
+    .hud-widget.mode-expanded .hud-cover,
+    .hud-widget.mode-studio .hud-cover {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .demo-lyric {
-      flex: 1;
-      text-align: left;
+    .hud-text { flex: 1; min-width: 0; }
+    .hud-line {
       font-size: 13.5px;
-      font-weight: 600;
+      font-weight: 500;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      color: #f8fafc;
+      color: var(--ink);
     }
-    .demo-meta-sub { display: none; font-size: 12px; color: var(--muted); }
-    .demo-island.is-expanded .demo-meta-sub { display: block; }
-    .demo-eq {
+    .hud-sub {
+      display: none;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .hud-widget.mode-expanded .hud-sub,
+    .hud-widget.mode-studio .hud-sub { display: block; }
+    .hud-eq {
       display: flex;
       align-items: flex-end;
       gap: 2.5px;
-      height: 14px;
+      height: 13px;
     }
-    .demo-eq span {
-      width: 2.5px;
+    .hud-eq span {
+      width: 2px;
+      background: var(--ink);
       border-radius: 2px;
-      background: var(--cyan);
-      animation: eq 1s ease-in-out infinite alternate;
+      animation: bar 0.9s ease-in-out infinite alternate;
     }
-    .demo-eq span:nth-child(2) { animation-delay: 0.22s; }
-    .demo-eq span:nth-child(3) { animation-delay: 0.44s; }
-    @keyframes eq {
-      0% { height: 4px; opacity: 0.6; }
-      100% { height: 14px; opacity: 1; }
-    }
-    .demo-extra {
+    .hud-eq span:nth-child(2) { animation-delay: 0.25s; }
+    .hud-eq span:nth-child(3) { animation-delay: 0.5s; }
+    @keyframes bar { 0% { height: 4px; opacity: 0.45; } 100% { height: 13px; opacity: 0.95; } }
+    .hud-body {
       display: none;
       flex-direction: column;
       gap: 10px;
-      text-align: left;
     }
-    .demo-island.is-expanded .demo-extra { display: flex; }
-    .demo-bar {
-      height: 4px;
+    .hud-widget.mode-expanded .hud-body,
+    .hud-widget.mode-studio .hud-body { display: flex; }
+    .hud-progress {
+      height: 3px;
       border-radius: 99px;
       background: rgba(255, 255, 255, 0.14);
       overflow: hidden;
     }
-    .demo-bar-fill {
-      width: 62%;
+    .hud-progress-fill {
+      width: 64%;
       height: 100%;
-      background: linear-gradient(90deg, var(--cyan), var(--indigo));
-      border-radius: 99px;
+      background: var(--ink);
     }
-    .demo-hint { font-size: 11.5px; color: #64748b; }
-
-    /* Hero CTA Buttons */
-    .cta-row {
+    .hud-footer-meta {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 42px;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-muted);
     }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-      padding: 13px 22px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 14.5px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(12px);
-      color: var(--text);
-      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
-    }
-    .btn:hover {
-      transform: translateY(-2px);
-      background: rgba(255, 255, 255, 0.11);
-      border-color: var(--border-strong);
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
-      border-color: rgba(255, 255, 255, 0.2);
-      box-shadow: 0 12px 32px rgba(14, 165, 233, 0.3);
-    }
-    .btn-primary:hover {
-      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
-    }
-
-    /* Hero Artwork Frame */
-    .hero-frame {
-      position: relative;
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 10px;
-      border-radius: 28px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
-      border: 1px solid var(--border);
-      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.72);
-    }
-    .hero-frame img {
-      display: block;
-      width: 100%;
-      border-radius: 20px;
-    }
-
-    /* Sections */
-    .section { padding: 72px 0 16px; }
-    .eyebrow {
+    .stage-caption {
+      font-family: var(--mono);
       font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--cyan);
-      margin-bottom: 10px;
+      color: var(--ink-dim);
+      text-align: center;
     }
-    .section-title {
-      font-size: clamp(26px, 3.6vw, 38px);
-      letter-spacing: -0.025em;
-      font-weight: 700;
-      margin-bottom: 10px;
+
+    /* Section Framing */
+    .section {
+      padding: 72px 0;
+      border-bottom: 1px solid var(--hairline);
     }
-    .section-sub {
-      color: var(--muted);
-      max-width: 620px;
-      margin-bottom: 34px;
+    .sec-head {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 32px;
+      margin-bottom: 40px;
+      align-items: start;
+    }
+    .sec-index {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-dim);
+      letter-spacing: 0.06em;
+      padding-top: 6px;
+    }
+    .sec-title {
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .sec-desc {
+      margin-top: 10px;
+      color: var(--ink-muted);
+      max-width: 600px;
       font-size: 15.5px;
     }
 
-    /* Bento Feature Grid */
-    .bento {
+    /* Structured 3-Column Spec Grid */
+    .spec-grid {
       display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      gap: 16px;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--hairline);
+      border-left: 1px solid var(--hairline);
     }
-    .bento-card {
-      grid-column: span 4;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 26px;
-      backdrop-filter: blur(18px);
-      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    .spec-cell {
+      padding: 28px;
+      border-right: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      background: var(--bg);
+      transition: background 0.15s ease;
     }
-    .bento-card:hover {
-      background: var(--panel-hover);
-      border-color: var(--border-strong);
-      transform: translateY(-2px);
-    }
-    .bento-card.wide { grid-column: span 6; }
-    .icon-box {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+    .spec-cell:hover { background: var(--bg-elevated); }
+    .spec-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
       display: grid;
       place-items: center;
-      font-size: 18px;
-      margin-bottom: 16px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.24);
+      margin-bottom: 18px;
+      color: var(--ink);
     }
-    .bento-card h3 { font-size: 17.5px; font-weight: 700; margin-bottom: 8px; }
-    .bento-card p { font-size: 14px; color: var(--muted); line-height: 1.55; }
-
-    /* Video Showcase */
-    .video-shell {
-      border-radius: 26px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: #0a0d16;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+    .spec-cell h3 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 8px;
     }
-    .video-shell video {
-      width: 100%;
-      display: block;
-      max-height: 540px;
-      object-fit: cover;
+    .spec-cell p {
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      line-height: 1.6;
     }
 
-    /* Download Grid */
-    .dl-grid {
+    /* Showcase Media */
+    .media-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: 1.35fr 0.65fr;
       gap: 16px;
     }
-    .dl-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
+    .media-frame {
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg-elevated);
+    }
+    .media-frame img,
+    .media-frame video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .media-cap {
+      padding: 10px 14px;
+      border-top: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-dim);
       display: flex;
-      flex-direction: column;
       justify-content: space-between;
-      gap: 20px;
-      backdrop-filter: blur(18px);
-      transition: border-color 0.2s ease, transform 0.2s ease;
     }
-    .dl-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
-    .dl-tag {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(52, 211, 153, 0.12);
-      color: var(--emerald);
-      margin-bottom: 12px;
-    }
-    .dl-card h3 { font-size: 19px; margin-bottom: 6px; }
-    .dl-card p { font-size: 13.5px; color: var(--muted); }
-    .dl-card .btn { width: 100%; padding: 11px 16px; font-size: 13.5px; }
 
-    /* Setup Strip */
-    .setup-box {
-      margin-top: 28px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 28px;
+    /* Architecture Matrix */
+    .matrix {
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .matrix-row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 22px;
+      grid-template-columns: 180px 1.2fr 1fr;
+      gap: 20px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--hairline);
+      align-items: center;
+      font-size: 14px;
     }
-    .step-num {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--cyan);
-      margin-bottom: 6px;
-      letter-spacing: 0.08em;
+    .matrix-row:last-child { border-bottom: 0; }
+    .matrix-row.is-head {
+      background: var(--bg-elevated);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 12px 22px;
     }
-    .setup-item h4 { font-size: 15.5px; margin-bottom: 6px; }
-    .setup-item p { font-size: 13.5px; color: var(--muted); }
-    code {
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    .matrix-plat { font-weight: 600; }
+    .matrix-mono { font-family: var(--mono); font-size: 12.5px; color: var(--ink-muted); }
+
+    /* Downloads Table */
+    .dl-list {
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg-elevated);
+    }
+    .dl-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1.6fr 220px;
+      gap: 20px;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .dl-row:last-child { border-bottom: 0; }
+    .dl-name { font-weight: 600; font-size: 15.5px; }
+    .dl-sub { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+    .dl-file {
+      font-family: var(--mono);
       font-size: 12.5px;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      color: #e2e8f0;
+      color: var(--ink-muted);
+    }
+    .dl-btn-wrap { display: flex; justify-content: flex-end; }
+
+    .verify-bar {
+      margin-top: 18px;
+      padding: 14px 18px;
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      background: var(--bg-card);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .verify-bar code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink);
     }
 
     footer {
-      margin-top: 76px;
-      border-top: 1px solid var(--border);
-      padding: 28px 0 44px;
+      padding: 36px 0 56px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
-      color: var(--muted);
+      gap: 16px;
       font-size: 13px;
+      color: var(--ink-dim);
     }
-    .footer-links { display: flex; gap: 18px; }
-    .footer-links a:hover { color: var(--text); }
+    .footer-nav { display: flex; gap: 22px; }
+    .footer-nav a:hover { color: var(--ink); }
 
     @media (max-width: 900px) {
-      .bento-card, .bento-card.wide { grid-column: span 12; }
-      .nav-links { display: none; }
-      .demo-island, .demo-island.is-expanded { width: 100%; max-width: 360px; }
+      .hero-grid, .sec-head, .media-grid { grid-template-columns: 1fr; }
+      .spec-grid { grid-template-columns: 1fr; }
+      .matrix-row, .dl-row { grid-template-columns: 1fr; gap: 10px; }
+      .dl-btn-wrap { justify-content: flex-start; }
+      .nav { display: none; }
+      .hud-widget, .hud-widget.mode-expanded, .hud-widget.mode-studio { width: 100%; max-width: 380px; }
     }
   </style>
 </head>
 <body>
-  <div class="aurora-bg"></div>
-  <div class="grid-overlay"></div>
-
-  <div class="nav-wrap">
-    <nav class="nav">
-      <a class="brand" href="#">
-        <span class="brand-mark">♪</span>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="wordmark" href="#">
+        <span class="wordmark-sq" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+        </span>
         <span>LyricFloat</span>
       </a>
-      <div class="nav-links">
-        <a href="#features">Features</a>
+
+      <nav class="nav">
+        <a href="#capabilities">Capabilities</a>
         <a href="#showcase">Showcase</a>
+        <a href="#architecture">Architecture</a>
         <a href="#downloads">Downloads</a>
-        <a href="#setup">Setup</a>
-        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">GitHub</a>
-      </div>
-      <a class="nav-cta" href="#downloads">Download v2.0.1</a>
-    </nav>
-  </div>
+      </nav>
 
-  <main class="container">
+      <div class="nav-actions">
+        <a class="btn-ghost" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">Source</a>
+        <a class="btn-solid" href="#downloads">Download v2.0.1</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- HERO -->
     <section class="hero">
-      <div class="version-pill">
-        <span class="pulse-dot"></span>
-        <span>v2.0.1 Desktop &amp; Extension • v1.0.0 Android</span>
-      </div>
-
-      <h1>
-        Lyrics That <span class="gradient-word">Float</span><br />
-        Like Liquid Glass.
-      </h1>
-
-      <p class="hero-sub">
-        A lightweight Dynamic Island &amp; floating lyrics HUD for Windows 10/11, Chrome/Edge, and Android — with word-by-word karaoke sync, native volume control, and 24/7 Live Radio.
-      </p>
-
-      <!-- Interactive Dynamic Island Demo -->
-      <div class="island-stage">
-        <div class="demo-island" id="demo-island" title="Click to morph Dynamic Island">
-          <div class="demo-compact">
-            <div class="demo-art"></div>
-            <div style="flex:1;min-width:0;text-align:left;">
-              <div class="demo-lyric" id="demo-lyric-line">Waiting in the dark, waiting for the night…</div>
-              <div class="demo-meta-sub">Midnight City • M83</div>
-            </div>
-            <div class="demo-eq" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="kicker">Release 2.0.1 Desktop &amp; Extension &middot; 1.0.0 Android</div>
+      <div class="hero-grid">
+        <div>
+          <h1>Real-time lyrics,<br />native to your desktop.</h1>
+        </div>
+        <div>
+          <p class="hero-copy">
+            LyricFloat renders a lightweight Dynamic Island lyrics HUD over Windows 10/11, syncs with five web music platforms, and controls system CoreAudio volume — completely locally with zero telemetry.
+          </p>
+          <div class="hero-cta">
+            <a class="btn-solid" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-Setup-2.0.1.exe">
+              Download for Windows
+            </a>
+            <a class="btn-outline" href="#downloads">All Platforms (ZIP / APK)</a>
           </div>
-          <div class="demo-extra">
-            <div class="demo-bar"><div class="demo-bar-fill"></div></div>
-            <div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8;">
-              <span>Word-by-Word Sync • LRCLIB</span>
-              <span>2:14 / 4:03</span>
-            </div>
+          <div class="hero-meta">
+            <span>Windows 10/11 x64</span>
+            <span>Chrome / Edge MV3</span>
+            <span>Android 8.0+</span>
+            <span>MIT / Local-First</span>
           </div>
         </div>
-        <span class="demo-hint">Click the Dynamic Island pill above to morph</span>
       </div>
 
-      <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-Setup-2.0.1.exe">
-          Download Windows Installer
-        </a>
-        <a class="btn" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-Extension-v2.0.1.zip">
-          Browser Extension ZIP
-        </a>
-        <a class="btn" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-v1.0.0.apk">
-          Android APK
-        </a>
-      </div>
-
-      <div class="hero-frame">
-        <img src="assets/hero-banner.png" alt="LyricFloat Liquid Glass Dynamic Island Preview" />
+      <!-- Interactive HUD Preview Stage -->
+      <div class="stage-wrap">
+        <div class="stage-toolbar">
+          <span class="stage-label">INTERACTIVE HUD PREVIEW</span>
+          <div class="segmented" role="tablist" aria-label="HUD Mode">
+            <button class="seg-btn is-active" data-hud-mode="pill" type="button">Compact Pill</button>
+            <button class="seg-btn" data-hud-mode="expanded" type="button">Expanded Card</button>
+            <button class="seg-btn" data-hud-mode="studio" type="button">Word-Sync View</button>
+          </div>
+        </div>
+        <div class="stage-canvas">
+          <div id="hud-widget" class="hud-widget">
+            <div class="hud-row">
+              <div class="hud-cover"></div>
+              <div class="hud-text">
+                <div id="hud-line" class="hud-line">Waiting in the dark, waiting for the night…</div>
+                <div id="hud-sub" class="hud-sub">M83 — Midnight City</div>
+              </div>
+              <div class="hud-eq" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
+            <div class="hud-body">
+              <div class="hud-progress"><div class="hud-progress-fill"></div></div>
+              <div class="hud-footer-meta">
+                <span id="hud-mode-tag">LRCLIB &middot; SYNCED</span>
+                <span>02:14 / 04:03</span>
+              </div>
+            </div>
+          </div>
+          <div class="stage-caption">Switch modes above to inspect Dynamic Island pill &amp; expanded geometry.</div>
+        </div>
       </div>
     </section>
 
-    <section id="features" class="section">
-      <div class="eyebrow">Crafted for Speed &amp; Aesthetics</div>
-      <h2 class="section-title">Designed like a native OS layer.</h2>
-      <p class="section-sub">Every pixel, animation curve, and transport bridge is engineered to stay featherlight while looking effortless over your workspace.</p>
+    <!-- 01 CAPABILITIES -->
+    <section id="capabilities" class="section">
+      <div class="sec-head">
+        <div class="sec-index">01 / CAPABILITIES</div>
+        <div>
+          <h2 class="sec-title">Built for zero-friction playback across every source.</h2>
+          <p class="sec-desc">No accounts, no cloud relays, and no heavy background Chromium tabs. Everything runs locally on your machine.</p>
+        </div>
+      </div>
 
-      <div class="bento">
-        <div class="bento-card wide">
-          <div class="icon-box">✦</div>
-          <h3>Dynamic Island &amp; Morphing Pill</h3>
-          <p>Smoothly expands from a compact top-center notch pill into a full Live Activity player card with album art, animated equalizer, and edge-faded lyrics.</p>
-        </div>
-        <div class="bento-card wide">
-          <div class="icon-box">◈</div>
-          <h3>Liquid Glass SDF Refraction</h3>
-          <p>Chromium SVG displacement mapping with subtle RGB chromatic aberration, translucent ambient album-art glow, and smooth uniform borders.</p>
-        </div>
-        <div class="bento-card">
-          <div class="icon-box">🔊</div>
+      <div class="spec-grid">
+        <article class="spec-cell">
+          <div class="spec-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M7 12h4"/></svg>
+          </div>
+          <h3>Adaptive Dynamic Island</h3>
+          <p>Docks cleanly at the top center of your display. Morphs between a compact lyric pill and a full transport card on hover or click.</p>
+        </article>
+
+        <article class="spec-cell">
+          <div class="spec-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
+          </div>
+          <h3>Liquid Glass Refraction</h3>
+          <p>Chromium SVG displacement mapping with subtle RGB edge dispersion and debounced ResizeObserver updates for smooth transitions.</p>
+        </article>
+
+        <article class="spec-cell">
+          <div class="spec-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          </div>
           <h3>Windows SMTC + CoreAudio</h3>
-          <p>Auto-syncs with Spotify Desktop, Apple Music, YouTube Music, and VLC — plus direct master volume slider &amp; wheel control.</p>
-        </div>
-        <div class="bento-card">
-          <div class="icon-box">🌐</div>
-          <h3>5-Platform Browser Sync</h3>
-          <p>Zero-config local WebSocket extension for Spotify Web, YouTube Music, YouTube, SoundCloud, and Apple Music Web.</p>
-        </div>
-        <div class="bento-card">
-          <div class="icon-box">📻</div>
-          <h3>24/7 Radio &amp; LRC Studio</h3>
-          <p>Instant English, Hindi, and Gujarati live radio streams plus a built-in live LRC timestamp editor and multi-provider fallback.</p>
-        </div>
+          <p>Native WinRT media session integration for Spotify Desktop, Apple Music, and VLC, paired with direct master volume control.</p>
+        </article>
+
+        <article class="spec-cell">
+          <div class="spec-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M2 12h20M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          </div>
+          <h3>5-Platform Web Connector</h3>
+          <p>Zero-config extension bridging Spotify Web, YouTube Music, YouTube, SoundCloud, and Apple Music Web over localhost WebSocket.</p>
+        </article>
+
+        <article class="spec-cell">
+          <div class="spec-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 7h16M4 12h12M4 17h8"/></svg>
+          </div>
+          <h3>Multi-Provider &amp; LRC Editor</h3>
+          <p>Word-by-word, line-by-line, and scroll modes backed by LRCLIB, NetEase, and Lyrics.ovh with local LRU caching and live LRC editing.</p>
+        </article>
+
+        <article class="spec-cell">
+          <div class="spec-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4"/></svg>
+          </div>
+          <h3>24/7 Live Radio &amp; Android</h3>
+          <p>Built-in English, Hindi, and Gujarati live radio streams on both desktop and the signed Android floating-pill companion app.</p>
+        </article>
       </div>
     </section>
 
+    <!-- 02 SHOWCASE -->
     <section id="showcase" class="section">
-      <div class="eyebrow">In Motion</div>
-      <h2 class="section-title">See LyricFloat in action.</h2>
-      <p class="section-sub">Real-time lyric sweeps, instant morphing, and 100% local processing with zero telemetry.</p>
-      <div class="video-shell">
-        <video controls muted playsinline loop poster="assets/social-preview.png">
-          <source src="assets/lyricfloat-promo.mp4" type="video/mp4" />
-        </video>
+      <div class="sec-head">
+        <div class="sec-index">02 / SHOWCASE</div>
+        <div>
+          <h2 class="sec-title">Visual &amp; motion preview.</h2>
+          <p class="sec-desc">Captured directly from the desktop overlay and promo renders.</p>
+        </div>
+      </div>
+
+      <div class="media-grid">
+        <div class="media-frame">
+          <img src="assets/hero-banner.png" alt="LyricFloat Desktop Dynamic Island Render" />
+          <div class="media-cap"><span>DESKTOP OVERLAY</span><span>WINDOWS 10/11</span></div>
+        </div>
+        <div class="media-frame">
+          <video controls muted playsinline loop poster="assets/social-preview.png">
+            <source src="assets/lyricfloat-promo.mp4" type="video/mp4" />
+          </video>
+          <div class="media-cap"><span>MOTION PREVIEW</span><span>16:9 MP4</span></div>
+        </div>
       </div>
     </section>
 
-    <section id="downloads" class="section">
-      <div class="eyebrow">Free &amp; Open Releases</div>
-      <h2 class="section-title">Download for every device.</h2>
-      <p class="section-sub">
-        All builds are signed/packaged automatically via GitHub Actions. Verify integrity with
-        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/SHA256SUMS.txt" style="color:var(--cyan);text-decoration:underline;">SHA256SUMS.txt</a>.
-      </p>
-
-      <div class="dl-grid">
-        <div class="dl-card">
-          <div>
-            <span class="dl-tag">Recommended • Windows 10/11</span>
-            <h3>Windows Installer</h3>
-            <p>Full NSIS installer with Start Menu &amp; Desktop shortcuts plus automatic browser sync setup.</p>
-          </div>
-          <a class="btn btn-primary" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-Setup-2.0.1.exe">LyricFloat-Setup-2.0.1.exe</a>
-        </div>
-
-        <div class="dl-card">
-          <div>
-            <span class="dl-tag">No Install • Windows 10/11</span>
-            <h3>Windows Portable</h3>
-            <p>Single-file executable. Launch straight from any folder or USB drive with zero installation.</p>
-          </div>
-          <a class="btn" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-Portable-2.0.1.exe">LyricFloat-Portable-2.0.1.exe</a>
-        </div>
-
-        <div class="dl-card">
-          <div>
-            <span class="dl-tag">Chrome / Edge / Brave</span>
-            <h3>Browser Extension</h3>
-            <p>Zero-config WebSocket connector for Spotify Web, YouTube Music, YouTube, SoundCloud, and Apple Music.</p>
-          </div>
-          <a class="btn" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-Extension-v2.0.1.zip">LyricFloat-Extension-v2.0.1.zip</a>
-        </div>
-
-        <div class="dl-card">
-          <div>
-            <span class="dl-tag">Android 8.0+ • Signed APK</span>
-            <h3>Android App</h3>
-            <p>Floating pill overlay, Android MediaSession sync, and 24/7 English / Hindi / Gujarati radio.</p>
-          </div>
-          <a class="btn" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-v1.0.0.apk">LyricFloat-v1.0.0.apk</a>
+    <!-- 03 ARCHITECTURE -->
+    <section id="architecture" class="section">
+      <div class="sec-head">
+        <div class="sec-index">03 / ARCHITECTURE</div>
+        <div>
+          <h2 class="sec-title">Clean separation across desktop, browser, and mobile.</h2>
         </div>
       </div>
 
-      <div id="setup" class="setup-box">
-        <div class="setup-item">
-          <div class="step-num">STEP 01 • WINDOWS</div>
-          <h4>Install &amp; Launch</h4>
-          <p>Run <code>LyricFloat-Setup-2.0.1.exe</code>. It immediately detects Spotify Desktop, Apple Music, VLC, or plays 24/7 Live Radio.</p>
+      <div class="matrix">
+        <div class="matrix-row is-head">
+          <div>Target</div>
+          <div>Transport &amp; Integration</div>
+          <div>Privacy &amp; Runtime</div>
         </div>
-        <div class="setup-item">
-          <div class="step-num">STEP 02 • BROWSER</div>
-          <h4>Load Extension (Optional)</h4>
-          <p>Unzip <code>LyricFloat-Extension-v2.0.1.zip</code>, open <code>chrome://extensions</code>, enable <em>Developer mode</em>, and click <em>Load unpacked</em>.</p>
+        <div class="matrix-row">
+          <div class="matrix-plat">Windows Desktop</div>
+          <div class="matrix-mono">Electron + WinRT SMTC + Win32 CoreAudio</div>
+          <div class="matrix-mono">Local LRU cache &middot; 0 telemetry</div>
         </div>
-        <div class="setup-item">
-          <div class="step-num">STEP 03 • ANDROID</div>
-          <h4>Enable Overlay &amp; Sync</h4>
-          <p>Install <code>LyricFloat-v1.0.0.apk</code> and tap the two in-app buttons to grant <em>Floating Overlay</em> and <em>Music App Sync</em>.</p>
+        <div class="matrix-row">
+          <div class="matrix-plat">Browser Extension</div>
+          <div class="matrix-mono">ws://127.0.0.1:29741 + Named Pipe fallback</div>
+          <div class="matrix-mono">MV3 &middot; 5 music origins only</div>
         </div>
+        <div class="matrix-row">
+          <div class="matrix-plat">Android Mobile</div>
+          <div class="matrix-mono">Kotlin Overlay + MediaSession Listener</div>
+          <div class="matrix-mono">Signed APK &middot; Android 8.0+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 DOWNLOADS -->
+    <section id="downloads" class="section">
+      <div class="sec-head">
+        <div class="sec-index">04 / RELEASES</div>
+        <div>
+          <h2 class="sec-title">Download v2.0.1</h2>
+          <p class="sec-desc">All binaries are built and published through GitHub Actions with SHA-256 verification.</p>
+        </div>
+      </div>
+
+      <div class="dl-list">
+        <div class="dl-row">
+          <div>
+            <div class="dl-name">Windows Installer (Recommended)</div>
+            <div class="dl-sub">NSIS setup with shortcuts and automatic browser host registration</div>
+          </div>
+          <div class="dl-file">LyricFloat-Setup-2.0.1.exe</div>
+          <div class="dl-btn-wrap">
+            <a class="btn-solid" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-Setup-2.0.1.exe">Download EXE</a>
+          </div>
+        </div>
+
+        <div class="dl-row">
+          <div>
+            <div class="dl-name">Windows Portable</div>
+            <div class="dl-sub">Standalone single-file executable, no installation required</div>
+          </div>
+          <div class="dl-file">LyricFloat-Portable-2.0.1.exe</div>
+          <div class="dl-btn-wrap">
+            <a class="btn-outline" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-Portable-2.0.1.exe">Download Portable</a>
+          </div>
+        </div>
+
+        <div class="dl-row">
+          <div>
+            <div class="dl-name">Chrome / Edge / Brave Extension</div>
+            <div class="dl-sub">Unzip and load via chrome://extensions &rarr; Developer mode &rarr; Load unpacked</div>
+          </div>
+          <div class="dl-file">LyricFloat-Extension-v2.0.1.zip</div>
+          <div class="dl-btn-wrap">
+            <a class="btn-outline" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-Extension-v2.0.1.zip">Download ZIP</a>
+          </div>
+        </div>
+
+        <div class="dl-row">
+          <div>
+            <div class="dl-name">Android App (Signed APK)</div>
+            <div class="dl-sub">Floating pill overlay, MediaSession sync, and 24/7 radio (Android 8.0+)</div>
+          </div>
+          <div class="dl-file">LyricFloat-v1.0.0.apk</div>
+          <div class="dl-btn-wrap">
+            <a class="btn-outline" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/LyricFloat-v1.0.0.apk">Download APK</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="verify-bar">
+        <span>Verify SHA-256: <code>Get-FileHash LyricFloat-Setup-2.0.1.exe -Algorithm SHA256</code></span>
+        <a class="btn-ghost" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>
       </div>
     </section>
 
     <footer>
       <div>Copyright &copy; 2026 PrinceVadukul. All Rights Reserved.</div>
-      <div class="footer-links">
+      <div class="footer-nav">
         <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/blob/main/PRIVACY.md">Privacy Policy</a>
-        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/blob/main/TERMS.md">Terms &amp; Conditions</a>
-        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases">All Releases</a>
+        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/blob/main/TERMS.md">Terms</a>
+        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases">Releases</a>
+        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">GitHub</a>
       </div>
     </footer>
   </main>
 
   <script>
     (function () {
-      const island = document.getElementById('demo-island');
-      const lineEl = document.getElementById('demo-lyric-line');
-      const lines = [
-        'Waiting in the dark, waiting for the night…',
-        'Looking at the city lights shimmer through glass…',
-        'Every word synced in real time on your screen…'
-      ];
-      let idx = 0;
-      if (island) {
-        island.addEventListener('click', () => island.classList.toggle('is-expanded'));
-      }
-      setInterval(() => {
-        idx = (idx + 1) % lines.length;
-        if (lineEl) lineEl.textContent = lines[idx];
-      }, 3200);
+      const widget = document.getElementById('hud-widget');
+      const lineEl = document.getElementById('hud-line');
+      const tagEl = document.getElementById('hud-mode-tag');
+      const buttons = document.querySelectorAll('[data-hud-mode]');
+      const modes = {
+        pill: { cls: '', line: 'Waiting in the dark, waiting for the night…', tag: 'COMPACT PILL' },
+        expanded: { cls: 'mode-expanded', line: 'Waiting in the dark, waiting for the night…', tag: 'LRCLIB · SYNCED' },
+        studio: { cls: 'mode-studio', line: '[02:14.20] Waiting in the dark, waiting for the night', tag: 'WORD-SYNC · LRC' }
+      };
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          buttons.forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          const cfg = modes[btn.dataset.hudMode] || modes.pill;
+          widget.className = 'hud-widget' + (cfg.cls ? ' ' + cfg.cls : '');
+          lineEl.textContent = cfg.line;
+          tagEl.textContent = cfg.tag;
+        });
+      });
     })();
   </script>
 </body>
