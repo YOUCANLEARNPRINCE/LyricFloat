@@ -35,12 +35,20 @@ class WinMediaBridge extends EventEmitter {
 
     try {
       this.proc = spawn(this.exePath, [], {
-        stdio: ['pipe', 'pipe', 'ignore'],
+        stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true
       });
     } catch {
       this.proc = null;
       return false;
+    }
+
+    if (this.proc.stderr) {
+      this.proc.stderr.setEncoding('utf8');
+      this.proc.stderr.on('data', (chunk) => {
+        const msg = String(chunk || '').trim();
+        if (msg) this.emit('stderr', msg);
+      });
     }
 
     this.buffer = '';

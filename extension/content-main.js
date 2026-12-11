@@ -295,8 +295,8 @@
     const seeked = Math.abs(snap.payload.positionMs - expectedPosMs) > 500;
 
     if (!force && !trackChanged && !artChanged && !playChanged && !volChanged && !seeked) {
-      if (!snap.payload.isPlaying) return;
-      if (now - lastEmittedAt < 400) return;
+      if (!snap.payload.isPlaying && now - lastEmittedAt < 5000) return;
+      if (snap.payload.isPlaying && now - lastEmittedAt < 400) return;
     }
 
     lastTrackKey = snap.trackKey;

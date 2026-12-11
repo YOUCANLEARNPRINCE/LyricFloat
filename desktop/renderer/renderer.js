@@ -515,6 +515,34 @@ function renderLyricsAtPosition(posMs, forceRender = false) {
     !currentLyrics.lines ||
     currentLyrics.lines.length === 0
   ) {
+    if (currentLyrics.plainLyrics && typeof currentLyrics.plainLyrics === 'string') {
+      const firstLines = currentLyrics.plainLyrics
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const dur = currentTrackMeta.durationMs || 0;
+      const pIdx = dur > 0 && firstLines.length > 1
+        ? Math.max(0, Math.min(firstLines.length - 1, Math.floor((posMs / dur) * firstLines.length)))
+        : 0;
+      const plainKey = -1000 - pIdx;
+      if (forceRender || lastRenderedLineIdx !== plainKey) {
+        lastRenderedLineIdx = plainKey;
+        compactWordSpans = [];
+        expandedWordSpans = [];
+        activeWordTimings = null;
+        prevLineEl.textContent = pIdx > 0 ? firstLines[pIdx - 1] : '';
+        currentLineEl.textContent = firstLines[pIdx] || 'Unsynced lyrics';
+        nextLineEl.textContent = firstLines[pIdx + 1] || '';
+        expLyricEl.textContent = firstLines[pIdx] || 'Unsynced lyrics';
+        expLyricNextEl.textContent = firstLines[pIdx + 1] || '';
+        if (forceRender) {
+          miniSpotifyFeedEl.textContent = currentLyrics.plainLyrics;
+          expSpotifyFeedEl.textContent = currentLyrics.plainLyrics;
+        }
+      }
+      return;
+    }
+
     if (forceRender || lastRenderedLineIdx !== -3) {
       lastRenderedLineIdx = -3;
       compactWordSpans = [];
@@ -522,29 +550,16 @@ function renderLyricsAtPosition(posMs, forceRender = false) {
       activeWordTimings = null;
       prevLineEl.textContent = '';
 
-      if (currentLyrics.plainLyrics && typeof currentLyrics.plainLyrics === 'string') {
-        const firstLines = currentLyrics.plainLyrics
-          .split(/\r?\n/)
-          .map((l) => l.trim())
-          .filter(Boolean);
-        currentLineEl.textContent = firstLines[0] || 'Unsynced lyrics';
-        nextLineEl.textContent = firstLines[1] || 'Open ⚙ Studio → LRC Editor to stamp times';
-        expLyricEl.textContent = firstLines[0] || 'Unsynced lyrics';
-        expLyricNextEl.textContent = firstLines[1] || '';
-        miniSpotifyFeedEl.textContent = currentLyrics.plainLyrics;
-        expSpotifyFeedEl.textContent = currentLyrics.plainLyrics;
-      } else {
-        const isRadio = currentTrackMeta.activeOrigin === 'radio';
-        const msg = isRadio
-          ? `${currentTrackMeta.title} • ${currentTrackMeta.artist}`
-          : (currentLyrics.status === 'error' ? 'Lyrics unavailable (offline)' : 'No synced lyrics • Click ⚙ to add');
-        currentLineEl.textContent = msg;
-        nextLineEl.textContent = currentLyrics.title ? `${currentLyrics.title} — ${currentLyrics.artist}` : '';
-        expLyricEl.textContent = msg;
-        expLyricNextEl.textContent = '';
-        miniSpotifyFeedEl.textContent = msg;
-        expSpotifyFeedEl.textContent = msg;
-      }
+      const isRadio = currentTrackMeta.activeOrigin === 'radio';
+      const msg = isRadio
+        ? `${currentTrackMeta.title} • ${currentTrackMeta.artist}`
+        : (currentLyrics.status === 'error' ? 'Lyrics unavailable (offline)' : 'No synced lyrics • Click ⚙ to add');
+      currentLineEl.textContent = msg;
+      nextLineEl.textContent = currentLyrics.title ? `${currentTrackMeta.title || currentLyrics.title} — ${currentLyrics.artist}` : '';
+      expLyricEl.textContent = msg;
+      expLyricNextEl.textContent = '';
+      miniSpotifyFeedEl.textContent = msg;
+      expSpotifyFeedEl.textContent = msg;
     }
     return;
   }

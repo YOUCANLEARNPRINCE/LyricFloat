@@ -45,3 +45,16 @@ test('PlaybackClock applies user timingOffsetMs', () => {
   clock.sync(10000, true, 1.0, 1000);
   assert.equal(clock.getPositionMs(1500), 10200);
 });
+
+test('PlaybackClock ignores repeated stale 0ms updates but allows genuine seek to 0', () => {
+  const clock = new PlaybackClock();
+  clock.sync(0, true, 1.0, 1000);
+  // 3 seconds later, player still reports stale 0ms
+  clock.sync(0, true, 1.0, 4000);
+  assert.equal(clock.getPositionMs(4000), 3000);
+
+  // Genuine seek to 0 after non-zero progress
+  clock.sync(12000, true, 1.0, 5000);
+  clock.sync(0, true, 1.0, 6000);
+  assert.equal(clock.getPositionMs(6000), 0);
+});
