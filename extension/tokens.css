@@ -1,0 +1,32 @@
+/* LyricFloat v2.1 Shared Design Tokens (Desktop + Extension) */
+:root {
+  --lf-bg: #08090c;
+  --lf-bg-elevated: #0e1016;
+  --lf-surface: rgba(255, 255, 255, 0.05);
+  --lf-surface-hover: rgba(255, 255, 255, 0.09);
+  --lf-border: rgba(255, 255, 255, 0.11);
+  --lf-border-strong: rgba(255, 255, 255, 0.22);
+
+  --lf-text: #f4f4f6;
+  --lf-text-muted: #9399a8;
+  --lf-text-dim: #5e6473;
+
+  --lf-accent: #38bdf8;
+  --lf-accent-soft: rgba(56, 189, 248, 0.16);
+  --lf-green: #34d399;
+  --lf-amber: #f59e0b;
+  --lf-red: #ef4444;
+
+  --lf-radius-pill: 999px;
+  --lf-radius-card: 22px;
+  --lf-radius-panel: 14px;
+  --lf-radius-ctrl: 10px;
+
+  --lf-font-sans: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --lf-font-text: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --lf-font-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+
+.lf-tabular {
+  font-variant-numeric: tabular-nums;
+}

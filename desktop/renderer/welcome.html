@@ -7,18 +7,19 @@
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none';"
   />
   <title>Welcome to LyricFloat</title>
+  <link rel="stylesheet" href="tokens.css" />
   <style>
     :root {
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.18);
+      --accent: var(--lf-accent);
+      --accent-soft: var(--lf-accent-soft);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      font-family: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-      color: #ededf0;
+      font-family: var(--lf-font-sans);
+      color: var(--lf-text);
       background:
         radial-gradient(460px circle at 15% 15%, rgba(56, 189, 248, 0.20), transparent 55%),
         radial-gradient(420px circle at 85% 85%, rgba(139, 92, 246, 0.20), transparent 55%),

@@ -112,3 +112,11 @@ test('Hybrid Glass SVG refraction filter and prefers-reduced-motion support are 
   assert.ok(html.includes('<feImage') && html.includes('<feDisplacementMap'));
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 });
+
+test('shared tokens.css is identical across desktop and extension, and Motion bundle exists', () => {
+  const desktopTokens = fs.readFileSync(path.join(__dirname, '../desktop/renderer/tokens.css'), 'utf8');
+  const extTokens = fs.readFileSync(path.join(__dirname, '../extension/tokens.css'), 'utf8');
+  assert.equal(desktopTokens, extTokens);
+  const motionBundle = path.join(__dirname, '../desktop/renderer/vendor/motion.min.js');
+  assert.ok(fs.existsSync(motionBundle) && fs.statSync(motionBundle).size > 1024);
+});

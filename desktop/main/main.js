@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const {
   app,
@@ -125,6 +126,12 @@ function createTrayIcon() {
   }
 
   return nativeImage.createFromBuffer(buf, { width: size, height: size });
+}
+
+function getWin11MicaOptions() {
+  if (process.platform !== 'win32') return {};
+  const build = Number((os.release().split('.')[2]) || 0);
+  return build >= 22000 ? { backgroundMaterial: 'mica' } : {};
 }
 
 function getAppIcon() {
@@ -505,6 +512,7 @@ function openSettingsWindow(initialTab = 'vibe') {
     minimizable: true,
     maximizable: false,
     backgroundColor: '#111216',
+    ...getWin11MicaOptions(),
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
       contextIsolation: true,
@@ -546,6 +554,7 @@ function openWelcomeWindow() {
     minimizable: true,
     frame: false,
     backgroundColor: '#090b10',
+    ...getWin11MicaOptions(),
     title: 'Welcome to LyricFloat',
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),

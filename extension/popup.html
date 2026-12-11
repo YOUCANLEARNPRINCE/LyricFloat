@@ -3,60 +3,134 @@
 <head>
   <meta charset="UTF-8" />
   <title>LyricFloat</title>
+  <link rel="stylesheet" href="tokens.css" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      width: 276px;
+      width: 286px;
       padding: 14px;
-      background:
-        radial-gradient(220px circle at 15% 10%, rgba(56, 189, 248, 0.14), transparent 60%),
-        linear-gradient(165deg, rgba(16, 20, 32, 0.96), rgba(9, 11, 18, 0.98));
-      color: #ededf0;
-      font-family: "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+      background: var(--lf-bg);
+      color: var(--lf-text);
+      font-family: var(--lf-font-text);
       font-size: 12.5px;
+      -webkit-font-smoothing: antialiased;
     }
-    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .title { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13.5px;
+      letter-spacing: -0.01em;
+    }
+    .brand-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--lf-text);
+      color: var(--lf-bg);
+      display: grid;
+      place-items: center;
+    }
     .pill {
-      padding: 2px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
-      background: rgba(255,255,255,0.08); color: #cbd5e1;
+      padding: 2px 9px;
+      border-radius: var(--lf-radius-pill);
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--lf-surface);
+      border: 1px solid var(--lf-border);
+      color: var(--lf-text-muted);
     }
-    .pill.ok { background: rgba(52, 211, 153, 0.16); color: #34d399; }
-    .pill.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .pill.ok {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.3);
+      color: var(--lf-green);
+    }
+    .pill.warn {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.3);
+      color: var(--lf-amber);
+    }
     .steps {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255,255,255,0.12);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.20);
-      border-radius: 12px;
-      padding: 4px 11px;
-      margin-bottom: 10px;
+      background: var(--lf-bg-elevated);
+      border: 1px solid var(--lf-border);
+      border-radius: var(--lf-radius-panel);
+      padding: 2px 12px;
+      margin-bottom: 12px;
     }
     .step {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
     .step:last-child { border-bottom: none; }
     .step-info { min-width: 0; flex: 1; }
-    .label { font-size: 10.5px; color: #94a3b8; }
-    .val { font-weight: 600; font-size: 12px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
-    .dot { width: 8px; height: 8px; border-radius: 99px; background: #64748b; flex-shrink: 0; }
-    .dot.ok { background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.65); }
-    .dot.warn { background: #f59e0b; }
-    button {
-      width: 100%; padding: 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16);
-      background: rgba(255,255,255,0.08); color: #fff; font-size: 12px; font-weight: 600;
-      cursor: pointer;
+    .label {
+      font-family: var(--lf-font-mono);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--lf-text-dim);
     }
-    button:hover { background: rgba(255,255,255,0.16); }
+    .val {
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--lf-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--lf-text-dim);
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--lf-green); box-shadow: 0 0 8px rgba(52, 211, 153, 0.65); }
+    .dot.warn { background: var(--lf-amber); }
+    button {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: var(--lf-radius-ctrl);
+      border: 1px solid var(--lf-border-strong);
+      background: var(--lf-surface);
+      color: var(--lf-text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    button:hover { background: var(--lf-surface-hover); border-color: rgba(255, 255, 255, 0.28); }
+    .foot {
+      margin-top: 10px;
+      font-family: var(--lf-font-mono);
+      font-size: 10px;
+      color: var(--lf-text-dim);
+      text-align: center;
+    }
   </style>
 </head>
 <body>
   <div class="header">
-    <span class="title">LyricFloat v2.0</span>
+    <span class="brand">
+      <span class="brand-icon" aria-hidden="true">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+        </svg>
+      </span>
+      <span class="title">LyricFloat v2.1</span>
+    </span>
     <span id="statusPill" class="pill">Checking...</span>
   </div>
   <div class="steps">
@@ -83,9 +157,7 @@
     </div>
   </div>
   <button id="reconnectBtn" type="button">Reconnect LyricFloat</button>
-  <div style="margin-top:9px;font-size:10px;color:#64748b;text-align:center;">
-    Local-only &bull; &copy; 2026 PrinceVadukul
-  </div>
+  <div class="foot">Local-only &bull; &copy; 2026 PrinceVadukul</div>
   <script src="popup.js"></script>
 </body>
 </html>

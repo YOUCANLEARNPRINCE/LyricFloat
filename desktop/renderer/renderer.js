@@ -79,6 +79,20 @@ let islandToastTimer = null;
 let lastNotchTrackKey = '';
 let lastNotchVolBucket = -1;
 
+function springAnimate(el, keyframes, options = {}) {
+  if (!el || !window.Motion || typeof window.Motion.animate !== 'function') return null;
+  const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) return null;
+  try {
+    const springOpts = typeof window.Motion.spring === 'function'
+      ? { easing: window.Motion.spring({ stiffness: options.stiffness || 420, damping: options.damping || 32, mass: options.mass || 0.85 }) }
+      : { duration: 0.22 };
+    return window.Motion.animate(el, keyframes, springOpts);
+  } catch {
+    return null;
+  }
+}
+
 function showIslandToast({ iconSvg = '', label = '', progressRatio = null, valueText = '', durationMs = 1700 }) {
   if (!widgetEl.classList.contains('island-mode') || isExpanded) return;
   if (islandToastTimer) clearTimeout(islandToastTimer);
@@ -94,6 +108,10 @@ function showIslandToast({ iconSvg = '', label = '', progressRatio = null, value
   islandToastValEl.textContent = valueText || '';
   islandToastEl.hidden = false;
   widgetEl.classList.add('has-toast');
+  springAnimate(islandToastEl, {
+    opacity: [0, 1],
+    transform: ['translateY(-5px) scale(0.95)', 'translateY(0px) scale(1)']
+  }, { stiffness: 460, damping: 30 });
 
   islandToastTimer = setTimeout(() => {
     islandToastTimer = null;
@@ -460,6 +478,10 @@ function setExpandedUI(expanded) {
   updateProgressBars(curPos);
   applyVolumeUI(currentVolumeRatio, currentMuted);
   renderLyricsAtPosition(curPos, true);
+  springAnimate(isExpanded ? expandedViewEl : compactViewEl, {
+    opacity: [0.45, 1],
+    transform: ['scale(0.965)', 'scale(1)']
+  }, { stiffness: 410, damping: 32 });
 }
 
 function setHudEditUI(active) {
@@ -1349,6 +1371,17 @@ async function init() {
         triggerPetPeek();
       }
     }, 15000);
+  }
+
+  for (const btn of document.querySelectorAll('.exp-btn')) {
+    btn.addEventListener('pointerdown', () => {
+      springAnimate(btn, { transform: ['scale(1)', 'scale(0.91)'] }, { stiffness: 560, damping: 28 });
+    });
+    const releaseBtn = () => {
+      springAnimate(btn, { transform: ['scale(0.91)', 'scale(1)'] }, { stiffness: 460, damping: 26 });
+    };
+    btn.addEventListener('pointerup', releaseBtn);
+    btn.addEventListener('pointercancel', releaseBtn);
   }
 
   const glassLensEl = document.getElementById('glass-lens');
