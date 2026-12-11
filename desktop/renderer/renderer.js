@@ -84,10 +84,12 @@ function springAnimate(el, keyframes, options = {}) {
   const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) return null;
   try {
-    const springOpts = typeof window.Motion.spring === 'function'
-      ? { easing: window.Motion.spring({ stiffness: options.stiffness || 420, damping: options.damping || 32, mass: options.mass || 0.85 }) }
-      : { duration: 0.22 };
-    return window.Motion.animate(el, keyframes, springOpts);
+    return window.Motion.animate(el, keyframes, {
+      type: 'spring',
+      stiffness: options.stiffness || 420,
+      damping: options.damping || 32,
+      mass: options.mass || 0.85
+    });
   } catch {
     return null;
   }
