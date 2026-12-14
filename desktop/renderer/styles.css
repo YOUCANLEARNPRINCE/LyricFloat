@@ -3,7 +3,7 @@
   --ambient-opacity: 0.45;
   --frost-blur: 14px;
   --font-size: 16px;
-  --font-family: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-family: var(--lf-font-sans, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif);
   --font-weight: 600;
   --font-style: normal;
   --text-align: left;

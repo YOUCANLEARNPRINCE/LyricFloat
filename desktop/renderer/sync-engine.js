@@ -38,6 +38,7 @@
       this.playbackRate = 1.0;
       this.isPlaying = false;
       this.timingOffsetMs = 0;
+      this.lastIncomingPos = 0;
     }
 
     setTimingOffset(offsetMs) {
@@ -55,12 +56,14 @@
 
       const stateChanged = Boolean(isPlaying) !== this.isPlaying;
       const driftMs = Math.abs(incomingPos - currentPos);
+      const staleZero = this.isPlaying && isPlaying && incomingPos === 0 && this.lastIncomingPos === 0 && currentPos > 1500;
 
-      if (stateChanged || !this.isPlaying || driftMs > DRIFT_SNAP_THRESHOLD_MS) {
+      if (!staleZero && (stateChanged || !this.isPlaying || driftMs > DRIFT_SNAP_THRESHOLD_MS)) {
         this.anchorPosMs = incomingPos;
         this.anchorPerfMs = nowPerfMs;
       }
 
+      this.lastIncomingPos = incomingPos;
       this.isPlaying = Boolean(isPlaying);
       this.playbackRate = rate;
     }
@@ -70,6 +73,7 @@
       this.anchorPerfMs = 0;
       this.playbackRate = 1.0;
       this.isPlaying = false;
+      this.lastIncomingPos = 0;
     }
 
     getPositionMs(nowPerfMs = 0) {

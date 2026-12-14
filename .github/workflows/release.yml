@@ -39,8 +39,8 @@ jobs:
       - name: Include signed Android APK and generate checksums
         shell: pwsh
         run: |
-          if (Test-Path "release/LyricFloat-v1.0.0.apk") {
-            Copy-Item "release/LyricFloat-v1.0.0.apk" "release/dist/LyricFloat-v1.0.0.apk" -Force
+          Get-ChildItem "release\LyricFloat-v*.apk" -ErrorAction SilentlyContinue | ForEach-Object {
+            Copy-Item $_.FullName "release\dist\$($_.Name)" -Force
           }
           npm --prefix desktop run release:prep
 

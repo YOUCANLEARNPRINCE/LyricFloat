@@ -3,11 +3,13 @@ package com.princevadukul.lyricfloat
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -23,6 +25,7 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -83,6 +86,7 @@ class FloatingLyricsService : Service() {
     private var extUpdatedAt = 0L
     private var extPlaying = false
     private var lastFetchedKey = ""
+    private var tickRunning = false
 
     private val externalReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -105,36 +109,55 @@ class FloatingLyricsService : Service() {
                 lastFetchedKey = key
                 fetchLyrics(title, artist, dur)
             }
+            syncTickLoop()
+            updateOverlayText()
             broadcastUiState()
         }
     }
 
     private val tickRunnable = object : Runnable {
         override fun run() {
-            if (extPlaying && lrcLines.isNotEmpty()) {
-                val nowPos = extPosMs + (System.currentTimeMillis() - extUpdatedAt)
-                val active = lrcLines.lastOrNull { it.timeMs <= nowPos }
-                if (active != null && active.text != currentLyric) {
-                    currentLyric = active.text
-                    updateOverlayText()
-                    broadcastUiState()
-                }
+            if (!extPlaying || lrcLines.isEmpty()) {
+                tickRunning = false
+                return
+            }
+            val nowPos = extPosMs + (System.currentTimeMillis() - extUpdatedAt)
+            val active = lrcLines.lastOrNull { it.timeMs <= nowPos }
+            if (active != null && active.text != currentLyric) {
+                currentLyric = active.text
+                updateOverlayText()
+                broadcastUiState()
             }
             handler.postDelayed(this, 250)
+        }
+    }
+
+    private fun syncTickLoop() {
+        val shouldRun = extPlaying && lrcLines.isNotEmpty()
+        if (shouldRun && !tickRunning) {
+            tickRunning = true
+            handler.post(tickRunnable)
+        } else if (!shouldRun && tickRunning) {
+            tickRunning = false
+            handler.removeCallbacks(tickRunnable)
         }
     }
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(101, buildNotification("LyricFloat Active"))
+        val notif = buildNotification("LyricFloat Active")
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(101, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        } else {
+            startForeground(101, notif)
+        }
         val filter = IntentFilter(ACTION_EXTERNAL_MEDIA)
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(externalReceiver, filter, RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(externalReceiver, filter)
         }
-        handler.post(tickRunnable)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -161,6 +184,7 @@ class FloatingLyricsService : Service() {
     }
 
     override fun onDestroy() {
+        tickRunning = false
         handler.removeCallbacks(tickRunnable)
         try { unregisterReceiver(externalReceiver) } catch (_: Exception) {}
         hideOverlay()
@@ -176,37 +200,53 @@ class FloatingLyricsService : Service() {
         val station = list[stationIdx % list.size]
         currentTitle = station.name
         currentArtist = station.label
-        currentLyric = "Streaming live • ${station.name}"
+        currentLyric = "Connecting • ${station.name}"
         lrcLines = emptyList()
         extPlaying = false
         radioPlaying = true
+        syncTickLoop()
         updateOverlayText()
         broadcastUiState()
 
         try {
             mediaPlayer?.release()
         } catch (_: Exception) {}
+        mediaPlayer = null
 
-        val mp = MediaPlayer().apply {
-            setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .build()
-            )
-            setDataSource(station.url)
-            setOnPreparedListener {
-                if (radioPlaying) it.start()
-                updateNotification("${station.name} (${currentCat.replaceFirstChar { c -> c.uppercase() }})")
+        try {
+            val mp = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .build()
+                )
+                setDataSource(station.url)
+                setOnPreparedListener {
+                    if (radioPlaying) {
+                        it.start()
+                        currentLyric = "Streaming live • ${station.name}"
+                        updateOverlayText()
+                        broadcastUiState()
+                        updateNotification("${station.name} (${currentCat.replaceFirstChar { c -> c.uppercase() }})")
+                    }
+                }
+                setOnErrorListener { _, _, _ ->
+                    radioPlaying = false
+                    currentLyric = "Stream unavailable — tap Next Station"
+                    updateOverlayText()
+                    broadcastUiState()
+                    true
+                }
+                prepareAsync()
             }
-            setOnErrorListener { _, _, _ ->
-                radioPlaying = false
-                broadcastUiState()
-                true
-            }
-            prepareAsync()
+            mediaPlayer = mp
+        } catch (_: Exception) {
+            radioPlaying = false
+            currentLyric = "Stream unavailable — tap Next Station"
+            updateOverlayText()
+            broadcastUiState()
         }
-        mediaPlayer = mp
     }
 
     private fun pauseRadioInternal() {
@@ -220,40 +260,91 @@ class FloatingLyricsService : Service() {
         broadcastUiState()
     }
 
+    private fun cleanTrackTitle(raw: String): String {
+        return raw
+            .replace(Regex("""\s*[\(\[](?:official\s*(?:music\s*)?video|official\s*audio|lyric\s*video|lyrics|remastered(?:\s*\d{4})?|feat\.?[^\)\]]*)[\)\]]""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+    }
+
+    private fun httpGetString(urlStr: String): String? {
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5000
+                readTimeout = 5000
+                setRequestProperty("User-Agent", "LyricFloatMobile/1.1")
+            }
+            if (conn.responseCode == 200) {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            try { conn?.disconnect() } catch (_: Exception) {}
+        }
+    }
+
     private fun fetchLyrics(title: String, artist: String, durationMs: Long) {
+        val reqKey = "$artist|$title"
         currentLyric = "Fetching lyrics..."
         updateOverlayText()
         ioPool.execute {
             try {
-                val t = URLEncoder.encode(title, "UTF-8")
+                val cleanedTitle = cleanTrackTitle(title).ifBlank { title }
+                val t = URLEncoder.encode(cleanedTitle, "UTF-8")
                 val a = URLEncoder.encode(artist, "UTF-8")
-                val d = (durationMs / 1000L).coerceAtLeast(0L)
-                val url = URL("https://lrclib.net/api/get?track_name=$t&artist_name=$a&duration=$d")
-                val conn = (url.openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 5000
-                    readTimeout = 5000
-                    setRequestProperty("User-Agent", "LyricFloatMobile/1.0")
-                }
-                if (conn.responseCode == 200) {
-                    val body = conn.inputStream.bufferedReader().readText()
-                    val json = JSONObject(body)
-                    val synced = json.optString("syncedLyrics", "")
-                    val parsed = parseLrc(synced)
-                    handler.post {
-                        lrcLines = parsed
-                        currentLyric = if (parsed.isNotEmpty()) parsed.first().text else "Synced lyrics not found"
-                        updateOverlayText()
-                        broadcastUiState()
-                    }
+                val durSec = (durationMs / 1000L).coerceAtLeast(0L)
+                val getUrl = if (durSec > 0L) {
+                    "https://lrclib.net/api/get?track_name=$t&artist_name=$a&duration=$durSec"
                 } else {
-                    handler.post {
-                        lrcLines = emptyList()
-                        currentLyric = "$title — $artist"
-                        updateOverlayText()
-                        broadcastUiState()
+                    "https://lrclib.net/api/get?track_name=$t&artist_name=$a"
+                }
+
+                var parsed: List<LrcLine> = emptyList()
+                val body = httpGetString(getUrl)
+                if (body != null) {
+                    val json = JSONObject(body)
+                    parsed = parseLrc(json.optString("syncedLyrics", ""))
+                }
+
+                // Fallback to LRCLIB /api/search if exact /api/get missed
+                if (parsed.isEmpty()) {
+                    val q = URLEncoder.encode("$cleanedTitle $artist".trim(), "UTF-8")
+                    val searchBody = httpGetString("https://lrclib.net/api/search?q=$q")
+                    if (searchBody != null) {
+                        val arr = JSONArray(searchBody)
+                        for (i in 0 until arr.length()) {
+                            val item = arr.optJSONObject(i) ?: continue
+                            val candidate = parseLrc(item.optString("syncedLyrics", ""))
+                            if (candidate.isNotEmpty()) {
+                                parsed = candidate
+                                break
+                            }
+                        }
                     }
                 }
-            } catch (_: Exception) {}
+
+                handler.post {
+                    if (lastFetchedKey != reqKey) return@post
+                    lrcLines = parsed
+                    currentLyric = if (parsed.isNotEmpty()) parsed.first().text else "$title — $artist"
+                    syncTickLoop()
+                    updateOverlayText()
+                    broadcastUiState()
+                }
+            } catch (_: Exception) {
+                handler.post {
+                    if (lastFetchedKey != reqKey) return@post
+                    lrcLines = emptyList()
+                    currentLyric = "$title — $artist"
+                    syncTickLoop()
+                    updateOverlayText()
+                    broadcastUiState()
+                }
+            }
         }
     }
 
@@ -279,12 +370,23 @@ class FloatingLyricsService : Service() {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
         val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(36, 20, 36, 20)
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(34, 18, 22, 18)
             background = GradientDrawable().apply {
                 setColor(Color.argb(232, 11, 13, 19))
                 cornerRadius = 48f
-                setStroke(2, Color.argb(70, 255, 255, 255))
+                setStroke(2, Color.argb(45, 255, 255, 255))
+            }
+        }
+
+        val textCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginEnd = 20
             }
         }
 
@@ -300,8 +402,22 @@ class FloatingLyricsService : Service() {
             textSize = 14f
             maxLines = 2
         }
-        container.addView(meta)
-        container.addView(lyric)
+        textCol.addView(meta)
+        textCol.addView(lyric)
+
+        val closeBtn = TextView(this).apply {
+            text = "×"
+            setTextColor(Color.argb(190, 226, 232, 240))
+            textSize = 18f
+            setPadding(16, 4, 12, 4)
+            setOnClickListener {
+                hideOverlay()
+                broadcastUiState()
+            }
+        }
+
+        container.addView(textCol)
+        container.addView(closeBtn)
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -349,6 +465,8 @@ class FloatingLyricsService : Service() {
             }
         } catch (_: Exception) {}
         overlayView = null
+        overlayMetaText = null
+        overlayLyricText = null
         overlayVisible = false
     }
 
@@ -377,10 +495,17 @@ class FloatingLyricsService : Service() {
     }
 
     private fun buildNotification(text: String): Notification {
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val pendingIntent = PendingIntent.getActivity(this, 0, openIntent, piFlags)
+
         return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle("LyricFloat")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentIntent(pendingIntent)
             .build()
     }
 

@@ -7,23 +7,24 @@
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src https: http: data: blob:; connect-src 'none';"
   />
   <title>LyricFloat Studio</title>
+  <link rel="stylesheet" href="tokens.css" />
   <style>
     :root {
-      --bg-app: #090b10;
+      --bg-app: var(--lf-bg);
       --bg-sidebar: rgba(255, 255, 255, 0.025);
-      --bg-panel: rgba(255, 255, 255, 0.045);
-      --bg-surface: rgba(255, 255, 255, 0.04);
-      --bg-hover: rgba(255, 255, 255, 0.075);
-      --border: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(255, 255, 255, 0.18);
-      --text-primary: #ededf0;
-      --text-secondary: #9aa1b2;
-      --text-muted: #656c7d;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.18);
-      --green: #34d399;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --bg-panel: var(--lf-surface);
+      --bg-surface: var(--lf-surface);
+      --bg-hover: var(--lf-surface-hover);
+      --border: var(--lf-border);
+      --border-strong: var(--lf-border-strong);
+      --text-primary: var(--lf-text);
+      --text-secondary: var(--lf-text-muted);
+      --text-muted: var(--lf-text-dim);
+      --accent: var(--lf-accent);
+      --accent-soft: var(--lf-accent-soft);
+      --green: var(--lf-green);
+      --amber: var(--lf-amber);
+      --red: var(--lf-red);
     }
 
     * {
@@ -47,7 +48,7 @@
         radial-gradient(540px circle at 70% 90%, rgba(236, 72, 153, 0.12), transparent 58%),
         var(--bg-app);
       color: var(--text-primary);
-      font-family: "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: var(--lf-font-text);
       font-size: 13px;
       user-select: none;
       -webkit-font-smoothing: antialiased;

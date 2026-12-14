@@ -1,6 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+fun signingProp(key: String, fallback: String = ""): String {
+    return (System.getenv(key) ?: localProps.getProperty(key) ?: fallback).trim()
 }
 
 android {
@@ -11,16 +22,16 @@ android {
         applicationId = "com.princevadukul.lyricfloat"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     signingConfigs {
         create("release") {
             storeFile = file("../lyricfloat-release.jks")
-            storePassword = "lyricfloat2026"
-            keyAlias = "lyricfloat"
-            keyPassword = "lyricfloat2026"
+            storePassword = signingProp("LYRICFLOAT_STORE_PASSWORD")
+            keyAlias = signingProp("LYRICFLOAT_KEY_ALIAS", "lyricfloat")
+            keyPassword = signingProp("LYRICFLOAT_KEY_PASSWORD")
             enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true

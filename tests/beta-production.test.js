@@ -53,7 +53,7 @@ test('V2 Beta settings defaults match approved configuration', () => {
   assert.equal(DEFAULT_SETTINGS.appearance.glassTheme, 'obsidian');
 });
 
-test('extension manifest declares v2.0.0 and valid 16/48/128 icon files', () => {
+test('extension manifest version matches desktop package.json and declares valid 16/48/128 icon files', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../desktop/package.json'), 'utf8'));
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../extension/manifest.json'), 'utf8'));
   assert.equal(manifest.version, pkg.version);

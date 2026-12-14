@@ -24,6 +24,8 @@
 
   let svgRoot = null;
   let uid = 0;
+  const mapCache = new Map();
+  const MAX_MAP_CACHE = 8;
 
   function isChromium() {
     if (typeof navigator === 'undefined') return false;
@@ -169,7 +171,15 @@
       const key = [W, H, R, bezel].join('|');
       if (key !== lastKey) {
         lastKey = key;
-        const url = buildDisplacementMap(W, H, R, bezel);
+        let url = mapCache.get(key);
+        if (!url) {
+          url = buildDisplacementMap(W, H, R, bezel);
+          if (mapCache.size >= MAX_MAP_CACHE) {
+            const oldestKey = mapCache.keys().next().value;
+            mapCache.delete(oldestKey);
+          }
+          mapCache.set(key, url);
+        }
         parts.map.setAttribute('width', W);
         parts.map.setAttribute('height', H);
         parts.map.setAttribute('href', url);

@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const {
   app,
@@ -90,6 +91,7 @@ let latestChromeAt = 0;
 let latestSmtcPayload = null;
 let latestSystemAudio = { volume: 1, muted: false };
 let activeMediaOrigin = 'none';
+let lastSentRadioCmdKey = '';
 
 function createTrayIcon() {
   const size = 16;
@@ -124,6 +126,12 @@ function createTrayIcon() {
   }
 
   return nativeImage.createFromBuffer(buf, { width: size, height: size });
+}
+
+function getWin11MicaOptions() {
+  if (process.platform !== 'win32') return {};
+  const build = Number((os.release().split('.')[2]) || 0);
+  return build >= 22000 ? { backgroundMaterial: 'mica' } : {};
 }
 
 function getAppIcon() {
@@ -504,6 +512,7 @@ function openSettingsWindow(initialTab = 'vibe') {
     minimizable: true,
     maximizable: false,
     backgroundColor: '#111216',
+    ...getWin11MicaOptions(),
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
       contextIsolation: true,
@@ -545,6 +554,7 @@ function openWelcomeWindow() {
     minimizable: true,
     frame: false,
     backgroundColor: '#090b10',
+    ...getWin11MicaOptions(),
     title: 'Welcome to LyricFloat',
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
@@ -1156,13 +1166,14 @@ function setupIpc() {
 
   ipcMain.on('radio:set-category', (_event, category) => {
     if (!radioService || typeof category !== 'string') return;
-    const curSource = settingsStore.get().lyrics.mediaSource;
-    const nextSource = curSource === 'smtc' || curSource === 'chrome' ? 'auto' : curSource;
     const updated = settingsStore.update({
-      lyrics: { mediaSource: nextSource },
-      radio: { category, enabled247: true }
+      radio: { category }
     });
-    radioService.setCategory(updated.radio.category);
+    if (radioService.active) {
+      radioService.setCategory(updated.radio.category);
+    } else {
+      radioService.category = updated.radio.category;
+    }
     applyWindowSettings(updated);
     evaluateActiveMedia();
   });
@@ -1248,9 +1259,6 @@ async function evaluateActiveMedia() {
     } else if (smtcActive) {
       chosen = latestSmtcPayload;
       origin = 'smtc';
-    } else if (radioState && radioState.active) {
-      chosen = radioState;
-      origin = 'radio';
     }
   } else if (sourcePref === 'smtc') {
     if (smtcActive) {
@@ -1263,32 +1271,41 @@ async function evaluateActiveMedia() {
       origin = 'radio';
     }
   } else {
-    // Auto: Prefer Chrome Spotify Web -> external Windows SMTC -> 24/7 Radio
+    // Auto: Prefer Chrome Web -> external Windows SMTC -> paused Chrome/SMTC -> 24/7 Radio (only if no media)
     if (chromePlaying || (chromeFresh && (!smtcActive || smtcIsBrowser))) {
       chosen = latestChromePayload;
       origin = 'chrome';
     } else if (smtcActive && latestSmtcPayload.isPlaying) {
       chosen = latestSmtcPayload;
       origin = 'smtc';
-    } else if (radioState && radioState.active) {
-      chosen = radioState;
-      origin = 'radio';
+    } else if (chromeFresh) {
+      chosen = latestChromePayload;
+      origin = 'chrome';
     } else if (smtcActive) {
       chosen = latestSmtcPayload;
       origin = 'smtc';
+    } else if (radioState && radioState.active) {
+      chosen = radioState;
+      origin = 'radio';
     }
   }
 
-  // Keep renderer <audio> stream synced to radio state when radio is the active origin
+  // Keep renderer <audio> stream synced without spamming load() on every tick
   if (mainWindow && !mainWindow.isDestroyed()) {
     if (origin === 'radio' && radioState && radioState.active) {
-      mainWindow.webContents.send('radio:command', {
-        action: radioState.isPlaying ? 'play' : 'pause',
-        url: radioState.station.url,
-        stationId: radioState.station.id,
-        category: radioState.category
-      });
-    } else {
+      const action = radioState.isPlaying ? 'play' : 'pause';
+      const nextKey = `${action}|${radioState.station.id}|${radioState.station.url}`;
+      if (nextKey !== lastSentRadioCmdKey) {
+        lastSentRadioCmdKey = nextKey;
+        mainWindow.webContents.send('radio:command', {
+          action,
+          url: radioState.station.url,
+          stationId: radioState.station.id,
+          category: radioState.category
+        });
+      }
+    } else if (lastSentRadioCmdKey !== 'stop') {
+      lastSentRadioCmdKey = 'stop';
       mainWindow.webContents.send('radio:command', { action: 'stop' });
     }
   }
@@ -1354,9 +1371,9 @@ async function evaluateActiveMedia() {
   const hasDur = Number(durationMs) > 1000;
 
   if (baseKey === currentTrackBaseKey) {
-    if (!currentTrackHadDuration && hasDur) {
-      currentTrackHadDuration = true;
-      if (!latestLyrics || latestLyrics.status === 'not_found') {
+    if ((!currentTrackHadDuration && hasDur) || (latestLyrics && latestLyrics.status === 'error')) {
+      if (hasDur) currentTrackHadDuration = true;
+      if (!latestLyrics || latestLyrics.status === 'not_found' || latestLyrics.status === 'error') {
         await fetchAndBroadcastTrackLyrics({ baseKey, title, artist, album, durationMs });
       }
     }
@@ -1455,6 +1472,9 @@ app.whenReady().then(() => {
   winMediaBridge.on('smtc', (smtcState) => {
     latestSmtcPayload = smtcState;
     evaluateActiveMedia();
+  });
+  winMediaBridge.on('stderr', (errText) => {
+    writeDiagLog(`winmedia stderr: ${errText}`);
   });
   try {
     winMediaBridge.start();
