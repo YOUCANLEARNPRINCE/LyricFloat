@@ -102,3 +102,36 @@ test('WsBridge completes RFC-6455 handshake, validates PLAYBACK_STATE, and broad
     bridge.stop();
   }
 });
+
+test('WsBridge rejects unauthorized web page Origin headers with 403', async () => {
+  const bridge = new WsBridge(0);
+  await new Promise((resolve) => {
+    bridge.once('listening', resolve);
+    bridge.start();
+  });
+
+  const { port } = bridge.server.address();
+  try {
+    const client = net.createConnection({ host: '127.0.0.1', port });
+    const secKey = crypto.randomBytes(16).toString('base64');
+    const responseText = await new Promise((resolve, reject) => {
+      client.once('connect', () => {
+        client.write(
+          `GET / HTTP/1.1\r\n` +
+          `Host: 127.0.0.1:${port}\r\n` +
+          `Origin: https://untrusted.example\r\n` +
+          `Upgrade: websocket\r\n` +
+          `Connection: Upgrade\r\n` +
+          `Sec-WebSocket-Key: ${secKey}\r\n` +
+          `Sec-WebSocket-Version: 13\r\n\r\n`
+        );
+      });
+      client.once('data', (chunk) => resolve(chunk.toString('utf8')));
+      client.once('error', reject);
+    });
+    assert.ok(responseText.includes('403 Forbidden'));
+    client.destroy();
+  } finally {
+    bridge.stop();
+  }
+});

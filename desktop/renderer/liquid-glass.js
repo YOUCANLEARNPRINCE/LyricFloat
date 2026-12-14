@@ -24,6 +24,8 @@
 
   let svgRoot = null;
   let uid = 0;
+  const mapCache = new Map();
+  const MAX_MAP_CACHE = 8;
 
   function isChromium() {
     if (typeof navigator === 'undefined') return false;
@@ -155,7 +157,6 @@
     let lastKey = '';
     let raf = 0;
     let resizeTimer = null;
-    const mapCache = new Map();
 
     function render() {
       raf = 0;
@@ -173,7 +174,10 @@
         let url = mapCache.get(key);
         if (!url) {
           url = buildDisplacementMap(W, H, R, bezel);
-          if (mapCache.size > 16) mapCache.clear();
+          if (mapCache.size >= MAX_MAP_CACHE) {
+            const oldestKey = mapCache.keys().next().value;
+            mapCache.delete(oldestKey);
+          }
           mapCache.set(key, url);
         }
         parts.map.setAttribute('width', W);
@@ -189,10 +193,9 @@
       parts.blur.setAttribute('stdDeviation', opts.blur);
       parts.sat.setAttribute('values', opts.saturation);
 
-      const targetFilter = 'url(#' + id + ')';
-      if (element.style.backdropFilter !== targetFilter) {
-        element.style.backdropFilter = targetFilter;
-      }
+      element.style.backdropFilter = 'none';
+      void element.offsetWidth;
+      element.style.backdropFilter = 'url(#' + id + ')';
     }
 
     function schedule() {

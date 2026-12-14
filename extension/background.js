@@ -12,6 +12,7 @@ const SUPPORTED_URLS = [
 
 let ws = null;
 let wsConnected = false;
+let wsKeepaliveTimer = null;
 let nativePort = null;
 let reconnectTimer = null;
 let reconnectDelayMs = 1000;
@@ -25,6 +26,28 @@ function forwardCommandToActiveTab(msg) {
   }
 }
 
+function stopWsKeepalive() {
+  if (wsKeepaliveTimer) {
+    clearInterval(wsKeepaliveTimer);
+    wsKeepaliveTimer = null;
+  }
+}
+
+function startWsKeepalive() {
+  stopWsKeepalive();
+  wsKeepaliveTimer = setInterval(() => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      try {
+        ws.send(JSON.stringify({ v: 1, type: 'PING', sentAt: Date.now() }));
+      } catch {
+        stopWsKeepalive();
+      }
+    } else {
+      stopWsKeepalive();
+    }
+  }, 20000);
+}
+
 function connectWebSocket() {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
     return;
@@ -36,6 +59,7 @@ function connectWebSocket() {
     socket.addEventListener('open', () => {
       wsConnected = true;
       reconnectDelayMs = 1000;
+      startWsKeepalive();
     });
 
     socket.addEventListener('message', (event) => {
@@ -47,6 +71,7 @@ function connectWebSocket() {
 
     socket.addEventListener('close', () => {
       if (ws === socket) {
+        stopWsKeepalive();
         ws = null;
         wsConnected = false;
         scheduleReconnect();

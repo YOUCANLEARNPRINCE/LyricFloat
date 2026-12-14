@@ -80,6 +80,12 @@ function decodeWsFrames(buffer) {
   return { frames, remaining: buffer.subarray(offset), error: null };
 }
 
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  if (typeof origin !== 'string') return false;
+  return origin.startsWith('chrome-extension://') || origin.startsWith('edge-extension://');
+}
+
 class WsBridge extends EventEmitter {
   constructor(port = DEFAULT_WS_PORT) {
     super();
@@ -99,6 +105,14 @@ class WsBridge extends EventEmitter {
     });
 
     this.server.on('upgrade', (req, socket) => {
+      const origin = req.headers.origin;
+      if (!isAllowedOrigin(origin)) {
+        try {
+          socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+        } catch {}
+        socket.destroy();
+        return;
+      }
       const key = req.headers['sec-websocket-key'];
       if (!key || typeof key !== 'string') {
         socket.destroy();
@@ -145,11 +159,13 @@ class WsBridge extends EventEmitter {
             return;
           }
           if (frame.opcode === 0x9) {
-            // Ping -> Pong
-            try {
-              const pong = Buffer.concat([Buffer.from([0x8a, frame.payload.length]), frame.payload]);
-              socket.write(pong);
-            } catch {}
+            // Ping -> Pong (RFC 6455 control frames max 125 bytes)
+            if (frame.payload.length <= 125) {
+              try {
+                const pong = Buffer.concat([Buffer.from([0x8a, frame.payload.length]), frame.payload]);
+                socket.write(pong);
+              } catch {}
+            }
             continue;
           }
           if (frame.opcode === 0x1) {

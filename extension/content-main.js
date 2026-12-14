@@ -16,6 +16,11 @@
 
   function findActiveMediaElement() {
     let fallback = null;
+    for (const el of trackedMediaElements) {
+      if (!el || !el.isConnected) {
+        trackedMediaElements.delete(el);
+      }
+    }
     const all = new Set(trackedMediaElements);
     try {
       for (const el of document.querySelectorAll('video, audio')) {
@@ -142,7 +147,10 @@
         ? document.querySelector('ytmusic-player-bar .byline a') || document.querySelector('ytmusic-player-bar .byline')
         : document.querySelector('ytd-watch-metadata #channel-name a');
       const title = titleEl ? titleEl.textContent.trim() : '';
-      const artist = artistEl ? artistEl.textContent.trim() : (site === 'youtube' ? 'YouTube' : '');
+      let artist = artistEl ? artistEl.textContent.trim() : (site === 'youtube' ? 'YouTube' : '');
+      if (site === 'ytmusic' && artist.includes('•')) {
+        artist = artist.split('•')[0].trim();
+      }
       const durationMs = mediaEl && Number.isFinite(mediaEl.duration) && mediaEl.duration > 0 ? Math.round(mediaEl.duration * 1000) : null;
       const positionMs = mediaEl && Number.isFinite(mediaEl.currentTime) ? Math.round(mediaEl.currentTime * 1000) : null;
       const isPlaying = mediaEl ? !mediaEl.paused : null;
@@ -295,8 +303,8 @@
     const seeked = Math.abs(snap.payload.positionMs - expectedPosMs) > 500;
 
     if (!force && !trackChanged && !artChanged && !playChanged && !volChanged && !seeked) {
-      if (!snap.payload.isPlaying && now - lastEmittedAt < 5000) return;
-      if (snap.payload.isPlaying && now - lastEmittedAt < 400) return;
+      if (!snap.payload.isPlaying) return;
+      if (now - lastEmittedAt < 400) return;
     }
 
     lastTrackKey = snap.trackKey;
