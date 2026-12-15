@@ -3,7 +3,7 @@
   --ambient-opacity: 0.45;
   --frost-blur: 14px;
   --font-size: 16px;
-  --font-family: var(--lf-font-sans, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif);
+  --font-family: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --font-weight: 600;
   --font-style: normal;
   --text-align: left;
@@ -456,7 +456,9 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 .hud-stack {
   flex: 1;
   min-width: 0;
+  max-width: 100%;
   height: 100%;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -536,6 +538,11 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   flex-wrap: nowrap;
   justify-content: var(--flex-align);
   gap: 0.27em;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .lyric-current.line-animate {
@@ -547,6 +554,11 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   font-weight: 400;
   color: rgba(255, 255, 255, 0.62);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 @keyframes lineCascade {
