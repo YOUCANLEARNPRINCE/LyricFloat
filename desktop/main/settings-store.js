@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     soundTarget: 'system'
   },
   appearance: {
-    backgroundOpacity: 0.34,
+    backgroundOpacity: 0.14,
     fontSize: 16,
     fontFamily: '"SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
     fontWeight: 600,
@@ -36,13 +36,13 @@ const DEFAULT_SETTINGS = Object.freeze({
     glowIntensity: 0.30,
     showPreviousLine: false,
     showNextLine: true,
-    borderRadius: 22,
+    borderRadius: 18,
     bevelDepth: 24,
     refractionScale: 0,
     aberration: 0,
-    aberrationOpacity: 0.72,
-    frostBlur: 14,
-    ambientCoverOpacity: 0.45,
+    aberrationOpacity: 0.18,
+    frostBlur: 6,
+    ambientCoverOpacity: 0.20,
     darkGlassTint: true,
     glassTheme: 'obsidian',
     adaptiveAccent: true
@@ -55,7 +55,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     showMiniProgress: true,
     miniPetEnabled: true,
     hudOrder: ['meta', 'lyrics', 'progress'],
-    paddingX: 16,
+    paddingX: 20,
     paddingY: 10
   },
   lyrics: {
@@ -68,7 +68,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     timingOffsetMs: 0
   },
   system: {
-    extensionId: 'dobajogdagfhpmdgdiilepdbmjghjbpm',
+    extensionId: '',
     onboardingDone: false
   },
   radio: {
