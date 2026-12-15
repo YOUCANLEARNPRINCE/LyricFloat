@@ -795,7 +795,7 @@ function createWindow() {
 
 function collectHealthStatus() {
   const s = settingsStore ? settingsStore.get() : null;
-  const extensionId = s && s.system ? s.system.extensionId : 'dobajogdagfhpmdgdiilepdbmjghjbpm';
+  const extensionId = s && s.system ? s.system.extensionId : '';
   const nativeHost = getNativeHostStatus({
     extensionId,
     localAppDataDir: process.env.LOCALAPPDATA,

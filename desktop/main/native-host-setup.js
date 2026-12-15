@@ -126,7 +126,7 @@ function discoverExtensionIds(localAppDataDir) {
 function ensureNativeHostRegistered({ extensionId, localAppDataDir, appDir, isPackaged, resourcesPath }) {
   const cleanId = typeof extensionId === 'string' && EXT_ID_RE.test(extensionId.trim())
     ? extensionId.trim()
-    : 'dobajogdagfhpmdgdiilepdbmjghjbpm';
+    : '';
 
   const discovered = discoverExtensionIds(localAppDataDir);
   const allOrigins = Array.from(new Set([cleanId, ...discovered]))
