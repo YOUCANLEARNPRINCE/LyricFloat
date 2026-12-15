@@ -12,15 +12,15 @@ const DEFAULT_SETTINGS = Object.freeze({
   window: {
     x: null,
     y: null,
-    width: 330,
-    height: 90,
+    width: 380,
+    height: 104,
     displayId: null,
     alwaysOnTop: true,
     clickThrough: false,
     hideWhenPaused: false,
     hideWhenNoLyrics: false,
     launchAtLogin: false,
-    dynamicIsland: false,
+    dynamicIsland: true,
     notchStyle: 'island',
     soundTarget: 'system'
   },
