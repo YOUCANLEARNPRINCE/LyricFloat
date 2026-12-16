@@ -121,6 +121,7 @@ test('fresh-PC portability defaults and anti-overlap CSS guards are enforced', (
   const css = fs.readFileSync(path.join(__dirname, '../desktop/renderer/styles.css'), 'utf8');
   const welcomeHtml = fs.readFileSync(path.join(__dirname, '../desktop/renderer/welcome.html'), 'utf8');
   assert.ok(css.includes('.widget.island-mode:not(.is-expanded) .lyric-next,'), 'collapsed island pill must hide secondary lyric line');
+  assert.ok(css.includes('.compact-view:not(.is-active),\n.expanded-view:not(.is-active)') || css.includes('.compact-view:not(.is-active),\r\n.expanded-view:not(.is-active)'), 'inactive view must be display:none to prevent Motion inline opacity bleed-through');
   assert.ok(css.includes('overflow-y: auto') || welcomeHtml.includes('overflow-y: auto'), 'welcome wizard must allow vertical scroll on high-DPI displays');
   assert.ok(css.includes('.exp-controls-row') && css.includes('width: 48px'), 'expanded controls + volume bar must fit within 311px meta column');
 });
