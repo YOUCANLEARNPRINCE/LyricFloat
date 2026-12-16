@@ -405,6 +405,8 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   gap: 11px;
   width: 100%;
   height: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .mini-art-wrap {
@@ -493,6 +495,9 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   align-items: var(--flex-align);
   gap: 2px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .mini-progress-track {
@@ -672,13 +677,18 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
    EXPANDED FULL LIQUID GLASS PLAYER VIEW
    ========================================================= */
 .expanded-view {
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .expanded-top {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
 }
 
 .art-wrap {
@@ -859,19 +869,23 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   margin-top: 3px;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
 }
 
 .exp-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .play-pause-btn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
   background: #ffffff;
   color: #0b101b;
@@ -955,7 +969,7 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 
 .vol-bar-hit {
   position: relative;
-  width: 56px;
+  width: 48px;
   height: 16px;
   display: flex;
   align-items: center;
@@ -1027,12 +1041,16 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 
 .exp-lyrics-box {
   padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
   gap: 2px;
   align-items: var(--flex-align);
   text-align: var(--text-align);
+  width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+  overflow: hidden;
 }
 
 .exp-lyric {
@@ -1042,12 +1060,15 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   color: var(--active-color);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   width: 100%;
+  min-width: 0;
   display: flex;
+  flex-wrap: nowrap;
   gap: 0.26em;
   justify-content: var(--flex-align);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.88);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
 }
 
 .exp-lyric-next {
@@ -1110,30 +1131,14 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 .widget.island-mode:not(.is-expanded) {
   border-radius: 999px !important;
   padding: 4px 12px !important;
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.05);
 }
 
-/* Anti-"vibe-coded" pure Apple optical hairline rim in Dynamic Island */
 .widget.island-mode::before {
-  padding: 1px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.05) 55%,
-    rgba(255, 255, 255, 0.09) 100%
-  );
-  opacity: 1;
+  display: none;
 }
 
 .widget.island-mode:not(.is-expanded) .glass-lens {
   background: linear-gradient(165deg, rgba(16, 20, 32, 0.84), rgba(9, 11, 18, 0.90));
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
 }
 
 /* Choreographed Apple Live Activity drop-in when expanding */
@@ -1247,18 +1252,10 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 }
 
 .widget.island-mode:not(.is-expanded) .lyric-prev,
+.widget.island-mode:not(.is-expanded) .lyric-next,
 .widget.island-mode:not(.is-expanded) .hud-meta-row,
 .widget.island-mode:not(.is-expanded) .mini-progress-track {
   display: none !important;
-}
-
-.widget.island-mode:not(.is-expanded) .lyric-next {
-  font-size: 10px;
-  line-height: 1.15;
-  color: rgba(255, 255, 255, 0.58);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .widget.island-mode:not(.is-expanded) .lyric-current {
@@ -1309,23 +1306,14 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   justify-content: space-between;
 }
 
-.vol-controller {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
 .vol-pct {
   font-size: 10px;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.78);
-  min-width: 28px;
+  min-width: 24px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 /* Owl Peekaboo Pet (tucked behind top edge until peeking) */
@@ -1367,21 +1355,17 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   background:
     radial-gradient(120% 80% at 18% 0%, rgba(56, 189, 248, 0.10), transparent 55%),
     linear-gradient(165deg, rgba(16, 20, 32, 0.84), rgba(9, 11, 18, 0.90));
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.30),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06);
 }
 
 .vol-controller {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 6px 2px 2px;
+  gap: 4px;
+  padding: 2px 4px 2px 2px;
   border-radius: 999px;
   background: transparent;
   border: none;
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
