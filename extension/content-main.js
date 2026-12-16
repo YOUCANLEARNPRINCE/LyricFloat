@@ -201,6 +201,10 @@
       if (label.includes('pause')) isPlaying = true;
       else if (label.includes('play')) isPlaying = false;
     }
+    if (isPlaying === null) {
+      const mediaEl = findActiveMediaElement();
+      if (mediaEl) isPlaying = !mediaEl.paused;
+    }
 
     let volume = 1.0;
     if (volRange && volRange.value !== '') {

@@ -472,18 +472,27 @@ function renderPlaceholderLyrics() {
 
 function setExpandedUI(expanded) {
   isExpanded = Boolean(expanded);
+  const activeEl = isExpanded ? expandedViewEl : compactViewEl;
+  const inactiveEl = isExpanded ? compactViewEl : expandedViewEl;
+
   widgetEl.classList.toggle('is-expanded', isExpanded);
   compactViewEl.classList.toggle('is-active', !isExpanded);
   expandedViewEl.classList.toggle('is-active', isExpanded);
+  compactViewEl.hidden = isExpanded;
+  expandedViewEl.hidden = !isExpanded;
+  inactiveEl.style.opacity = '';
+  inactiveEl.style.transform = '';
+  activeEl.style.opacity = '';
+  activeEl.style.transform = '';
+
   resizeGripEl.hidden = isExpanded;
   const curPos = clock.getPositionMs(performance.now());
   updateProgressBars(curPos);
   applyVolumeUI(currentVolumeRatio, currentMuted);
   renderLyricsAtPosition(curPos, true);
-  springAnimate(isExpanded ? expandedViewEl : compactViewEl, {
-    opacity: [0.45, 1],
-    transform: ['scale(0.965)', 'scale(1)']
-  }, { stiffness: 410, damping: 32 });
+  springAnimate(activeEl, {
+    transform: ['scale(0.97)', 'scale(1)']
+  }, { stiffness: 420, damping: 32 });
 }
 
 function setHudEditUI(active) {
