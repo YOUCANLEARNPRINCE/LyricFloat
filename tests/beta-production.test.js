@@ -112,3 +112,15 @@ test('Hybrid Glass SVG refraction filter and prefers-reduced-motion support are 
   assert.ok(html.includes('<feImage') && html.includes('<feDisplacementMap'));
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
 });
+
+test('fresh-PC portability defaults and anti-overlap CSS guards are enforced', () => {
+  assert.equal(DEFAULT_SETTINGS.window.dynamicIsland, true);
+  assert.equal(DEFAULT_SETTINGS.window.alwaysOnTop, true);
+  assert.equal(DEFAULT_SETTINGS.system.extensionId, '');
+
+  const css = fs.readFileSync(path.join(__dirname, '../desktop/renderer/styles.css'), 'utf8');
+  const welcomeHtml = fs.readFileSync(path.join(__dirname, '../desktop/renderer/welcome.html'), 'utf8');
+  assert.ok(css.includes('.widget.island-mode:not(.is-expanded) .lyric-next,'), 'collapsed island pill must hide secondary lyric line');
+  assert.ok(css.includes('overflow-y: auto') || welcomeHtml.includes('overflow-y: auto'), 'welcome wizard must allow vertical scroll on high-DPI displays');
+  assert.ok(css.includes('.exp-controls-row') && css.includes('width: 48px'), 'expanded controls + volume bar must fit within 311px meta column');
+});
