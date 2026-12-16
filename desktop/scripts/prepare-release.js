@@ -29,12 +29,7 @@ const expectedArtifacts = [
   {
     file: `LyricFloat-Extension-v${version}.zip`,
     platform: 'Chrome / Edge / Brave Extension',
-    note: 'Unzip and load via Developer Mode -> Load unpacked (or install from Chrome Web Store when published).'
-  },
-  {
-    file: `LyricFloat-v${apkVersion}.apk`,
-    platform: 'Android APK (Android 8.0+)',
-    note: 'Signed APK with Floating Pill, MediaSession sync, and 24/7 Radio.'
+    note: 'Unzip and load via Developer Mode -> Load unpacked.'
   }
 ];
 
@@ -71,9 +66,19 @@ for (const item of expectedArtifacts) {
 
 fs.writeFileSync(path.join(distDir, 'SHA256SUMS.txt'), checksumLines.join('\n') + (checksumLines.length ? '\n' : ''), 'utf8');
 
-const releaseNotes = `# LyricFloat v${version} Release
+const releaseNotes = `# LyricFloat v${version} (Latest)
 
-**Floating Liquid Glass Lyrics, Dynamic Island & 24/7 Radio for Windows, Chrome/Edge, and Android**
+**Floating Liquid Glass Lyrics, Dynamic Island & 24/7 Radio for Windows & Chromium Browsers**
+
+## What's New in v${version}
+- **Fixed UI overlapping issue** across Compact Dynamic Island Pill, Expanded Player Card, and high-DPI (125%–150%) displays.
+- **Eliminated compact/expanded view ghost bleed-through** caused by animation inline opacity styles.
+- **Deduplicated volume & transport controls CSS** and fixed Play/Pause hero button styling and right-edge lyric fade.
+- **Hardened Always-on-Top Z-order persistence** across tab/app/screen switches and \`Win+D\`.
+- **100% standalone fresh-PC defaults** with zero hardcoded machine paths or extension IDs.
+- **Faster multi-provider lyrics fallback** and locale-independent Spotify Web playback detection.
+
+> **Coming Soon:** Advanced Production Desktop App & Android APK are currently in polish and will be released soon.
 
 ## Downloads
 
@@ -86,7 +91,7 @@ Full checksums are available in \`SHA256SUMS.txt\`.
 ## Quick Start
 1. **Windows:** Download \`LyricFloat-Setup-${version}.exe\` (or \`LyricFloat-Portable-${version}.exe\`) and launch it. Works immediately with Spotify Desktop, Apple Music, YouTube Music, VLC, or built-in 24/7 Radio.
 2. **Browser Extension (Optional for Web Players):** Unzip \`LyricFloat-Extension-v${version}.zip\`, open \`chrome://extensions\`, enable **Developer mode**, and click **Load unpacked**. Connects automatically over \`ws://127.0.0.1:29741\`.
-3. **Android:** Install \`LyricFloat-v${apkVersion}.apk\`, grant **Floating Overlay** permission and **Spotify / Music App Sync** (Notification Listener) in-app.
+3. **Android APK:** Coming soon.
 
 ---
 100% Local Processing • Zero Telemetry • [Privacy Policy](../../PRIVACY.md)
