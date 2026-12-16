@@ -29,7 +29,7 @@ class LyricsEngine {
     this.cacheStore = opts.cacheStore || null;
     this.fetch = opts.fetchImpl || globalThis.fetch;
     this.userAgent = opts.userAgent || DEFAULT_USER_AGENT;
-    this.timeoutMs = opts.timeoutMs || 5000;
+    this.timeoutMs = opts.timeoutMs || 3500;
     this.rateLimitUntilMs = 0;
     this.inFlight = new Map();
     this.activeAbort = null;

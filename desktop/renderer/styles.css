@@ -891,7 +891,7 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   flex-shrink: 0;
 }
 
-.play-pause-btn {
+.ctrl-btn.play-pause-btn {
   width: 34px;
   height: 34px;
   border-radius: 999px;
@@ -901,7 +901,7 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   box-shadow: 0 4px 14px rgba(255, 255, 255, 0.22);
 }
 
-.play-pause-btn:hover {
+.ctrl-btn.play-pause-btn:hover {
   background: #e2e8f0;
   color: #0b101b;
   border-color: #e2e8f0;
@@ -963,16 +963,17 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   transform: translateY(0px) scale(0.92);
 }
 
-/* Sound / Volume Controller */
+/* Sound / Volume Controller (single deduplicated rule) */
 .vol-controller {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 8px 2px 3px;
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+  flex-shrink: 0;
 }
 
 .vol-bar-hit {
@@ -1363,17 +1364,6 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   background:
     radial-gradient(120% 80% at 18% 0%, rgba(56, 189, 248, 0.10), transparent 55%),
     linear-gradient(165deg, rgba(16, 20, 32, 0.84), rgba(9, 11, 18, 0.90));
-}
-
-.vol-controller {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 4px 2px 2px;
-  border-radius: 999px;
-  background: transparent;
-  border: none;
-  flex-shrink: 0;
 }
 
 /* ==========================================================================
