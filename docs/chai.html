@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buy Me a Chai — Support LyricFloat</title>
+  <meta name="description" content="Support independent development of LyricFloat — free, local-first floating lyrics for Windows & browsers." />
+  <meta name="theme-color" content="#08090c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #08090c;
+      --bg-elevated: #0e1016;
+      --bg-card: #11131a;
+      --hairline: rgba(255, 255, 255, 0.09);
+      --hairline-strong: rgba(255, 255, 255, 0.2);
+      --ink: #f4f4f6;
+      --ink-muted: #9399a8;
+      --ink-dim: #5e6473;
+      --warm: #f59e0b;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 0 24px; }
+
+    .topbar {
+      border-bottom: 1px solid var(--hairline);
+      background: rgba(8, 9, 12, 0.86);
+      backdrop-filter: blur(14px);
+    }
+    .topbar-inner {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .back-link {
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      transition: color 0.15s ease;
+    }
+    .back-link:hover { color: var(--ink); }
+
+    .hero {
+      padding: 64px 0 36px;
+      animation: fadeUp 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--warm);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+      margin-bottom: 14px;
+    }
+    .sub {
+      color: var(--ink-muted);
+      font-size: 16px;
+      max-width: 580px;
+    }
+
+    .chai-card {
+      margin-top: 28px;
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+      animation: fadeUp 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .chai-head {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .chai-head-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .chai-body { padding: 24px; }
+
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .tier {
+      text-align: left;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--hairline);
+      background: var(--bg-card);
+      color: var(--ink);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+    .tier:hover { border-color: var(--hairline-strong); transform: translateY(-1px); }
+    .tier.is-selected {
+      border-color: var(--warm);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .tier-name { font-weight: 600; font-size: 14.5px; margin-bottom: 4px; }
+    .tier-price { font-family: var(--mono); font-size: 13px; color: var(--warm); margin-bottom: 6px; }
+    .tier-desc { font-size: 12px; color: var(--ink-muted); }
+
+    .support-box {
+      padding: 18px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--hairline);
+      background: var(--bg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .support-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .support-val {
+      font-size: 14.5px;
+      font-weight: 500;
+      margin-top: 3px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn-solid {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid #ffffff;
+      background: #ffffff;
+      color: #08090c;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .btn-solid:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline-strong);
+      background: transparent;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: background 0.15s ease;
+    }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.05); }
+
+    .note {
+      margin-top: 20px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    footer {
+      margin-top: 56px;
+      padding: 24px 0 44px;
+      border-top: 1px solid var(--hairline);
+      font-size: 12.5px;
+      color: var(--ink-dim);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    @media (max-width: 720px) {
+      .tier-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="back-link" href="index.html">&larr; Back to LyricFloat</a>
+      <a class="back-link" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">GitHub Repository</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="kicker">Independent &middot; 100% Free &middot; Zero Ads</div>
+      <h1>Buy me a Chai.</h1>
+      <p class="sub">
+        LyricFloat is built independently with zero tracking, zero subscriptions, and free downloads.
+        If it makes your music sessions better, fueling a cup of chai helps keep updates, the upcoming Advanced Production Desktop App, and the Android APK moving forward.
+      </p>
+
+      <div class="chai-card">
+        <div class="chai-head">
+          <span class="chai-head-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>
+            </svg>
+            Choose a Chai
+          </span>
+          <span id="selected-summary" style="font-family:var(--mono);font-size:12px;color:var(--ink-muted);">1x Cutting Chai</span>
+        </div>
+
+        <div class="chai-body">
+          <div class="tier-grid" role="radiogroup" aria-label="Chai support tier">
+            <button class="tier is-selected" type="button" data-tier="Cutting Chai" data-price="₹49 / $1">
+              <div class="tier-name">Cutting Chai</div>
+              <div class="tier-price">₹49 / $1</div>
+              <div class="tier-desc">A quick boost while squashing UI bugs.</div>
+            </button>
+            <button class="tier" type="button" data-tier="Masala Chai" data-price="₹149 / $3">
+              <div class="tier-name">Masala Chai</div>
+              <div class="tier-price">₹149 / $3</div>
+              <div class="tier-desc">Powers a late-night release &amp; testing session.</div>
+            </button>
+            <button class="tier" type="button" data-tier="Adrak Elaichi Pot" data-price="₹499 / $6">
+              <div class="tier-name">Adrak Elaichi Pot</div>
+              <div class="tier-price">₹499 / $6</div>
+              <div class="tier-desc">Helps fund code signing &amp; Android APK launch.</div>
+            </button>
+          </div>
+
+          <div class="support-box">
+            <div>
+              <div class="support-label">Support &amp; Community</div>
+              <div class="support-val">Star on GitHub or sponsor the creator (PrinceVadukul)</div>
+            </div>
+            <div class="actions">
+              <a class="btn-solid" href="https://github.com/sponsors/YOUCANLEARNPRINCE" target="_blank" rel="noopener">Support on GitHub</a>
+              <a class="btn-outline" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat" target="_blank" rel="noopener">Star Repo</a>
+            </div>
+          </div>
+
+          <p class="note">
+            Every star, bug report, share with friends, or chai keeps LyricFloat free and local-first for everyone. Thank you!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Copyright &copy; 2026 PrinceVadukul.</span>
+      <a href="index.html">Return to LyricFloat Home</a>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const tiers = document.querySelectorAll('.tier');
+      const summary = document.getElementById('selected-summary');
+      tiers.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tiers.forEach((t) => t.classList.remove('is-selected'));
+          btn.classList.add('is-selected');
+          if (summary) {
+            summary.textContent = btn.dataset.tier + ' (' + btn.dataset.price + ')';
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

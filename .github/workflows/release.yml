@@ -36,23 +36,20 @@ jobs:
       - name: Build Windows Installer & Portable EXE
         run: npm --prefix desktop run dist
 
-      - name: Include signed Android APK and generate checksums
+      - name: Generate checksums and release notes
         shell: pwsh
         run: |
-          Get-ChildItem "release\LyricFloat-v*.apk" -ErrorAction SilentlyContinue | ForEach-Object {
-            Copy-Item $_.FullName "release\dist\$($_.Name)" -Force
-          }
           npm --prefix desktop run release:prep
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          make_latest: true
           body_path: release/dist/RELEASE_NOTES.md
           fail_on_unmatched_files: true
           files: |
             release/dist/LyricFloat-Setup-*.exe
             release/dist/LyricFloat-Portable-*.exe
             release/dist/LyricFloat-Extension-v*.zip
-            release/dist/LyricFloat-v*.apk
             release/dist/SHA256SUMS.txt
