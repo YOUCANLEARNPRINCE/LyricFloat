@@ -521,7 +521,7 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   height: 100%;
   width: 0%;
   border-radius: 999px;
-  background: var(--active-color);
+  background: var(--accent, var(--active-color));
   transition: width 150ms linear;
 }
 
@@ -701,6 +701,7 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 }
 
 .art-wrap {
+  position: relative;
   width: 84px;
   height: 84px;
   border-radius: 16px;
@@ -1309,12 +1310,6 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   transform: scale(1.06);
 }
 
-.widget.is-expanded .expanded-view {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
 .vol-pct {
   font-size: 10px;
   font-weight: 700;
@@ -1401,11 +1396,7 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
-}
-
-.art-wrap {
-  position: relative;
+  gap: 6px;
 }
 
 .exp-source-badge {
@@ -1435,10 +1426,6 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 .eq-bars-v2 span:nth-child(6) { animation-delay: 400ms; }
 
 .exp-bar-fill,
-.mini-progress-fill {
-  background: var(--accent, #f43f5e);
-}
-
 /* Peekaboo Mini Pet (completely hidden behind edge until peeking) */
 .peekaboo-pet {
   position: absolute;
