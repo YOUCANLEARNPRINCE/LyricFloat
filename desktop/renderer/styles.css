@@ -59,47 +59,51 @@ body.is-island-stage.is-flush-stage {
 }
 
 body.is-island-stage .widget.island-mode {
-  width: 240px;
-  height: 44px;
+  width: var(--island-w-idle, 260px);
+  height: var(--island-h, 46px);
   transform: translateZ(0);
   backface-visibility: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.40);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
   transition:
-    width 340ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 340ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    padding 220ms ease,
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    padding 200ms ease,
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body.is-island-stage .widget.island-mode:not(.is-expanded):hover {
-  width: 304px;
+  width: var(--island-w-idle-hover, 320px);
+  border-color: rgba(255, 255, 255, 0.24);
   transition:
-    width 380ms cubic-bezier(0.28, 1.24, 0.42, 1),
-    height 380ms cubic-bezier(0.28, 1.24, 0.42, 1),
-    border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    padding 220ms ease,
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    padding 200ms ease,
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body.is-island-stage .widget.island-mode.is-playing:not(.is-expanded) {
-  width: 344px;
-  height: 46px;
+  width: var(--island-w-playing, 356px);
+  height: var(--island-h-playing, 48px);
 }
 
 body.is-island-stage .widget.island-mode.is-playing:not(.is-expanded):hover {
-  width: 412px;
+  width: var(--island-w-hover, 418px);
 }
 
 body.is-island-stage .widget.island-mode.is-expanded {
-  width: 452px;
-  height: 214px;
+  width: var(--island-exp-w, 452px);
+  height: var(--island-exp-h, 216px);
   transition:
-    width 420ms cubic-bezier(0.28, 1.18, 0.42, 1),
-    height 420ms cubic-bezier(0.28, 1.18, 0.42, 1),
-    border-radius 340ms cubic-bezier(0.22, 1, 0.36, 1),
-    padding 240ms ease;
+    width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    padding 200ms ease;
 }
 
 body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-through) {
@@ -521,7 +525,7 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   height: 100%;
   width: 0%;
   border-radius: 999px;
-  background: var(--active-color);
+  background: var(--accent, var(--active-color));
   transition: width 150ms linear;
 }
 
@@ -606,7 +610,8 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 .word-active {
   color: var(--active-color);
   opacity: 1;
-  transform: translateY(-1.5px) scale(1.075);
+  transform: translateY(-1px) scale(1.04);
+  will-change: transform, color;
   text-shadow:
     0 1px 4px rgba(0, 0, 0, 0.92),
     0 0 var(--glow-radius) rgba(255, 255, 255, 0.36);
@@ -701,6 +706,7 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 }
 
 .art-wrap {
+  position: relative;
   width: 84px;
   height: 84px;
   border-radius: 16px;
@@ -738,13 +744,14 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 }
 
 .exp-title {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
-  color: #fff;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
 }
 
 .eq-bars {
@@ -1134,7 +1141,7 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 }
 
 .widget.island-mode:not(.is-expanded):hover .island-eq {
-  opacity: 0;
+  opacity: 0.78;
 }
 
 .widget.island-mode:not(.is-expanded) {
@@ -1309,12 +1316,6 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   transform: scale(1.06);
 }
 
-.widget.is-expanded .expanded-view {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
 .vol-pct {
   font-size: 10px;
   font-weight: 700;
@@ -1401,11 +1402,7 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
-}
-
-.art-wrap {
-  position: relative;
+  gap: 6px;
 }
 
 .exp-source-badge {
@@ -1433,11 +1430,6 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 .eq-bars-v2 span:nth-child(4) { animation-delay: 120ms; }
 .eq-bars-v2 span:nth-child(5) { animation-delay: 260ms; }
 .eq-bars-v2 span:nth-child(6) { animation-delay: 400ms; }
-
-.exp-bar-fill,
-.mini-progress-fill {
-  background: var(--accent, #f43f5e);
-}
 
 /* Peekaboo Mini Pet (completely hidden behind edge until peeking) */
 .peekaboo-pet {
@@ -1467,8 +1459,122 @@ body.is-island-stage .widget.island-mode:active:not(.is-expanded):not(.click-thr
 .widget[data-pet="off"] .peekaboo-pet,
 .widget.is-dormant .peekaboo-pet,
 .widget.hud-editing .peekaboo-pet,
+.widget.is-stealth .peekaboo-pet,
 .widget.island-mode:not(.is-expanded) .peekaboo-pet {
   display: none !important;
+}
+
+/* ==========================================================================
+   Stealth Hide Mode: 1) Mini Spinning Song Disc  2) iPhone Small Notch Pill
+   ========================================================================== */
+body.is-stealth-stage {
+  display: block;
+  padding: 0;
+}
+
+.widget.is-stealth {
+  width: 100% !important;
+  height: 100% !important;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+}
+
+.widget.is-stealth .resize-grip,
+.widget.is-stealth .hud-toolbar,
+.widget.is-stealth .expanded-view,
+.widget.is-stealth .island-toast {
+  display: none !important;
+}
+
+/* Style 1: Mini Spinning Song Disc (docked top-left, double-click to restore) */
+.widget.is-stealth[data-hide-style="disc"] {
+  border-radius: 50% !important;
+  padding: 5px !important;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.widget.is-stealth[data-hide-style="disc"]:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.widget.is-stealth[data-hide-style="disc"] .mini-body {
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.widget.is-stealth[data-hide-style="disc"] .hud-stack,
+.widget.is-stealth[data-hide-style="disc"] .island-eq {
+  display: none !important;
+}
+
+.widget.is-stealth[data-hide-style="disc"] .mini-art-wrap {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 50% !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  animation: vinylSpin 9s linear infinite;
+}
+
+.widget.is-stealth[data-hide-style="disc"] .mini-art-wrap.is-paused {
+  animation-play-state: paused;
+}
+
+.widget.is-stealth[data-hide-style="disc"] .mini-art-wrap .vinyl-hole {
+  display: block !important;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #090b10;
+  border: 1.8px solid rgba(255, 255, 255, 0.42);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+
+/* Style 2: Compact iPhone Dynamic Island Small Notch */
+.widget.is-stealth[data-hide-style="pill"] {
+  border-radius: 999px !important;
+  padding: 0 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+}
+
+.widget.is-stealth[data-hide-style="pill"].notch-flush {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+.widget.is-stealth[data-hide-style="pill"] .glass-lens {
+  background: linear-gradient(180deg, rgba(10, 12, 18, 0.94), rgba(6, 7, 11, 0.98)) !important;
+}
+
+.widget.is-stealth[data-hide-style="pill"] .mini-body {
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+}
+
+.widget.is-stealth[data-hide-style="pill"] .hud-stack {
+  display: none !important;
+}
+
+.widget.is-stealth[data-hide-style="pill"] .mini-art-wrap {
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 50% !important;
+}
+
+.widget.is-stealth[data-hide-style="pill"] .island-eq {
+  display: flex !important;
+  opacity: 0.95 !important;
+  height: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -22,7 +22,7 @@ const FONT_PRESETS = {
 const VIBE_PRESETS = {
   pill: {
     expand: false,
-    window: { width: 330, height: 90, dynamicIsland: false },
+    window: { width: 380, height: 104 },
     appearance: {
       backgroundOpacity: 0.56,
       darkGlassTint: true,
@@ -39,7 +39,7 @@ const VIBE_PRESETS = {
   },
   player: {
     expand: true,
-    window: { width: 420, height: 90, dynamicIsland: false },
+    window: { width: 420, height: 112 },
     appearance: {
       backgroundOpacity: 0.58,
       darkGlassTint: true,
@@ -56,7 +56,7 @@ const VIBE_PRESETS = {
   },
   vinyl: {
     expand: false,
-    window: { width: 340, height: 90, dynamicIsland: false },
+    window: { width: 380, height: 104 },
     appearance: {
       backgroundOpacity: 0.58,
       darkGlassTint: true,
@@ -73,7 +73,7 @@ const VIBE_PRESETS = {
   },
   smoked: {
     expand: false,
-    window: { width: 350, height: 90, dynamicIsland: false },
+    window: { width: 380, height: 104 },
     appearance: {
       backgroundOpacity: 0.76,
       darkGlassTint: true,
@@ -90,7 +90,7 @@ const VIBE_PRESETS = {
   },
   lens: {
     expand: false,
-    window: { width: 320, height: 84, dynamicIsland: false },
+    window: { width: 360, height: 96 },
     appearance: {
       backgroundOpacity: 0.32,
       darkGlassTint: true,
@@ -220,6 +220,7 @@ const statusMsgEl = document.getElementById('statusMsg');
 const pageTitleEl = document.getElementById('pageTitle');
 const btnToggleHudEdit = document.getElementById('btnToggleHudEdit');
 const btnToggleExpand = document.getElementById('btnToggleExpand');
+const btnToggleHide = document.getElementById('btnToggleHide');
 const lrcInputEl = document.getElementById('lrcInput');
 const edTitleEl = document.getElementById('ed-track-title');
 const edSubEl = document.getElementById('ed-track-sub');
@@ -335,6 +336,11 @@ function renderAll(settings, fromOptimistic = false) {
     btn.dataset.active = String(btn.dataset.notchStyle === notchStyle);
   });
 
+  const hideStyle = (settings.window && settings.window.hideStyle) === 'pill' ? 'pill' : 'disc';
+  document.querySelectorAll('#hideStyleGroup .seg-btn').forEach((btn) => {
+    btn.dataset.active = String(btn.dataset.hideStyle === hideStyle);
+  });
+
   const glassTheme = (settings.appearance && settings.appearance.glassTheme) || 'obsidian';
   document.querySelectorAll('#glassThemeGroup .seg-btn').forEach((btn) => {
     btn.dataset.active = String(btn.dataset.glassTheme === glassTheme);
@@ -342,12 +348,19 @@ function renderAll(settings, fromOptimistic = false) {
 
   const bentoShell = document.getElementById('bento-shell-val');
   const bentoTheme = document.getElementById('bento-theme-val');
+  const bentoHide = document.getElementById('bento-hide-val');
   const bentoAccent = document.getElementById('bento-accent-val');
-  const bentoPet = document.getElementById('bento-pet-val');
   if (bentoShell) bentoShell.textContent = settings.window && settings.window.dynamicIsland ? (notchStyle === 'flush' ? 'Flush Top' : 'Island') : 'Floating HUD';
   if (bentoTheme) bentoTheme.textContent = glassTheme.charAt(0).toUpperCase() + glassTheme.slice(1);
+  if (bentoHide) bentoHide.textContent = hideStyle === 'pill' ? 'iPhone Notch' : 'Song Disc';
   if (bentoAccent) bentoAccent.textContent = settings.appearance.adaptiveAccent !== false ? 'Adaptive' : 'Fixed';
-  if (bentoPet) bentoPet.textContent = (!settings.hud || settings.hud.miniPetEnabled !== false) ? 'Active' : 'Hidden';
+
+  const previewHideDisc = document.getElementById('preview-hide-disc');
+  const previewHidePill = document.getElementById('preview-hide-pill');
+  const previewHideCaption = document.getElementById('preview-hide-caption');
+  if (previewHideDisc) previewHideDisc.hidden = hideStyle !== 'disc';
+  if (previewHidePill) previewHidePill.hidden = hideStyle !== 'pill';
+  if (previewHideCaption) previewHideCaption.textContent = hideStyle === 'pill' ? 'Hide: iPhone Notch' : 'Hide: Song Disc';
 
   const previewArt = document.getElementById('studio-preview-art');
   const previewNext = document.getElementById('studio-preview-next');
@@ -422,13 +435,33 @@ function setupSliders() {
     const max = Number(row.dataset.max);
     const step = Number(row.dataset.step);
 
-    const updateFromPointer = (clientX) => {
+    let pendingVal = null;
+    let rafHandle = 0;
+
+    const flushPatch = () => {
+      rafHandle = 0;
+      if (pendingVal === null) return;
+      const val = pendingVal;
+      pendingVal = null;
+      sendInstantPatch(cfg.patch(val));
+    };
+
+    const updateFromPointer = (clientX, immediate = false) => {
       const rect = row.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
       const raw = min + ratio * (max - min);
       const snapped = Math.min(max, Math.max(min, Math.round(raw / step) * step));
       renderSliderUI(key, snapped);
-      sendInstantPatch(cfg.patch(snapped));
+      pendingVal = snapped;
+      if (immediate) {
+        if (rafHandle) {
+          cancelAnimationFrame(rafHandle);
+          rafHandle = 0;
+        }
+        flushPatch();
+      } else if (!rafHandle) {
+        rafHandle = requestAnimationFrame(flushPatch);
+      }
     };
 
     row.addEventListener('pointerdown', (e) => {
@@ -436,12 +469,12 @@ function setupSliders() {
       activeDragKey = key;
       row.classList.add('dragging');
       try { row.setPointerCapture(e.pointerId); } catch {}
-      updateFromPointer(e.clientX);
+      updateFromPointer(e.clientX, true);
     });
 
     row.addEventListener('pointermove', (e) => {
       if (activeDragKey !== key) return;
-      updateFromPointer(e.clientX);
+      updateFromPointer(e.clientX, false);
     });
 
     const endDrag = (e) => {
@@ -449,6 +482,11 @@ function setupSliders() {
       activeDragKey = null;
       row.classList.remove('dragging');
       try { row.releasePointerCapture(e.pointerId); } catch {}
+      if (rafHandle) {
+        cancelAnimationFrame(rafHandle);
+        rafHandle = 0;
+      }
+      flushPatch();
     };
 
     row.addEventListener('pointerup', endDrag);
@@ -554,6 +592,12 @@ function bindUIEvents() {
   window.lyricFloatAPI.onHudEditChanged((active) => {
     btnToggleHudEdit.dataset.on = String(Boolean(active));
   });
+  if (window.lyricFloatAPI.onHiddenChanged && btnToggleHide) {
+    window.lyricFloatAPI.onHiddenChanged((hidden) => {
+      btnToggleHide.dataset.on = String(Boolean(hidden));
+      btnToggleHide.textContent = hidden ? 'Restore Notch' : 'Hide Mode';
+    });
+  }
 
   window.lyricFloatAPI.onPlaybackState((msg) => {
     if (!msg) return;
@@ -581,6 +625,12 @@ function bindUIEvents() {
     window.lyricFloatAPI.closeSettings();
   });
   btnToggleExpand.addEventListener('click', () => window.lyricFloatAPI.toggleExpanded());
+  if (btnToggleHide && window.lyricFloatAPI.toggleVisibility) {
+    btnToggleHide.addEventListener('click', () => {
+      window.lyricFloatAPI.toggleVisibility();
+      setStatus('Toggled Hide Mode (double-click disc/notch to restore).');
+    });
+  }
   btnToggleHudEdit.addEventListener('click', () => {
     window.lyricFloatAPI.toggleHudEdit();
     setStatus('Toggled block reorder mode inside widget.');
@@ -646,6 +696,13 @@ function bindUIEvents() {
     btn.addEventListener('click', () => {
       sendInstantPatch({ window: { dynamicIsland: true, notchStyle: btn.dataset.notchStyle } });
       setStatus(`Notch shell: ${btn.textContent.trim()}.`);
+    });
+  });
+
+  document.querySelectorAll('#hideStyleGroup .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sendInstantPatch({ window: { hideStyle: btn.dataset.hideStyle } });
+      setStatus(`Hide mode style: ${btn.textContent.trim()}.`);
     });
   });
 
@@ -768,7 +825,7 @@ function bindUIEvents() {
     const { expand, ...pillPatch } = VIBE_PRESETS.pill;
     sendInstantPatch({
       ...pillPatch,
-      window: { width: 330, height: 90, clickThrough: false, hideWhenPaused: false, dynamicIsland: false, soundTarget: 'system' },
+      window: { width: 380, height: 104, clickThrough: false, hideWhenPaused: false, dynamicIsland: true, alwaysOnTop: true, soundTarget: 'system' },
       lyrics: { syncMode: 'word', mediaSource: 'auto', timingOffsetMs: 0 }
     });
     window.lyricFloatAPI.resetPosition();
@@ -801,6 +858,10 @@ async function init() {
       btnToggleExpand.dataset.on = String(Boolean(cur.expanded));
       btnToggleExpand.textContent = cur.expanded ? 'Collapse Player' : 'Expand Player';
       btnToggleHudEdit.dataset.on = String(Boolean(cur.hudEdit));
+      if (btnToggleHide) {
+        btnToggleHide.dataset.on = String(Boolean(cur.hidden));
+        btnToggleHide.textContent = cur.hidden ? 'Restore Notch' : 'Hide Mode';
+      }
       if (cur.playback) {
         updateSidebarPlayback(cur.playback);
         edTitleEl.textContent = `${cur.playback.title} — ${cur.playback.artist}`;

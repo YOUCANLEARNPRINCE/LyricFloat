@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     launchAtLogin: false,
     dynamicIsland: true,
     notchStyle: 'island',
+    hideStyle: 'disc',
     soundTarget: 'system'
   },
   appearance: {
@@ -154,6 +155,7 @@ function validateSettings(raw) {
         ? 'vinyl'
         : DEFAULT_SETTINGS.hud.miniArtShape;
   const validNotchStyle = win.notchStyle === 'flush' ? 'flush' : 'island';
+  const validHideStyle = win.hideStyle === 'pill' ? 'pill' : 'disc';
   const validGlassTheme =
     app.glassTheme === 'obsidian' ||
     app.glassTheme === 'crystal' ||
@@ -180,6 +182,7 @@ function validateSettings(raw) {
       launchAtLogin: typeof win.launchAtLogin === 'boolean' ? win.launchAtLogin : DEFAULT_SETTINGS.window.launchAtLogin,
       dynamicIsland: typeof win.dynamicIsland === 'boolean' ? win.dynamicIsland : DEFAULT_SETTINGS.window.dynamicIsland,
       notchStyle: validNotchStyle,
+      hideStyle: validHideStyle,
       soundTarget: validSoundTarget
     },
     appearance: {

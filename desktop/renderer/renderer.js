@@ -27,6 +27,7 @@ const currentLineEl = document.getElementById('line-current');
 const nextLineEl = document.getElementById('line-next');
 
 // HUD Builder & Collapse controls
+const btnHideWidget = document.getElementById('btn-hide-widget');
 const btnCollapseExp = document.getElementById('btn-collapse-exp');
 const resizeGripEl = document.getElementById('resize-grip');
 
@@ -166,6 +167,7 @@ let showNextLine = true;
 let rafId = null;
 let isExpanded = false;
 let isHudEdit = false;
+let isStealthHidden = false;
 let isClickThrough = false;
 let isScrubbingSeek = false;
 
@@ -232,9 +234,18 @@ function getEffectiveWords(line) {
 }
 
 function triggerLineAnimation() {
+  if (typeof currentLineEl.animate === 'function') {
+    currentLineEl.animate(
+      [
+        { opacity: 0.35, transform: 'translateY(4px)' },
+        { opacity: 1, transform: 'translateY(0)' }
+      ],
+      { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    );
+    return;
+  }
   currentLineEl.classList.remove('line-animate');
-  void currentLineEl.offsetWidth;
-  currentLineEl.classList.add('line-animate');
+  requestAnimationFrame(() => currentLineEl.classList.add('line-animate'));
 }
 
 function buildLineDom(container, line, words) {
@@ -490,9 +501,6 @@ function setExpandedUI(expanded) {
   updateProgressBars(curPos);
   applyVolumeUI(currentVolumeRatio, currentMuted);
   renderLyricsAtPosition(curPos, true);
-  springAnimate(activeEl, {
-    transform: ['scale(0.97)', 'scale(1)']
-  }, { stiffness: 420, damping: 32 });
 }
 
 function setHudEditUI(active) {
@@ -501,19 +509,36 @@ function setHudEditUI(active) {
   hudToolbarEl.hidden = !isHudEdit;
 }
 
+function setStealthHiddenUI(hidden) {
+  isStealthHidden = Boolean(hidden);
+  const hideStyle = (currentSettings && currentSettings.window && currentSettings.window.hideStyle) === 'pill' ? 'pill' : 'disc';
+  document.body.classList.toggle('is-stealth-stage', isStealthHidden);
+  widgetEl.classList.toggle('is-stealth', isStealthHidden);
+  widgetEl.dataset.hideStyle = hideStyle;
+  if (isStealthHidden) {
+    widgetEl.title = 'Double-click to restore Notch (Ctrl+Shift+H)';
+  } else {
+    widgetEl.removeAttribute('title');
+  }
+}
+
 function renderLyricsAtPosition(posMs, forceRender = false) {
   updateProgressBars(posMs);
   if (!currentLyrics) return;
 
+  if (currentLyrics.trackKey && lastRenderedTrackKey !== currentLyrics.trackKey) {
+    lastRenderedTrackKey = currentLyrics.trackKey;
+    builtSpotifyTrackKey = '';
+    lastRenderedLineIdx = -99;
+    lastRenderedWordIdx = -99;
+    compactWordSpans = [];
+    expandedWordSpans = [];
+    activeWordTimings = null;
+    forceRender = true;
+  }
+
   if (currentLyrics.status === 'loading') {
-    if (forceRender || lastRenderedTrackKey !== currentLyrics.trackKey) {
-      lastRenderedTrackKey = currentLyrics.trackKey;
-      builtSpotifyTrackKey = '';
-      lastRenderedLineIdx = -99;
-      lastRenderedWordIdx = -99;
-      compactWordSpans = [];
-      expandedWordSpans = [];
-      activeWordTimings = null;
+    if (forceRender) {
       prevLineEl.textContent = '';
       currentLineEl.textContent = currentLyrics.title || '...';
       nextLineEl.textContent = 'Fetching synced lyrics...';
@@ -664,7 +689,7 @@ function startSyncLoop() {
       rafId = null;
       return;
     }
-    const minInterval = activeWordTimings ? 45 : 100;
+    const minInterval = activeWordTimings ? 16 : 80;
     if (nowPerfMs - lastTickDrawMs >= minInterval) {
       lastTickDrawMs = nowPerfMs;
       renderLyricsAtPosition(clock.getPositionMs(nowPerfMs), false);
@@ -776,8 +801,9 @@ function applyHudStackOrder(order) {
   }
 }
 
-function applySettings(settings) {
+function applySettings(settings, meta = null) {
   if (!settings) return;
+  const prevSettings = currentSettings;
   currentSettings = settings;
   const root = document.documentElement;
   const app = settings.appearance;
@@ -846,11 +872,12 @@ function applySettings(settings) {
   widgetEl.classList.toggle('no-border', app.backgroundOpacity < 0.04 && (app.aberrationOpacity ?? 0.85) < 0.04);
   widgetEl.classList.toggle('click-through', isClickThrough);
   const isIslandMode = Boolean(settings.window && settings.window.dynamicIsland);
-  const isFixedStage = isIslandMode && !isHudEdit && syncMode !== 'spotify';
+  const isFixedStage = isIslandMode && !isHudEdit && !isStealthHidden && syncMode !== 'spotify';
   document.body.classList.toggle('is-island-stage', isFixedStage);
   document.body.classList.toggle('is-flush-stage', isFixedStage && settings.window.notchStyle === 'flush');
   widgetEl.classList.toggle('island-mode', isIslandMode);
   widgetEl.classList.toggle('notch-flush', isIslandMode && settings.window.notchStyle === 'flush');
+  widgetEl.dataset.hideStyle = (settings.window && settings.window.hideStyle) === 'pill' ? 'pill' : 'disc';
   widgetEl.dataset.glassTheme = app.glassTheme || 'obsidian';
   widgetEl.dataset.pet = hud.miniPetEnabled === false ? 'off' : 'on';
 
@@ -859,11 +886,42 @@ function applySettings(settings) {
     document.documentElement.style.setProperty('--accent-soft', 'rgba(56, 189, 248, 0.24)');
   }
 
+  // Bind Studio Width & Height sliders live to Dynamic Island Notch dimensions (unified with Main)
+  const m = meta && meta.islandMetrics;
+  const userW = Math.max(220, Math.min(700, Number(settings.window && settings.window.width) || 380));
+  const userH = Math.max(44, Math.min(260, Number(settings.window && settings.window.height) || 104));
+  const pillIdleW = m ? m.pillIdleW : Math.max(220, Math.min(540, Math.round(userW * 0.72)));
+  const pillIdleHoverW = m ? m.pillIdleHoverW : Math.min(620, pillIdleW + 56);
+  const pillPlayW = m ? m.pillPlayW : Math.max(240, Math.min(640, Math.round(userW)));
+  const pillHoverW = m ? m.pillHoverW : Math.min(680, pillPlayW + 58);
+  const pillH = m ? m.pillH : Math.max(40, Math.min(92, Math.round(44 + (userH - 104) * 0.28)));
+  const pillPlayH = m ? m.pillPlayH : Math.min(96, pillH + 2);
+  const expW = m ? m.expW : Math.max(420, Math.min(700, Math.round(Math.max(452, userW + 72))));
+  const expH = m ? m.expH : Math.max(206, Math.min(320, Math.round(216 + (userH - 104) * 0.65)));
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--island-w-idle', `${pillIdleW}px`);
+  rootStyle.setProperty('--island-w-idle-hover', `${pillIdleHoverW}px`);
+  rootStyle.setProperty('--island-w-playing', `${pillPlayW}px`);
+  rootStyle.setProperty('--island-w-hover', `${pillHoverW}px`);
+  rootStyle.setProperty('--island-h', `${pillH}px`);
+  rootStyle.setProperty('--island-h-playing', `${pillPlayH}px`);
+  rootStyle.setProperty('--island-exp-w', `${expW}px`);
+  rootStyle.setProperty('--island-exp-h', `${expH}px`);
+
   if (typeof lyr.timingOffsetMs === 'number') {
     clock.setTimingOffset(lyr.timingOffsetMs);
   }
 
-  renderLyricsAtPosition(clock.getPositionMs(performance.now()), true);
+  const lyricLayoutChanged =
+    !prevSettings ||
+    prevSettings.lyrics.syncMode !== lyr.syncMode ||
+    prevSettings.lyrics.timingOffsetMs !== lyr.timingOffsetMs ||
+    prevSettings.appearance.showPreviousLine !== app.showPreviousLine ||
+    prevSettings.appearance.showNextLine !== app.showNextLine;
+
+  if (lyricLayoutChanged) {
+    renderLyricsAtPosition(clock.getPositionMs(performance.now()), true);
+  }
 }
 
 function setupSeekSlider() {
@@ -1041,6 +1099,10 @@ function setupInteractions() {
     if (now - lastExpandToggleMs < 350) return;
     lastExpandToggleMs = now;
     lastTapTimeMs = 0;
+    if (isStealthHidden && window.lyricFloatAPI.toggleVisibility) {
+      window.lyricFloatAPI.toggleVisibility();
+      return;
+    }
     window.lyricFloatAPI.toggleExpanded();
   };
 
@@ -1267,6 +1329,7 @@ async function init() {
   if (curState) {
     setExpandedUI(Boolean(curState.expanded));
     setHudEditUI(Boolean(curState.hudEdit));
+    setStealthHiddenUI(Boolean(curState.hidden));
     if (curState.audio) {
       lastNotchVolBucket = curState.audio.muted ? 0 : Math.round((curState.audio.volume ?? 1) * 100);
       applyVolumeUI(curState.audio.volume, curState.audio.muted);
@@ -1281,6 +1344,16 @@ async function init() {
 
   window.lyricFloatAPI.onSettingsUpdated((s) => applySettings(s));
   window.lyricFloatAPI.onExpandedChanged(setExpandedUI);
+  if (window.lyricFloatAPI.onHiddenChanged) {
+    window.lyricFloatAPI.onHiddenChanged(setStealthHiddenUI);
+  }
+  if (btnHideWidget && window.lyricFloatAPI.hideWidget) {
+    btnHideWidget.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.lyricFloatAPI.hideWidget();
+    });
+  }
+
   window.lyricFloatAPI.onHudEditChanged(setHudEditUI);
   window.lyricFloatAPI.onPlaybackState(handlePlaybackMessage);
   window.lyricFloatAPI.onLyricsLoaded(handleLyricsLoaded);
@@ -1397,14 +1470,17 @@ async function init() {
 
   const glassLensEl = document.getElementById('glass-lens');
   if (glassLensEl && window.LiquidGlass) {
+    let lastGlassExpanded = widgetEl.classList.contains('is-expanded');
     const syncGlassMode = () => {
-      const expanded = widgetEl.classList.contains('is-expanded');
-      return expanded
+      return lastGlassExpanded
         ? { refraction: 70, bezel: 40, blur: 1.5, saturation: 1.5, aberration: 0.1 }
         : { refraction: 64, bezel: 20, blur: 1.5, saturation: 1.5, aberration: 0.1 };
     };
     window.__lfLiquidGlass = window.LiquidGlass.apply(glassLensEl, syncGlassMode());
     const glassMo = new MutationObserver(() => {
+      const nextExpanded = widgetEl.classList.contains('is-expanded');
+      if (nextExpanded === lastGlassExpanded) return;
+      lastGlassExpanded = nextExpanded;
       window.__lfLiquidGlass.update(syncGlassMode());
     });
     glassMo.observe(widgetEl, { attributes: true, attributeFilter: ['class'] });

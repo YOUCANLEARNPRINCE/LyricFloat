@@ -22,6 +22,7 @@ const { LyricsEngine } = require('./lyrics-engine');
 const { parseLrc, serializeLinesToLrc } = require('./lrc-parser');
 const { WinMediaBridge } = require('./win-media-bridge');
 const { ensureNativeHostRegistered, getNativeHostStatus, discoverExtensionIds } = require('./native-host-setup');
+const { buildContextMenu: buildTrayContextMenu } = require('./tray-manager');
 const { RadioService } = require('./radio-service');
 const diagnostics = require('./diagnostics');
 const geom = require('./window-geometry');
@@ -71,6 +72,7 @@ let currentTrackHadDuration = false;
 let lastIsPlaying = false;
 let isExpandedMode = false;
 let isHudEditMode = false;
+let isUserHidden = false;
 let hoveringUnlockBadge = false;
 let isNotchHovered = false;
 let isNotchDormant = false;
@@ -187,25 +189,50 @@ function stopMorphAnimation() {
 
 function isFixedIslandStage(settings) {
   const s = settings || (settingsStore ? settingsStore.get() : null);
-  return geom.isFixedIslandStage(s, isHudEditMode);
+  return geom.isFixedIslandStage(s, isHudEditMode, isUserHidden);
 }
 
 function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter = false, settings = null) {
   const display = screen.getDisplayMatching(fromBounds) || screen.getPrimaryDisplay();
   const activeSettings = settings || (settingsStore ? settingsStore.get() : null);
-  return geom.computeClampedTargetBounds(display, fromBounds, targetW, targetH, anchorCenter, activeSettings, isHudEditMode);
+  return geom.computeClampedTargetBounds(display, fromBounds, targetW, targetH, anchorCenter, activeSettings, isHudEditMode, isUserHidden);
 }
 
 function getEffectiveRadii(height, settings) {
   const s = settings || (settingsStore ? settingsStore.get() : null);
-  return geom.getEffectiveRadii(height, s, isExpandedMode);
+  return geom.getEffectiveRadii(height, s, isExpandedMode, isUserHidden);
 }
 
 function getEffectiveCornerRadius(height, settings) {
   return getEffectiveRadii(height, settings).bottomRadius;
 }
 
+let deferredShapeTimer = null;
+
+function cancelDeferredShapeUpdate() {
+  if (deferredShapeTimer) {
+    clearTimeout(deferredShapeTimer);
+    deferredShapeTimer = null;
+  }
+}
+
+function scheduleWidgetShapeUpdate(delayMs, settings = null) {
+  cancelDeferredShapeUpdate();
+  if (!delayMs || delayMs <= 0) {
+    applyWidgetShape(0, 0, settings);
+    return;
+  }
+  deferredShapeTimer = setTimeout(() => {
+    deferredShapeTimer = null;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const s = settings || (settingsStore ? settingsStore.get() : null);
+    const b = mainWindow.getBounds();
+    applyWidgetShape(b.width, b.height, s);
+  }, delayMs);
+}
+
 function applyWidgetShape(width, height, settings = null) {
+  cancelDeferredShapeUpdate();
   if (!mainWindow || mainWindow.isDestroyed() || typeof mainWindow.setShape !== 'function') return;
   try {
     const s = settings || (settingsStore ? settingsStore.get() : null);
@@ -248,6 +275,9 @@ function resizeWidgetWindowImmediate(targetW, targetH, settings = null) {
   // Never toggle setResizable() on Windows 11 (that causes Win32 DWM to repaint a ghost caption bar!)
   mainWindow.setBounds(target);
   applyWidgetShape(target.width, target.height, settings);
+  if (winMediaBridge && winMediaBridge.available) {
+    winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
+  }
 }
 
 function appleSpringEase(t) {
@@ -312,6 +342,7 @@ function getTargetDimensions(settings) {
   return geom.getTargetDimensions(settings, disp, {
     isExpandedMode,
     isHudEditMode,
+    isUserHidden,
     isNotchDormant,
     isNotchHovered,
     lastIsPlaying
@@ -322,9 +353,11 @@ function syncIgnoreMouseEvents(clickThrough) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const s = settingsStore ? settingsStore.get() : null;
   const fixedStage = isFixedIslandStage(s);
+  // When Win32 setShape() clips the window strictly to the pill/card, OS hit-testing
+  // already passes clicks through the transparent margins with 0ms latency (no double-click drops).
   const shouldIgnore =
     (Boolean(clickThrough) && !hoveringUnlockBadge && !isHudEditMode) ||
-    (fixedStage && !isCursorInsideIslandWidget);
+    (fixedStage && !hasCustomWindowShape && !isCursorInsideIslandWidget);
   if (shouldIgnore === lastEffectiveIgnoreMouse) return;
   lastEffectiveIgnoreMouse = shouldIgnore;
 
@@ -362,6 +395,11 @@ function refreshNotchDormantTimer(settings) {
 
 function syncVisibility(settings) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (isUserHidden) {
+    // Stealth Hide Mode keeps the compact Song Disc or iPhone Small Notch visible on screen
+    if (!mainWindow.isVisible()) mainWindow.showInactive();
+    return;
+  }
   const isSettingsOpen = Boolean(settingsWindow && !settingsWindow.isDestroyed());
   if (isSettingsOpen || isHudEditMode) {
     if (!mainWindow.isVisible()) mainWindow.showInactive();
@@ -376,41 +414,61 @@ function syncVisibility(settings) {
   }
 }
 
-function applyWindowSettings(settings, { animateMorph = false, meta = null } = {}) {
+function applyWindowSettings(settings, { animateMorph = false, meta = null, liveScrub = false, prevSettings = null } = {}) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
 
-  const { targetW, targetH } = getTargetDimensions(settings);
-  if (animateMorph) {
-    animateWidgetMorph(targetW, targetH, 320, settings);
-  } else {
-    resizeWidgetWindowImmediate(targetW, targetH, settings);
+  const geomChanged =
+    !prevSettings ||
+    animateMorph ||
+    settings.window.width !== prevSettings.window.width ||
+    settings.window.height !== prevSettings.window.height ||
+    settings.window.dynamicIsland !== prevSettings.window.dynamicIsland ||
+    settings.window.notchStyle !== prevSettings.window.notchStyle ||
+    settings.window.hideStyle !== prevSettings.window.hideStyle ||
+    settings.lyrics.syncMode !== prevSettings.lyrics.syncMode;
+
+  if (geomChanged) {
+    const { targetW, targetH } = getTargetDimensions(settings);
+    if (animateMorph) {
+      animateWidgetMorph(targetW, targetH, 320, settings);
+    } else {
+      resizeWidgetWindowImmediate(targetW, targetH, settings);
+    }
   }
 
-  const pinOnTop = Boolean(settings.window.alwaysOnTop);
-  mainWindow.setAlwaysOnTop(pinOnTop, 'screen-saver', 1);
-  try {
-    mainWindow.setVisibleOnAllWorkspaces(pinOnTop, { visibleOnFullScreen: pinOnTop });
-  } catch {}
-  if (pinOnTop && mainWindow.isVisible()) {
-    try { mainWindow.moveTop(); } catch {}
-  }
-  syncIgnoreMouseEvents(settings.window.clickThrough);
-  syncVisibility(settings);
-  if (winMediaBridge && winMediaBridge.available) {
-    winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
-  }
-
-  if (app.isPackaged) {
+  if (!liveScrub) {
+    const pinOnTop = Boolean(settings.window.alwaysOnTop);
+    mainWindow.setAlwaysOnTop(pinOnTop, 'screen-saver', 1);
     try {
-      app.setLoginItemSettings({ openAtLogin: Boolean(settings.window.launchAtLogin) });
+      mainWindow.setVisibleOnAllWorkspaces(pinOnTop, { visibleOnFullScreen: pinOnTop });
     } catch {}
+    if (pinOnTop && mainWindow.isVisible()) {
+      try { mainWindow.moveTop(); } catch {}
+    }
+    syncIgnoreMouseEvents(settings.window.clickThrough);
+    syncVisibility(settings);
+    if (winMediaBridge && winMediaBridge.available) {
+      winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
+    }
+
+    if (app.isPackaged) {
+      try {
+        app.setLoginItemSettings({ openAtLogin: Boolean(settings.window.launchAtLogin) });
+      } catch {}
+    }
   }
 
-  mainWindow.webContents.send('settings:updated', settings, meta);
-  if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.webContents.send('settings:updated', settings, meta);
+  const outMeta = {
+    ...(meta || {}),
+    islandMetrics: geom.getIslandMetrics(settings)
+  };
+  mainWindow.webContents.send('settings:updated', settings, outMeta);
+  if (!liveScrub && settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.webContents.send('settings:updated', settings, outMeta);
   }
-  refreshTrayMenu();
+  if (!liveScrub) {
+    refreshTrayMenu();
+  }
 }
 
 function setExpandedMode(expanded) {
@@ -433,7 +491,14 @@ function setExpandedMode(expanded) {
     const b = mainWindow.getBounds();
     const { targetW, targetH } = getTargetDimensions(curSettings);
     if (b.width === targetW && b.height === targetH) {
-      applyWindowSettings(curSettings, { animateMorph: false });
+      if (isExpandedMode) {
+        // Opening: expand Win32 hit-mask immediately so CSS grows into it without clipping
+        applyWidgetShape(b.width, b.height, curSettings);
+      } else {
+        // Collapsing: let CSS shrink animation finish cleanly before tightening Win32 hit-mask
+        scheduleWidgetShapeUpdate(290, curSettings);
+      }
+      refreshTrayMenu();
       return;
     }
   }
@@ -501,8 +566,8 @@ function openSettingsWindow(initialTab = 'vibe') {
   }
 
   settingsWindow = new BrowserWindow({
-    width: 680,
-    height: 640,
+    width: 748,
+    height: 660,
     title: 'LyricFloat Studio',
     frame: false,
     transparent: false,
@@ -579,6 +644,51 @@ function toggleClickThrough() {
   applyWindowSettings(updated);
 }
 
+function toggleWidgetVisibility(forceHidden = null) {
+  const nextHidden = typeof forceHidden === 'boolean' ? forceHidden : !isUserHidden;
+  if (nextHidden === isUserHidden) return;
+  isUserHidden = nextHidden;
+
+  if (isUserHidden && isExpandedMode) {
+    isExpandedMode = false;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('widget:expanded-changed', false);
+    }
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+      settingsWindow.webContents.send('widget:expanded-changed', false);
+    }
+  }
+  if (isUserHidden && isHudEditMode) {
+    isHudEditMode = false;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('widget:hud-edit-changed', false);
+    }
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+      settingsWindow.webContents.send('widget:hud-edit-changed', false);
+    }
+  }
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('widget:hidden-changed', isUserHidden);
+  }
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.webContents.send('widget:hidden-changed', isUserHidden);
+  }
+
+  const s = settingsStore ? settingsStore.get() : null;
+  if (s) {
+    applyWindowSettings(s, { animateMorph: false });
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (!mainWindow.isVisible()) mainWindow.showInactive();
+    if (s && s.window && s.window.alwaysOnTop) {
+      mainWindow.setAlwaysOnTop(true, 'screen-saver', 1);
+      try { mainWindow.moveTop(); } catch {}
+    }
+  }
+  refreshTrayMenu();
+}
+
 function toggleAlwaysOnTop() {
   const current = settingsStore.get();
   const updated = settingsStore.update({
@@ -619,74 +729,26 @@ function resetPosition() {
 
 function buildContextMenu() {
   const s = settingsStore.get();
-
-  const modeLabel =
-    s.lyrics.syncMode === 'spotify' ? 'Spotify Lyrics' : s.lyrics.syncMode === 'line' ? 'Line-by-Line' : 'Word-by-Word';
-
-  return Menu.buildFromTemplate([
-    {
-      label: isExpandedMode ? 'Collapse to Mini HUD (Double-Click)' : 'Expand Full Player (Double-Click)',
-      click: () => setExpandedMode(!isExpandedMode)
+  return buildTrayContextMenu({
+    settings: s,
+    isExpandedMode,
+    isHudEditMode,
+    isUserHidden,
+    onToggleExpand: () => setExpandedMode(!isExpandedMode),
+    onToggleDynamicIsland: () => {
+      const updated = settingsStore.update({ window: { dynamicIsland: !s.window.dynamicIsland } });
+      applyWindowSettings(updated, { animateMorph: true });
     },
-    {
-      label: 'Dynamic Island Mode',
-      type: 'checkbox',
-      checked: Boolean(s.window.dynamicIsland),
-      click: () => {
-        const updated = settingsStore.update({ window: { dynamicIsland: !s.window.dynamicIsland } });
-        applyWindowSettings(updated, { animateMorph: true });
-      }
-    },
-    {
-      label: isHudEditMode ? 'Finish Custom HUD Drag Mode' : 'Custom HUD Drag Mode',
-      type: 'checkbox',
-      checked: isHudEditMode,
-      click: () => setHudEditMode(!isHudEditMode)
-    },
-    {
-      label: `Lyrics Type: ${modeLabel} (Switch)`,
-      click: toggleSyncMode
-    },
-    { type: 'separator' },
-    {
-      label: 'Open LyricFloat Studio...',
-      click: () => openSettingsWindow('vibe')
-    },
-    {
-      label: 'Custom HUD & Vibe Builder...',
-      click: () => openSettingsWindow('hud')
-    },
-    {
-      label: 'Edit Song Lyrics (LRC)...',
-      click: () => openSettingsWindow('lyrics')
-    },
-    {
-      label: 'Run Setup Wizard...',
-      click: () => openWelcomeWindow()
-    },
-    { type: 'separator' },
-    {
-      label: s.window.clickThrough ? 'Unlock Click-Through (Ctrl+Shift+L)' : 'Lock Click-Through (Ctrl+Shift+L)',
-      type: 'checkbox',
-      checked: s.window.clickThrough,
-      click: toggleClickThrough
-    },
-    {
-      label: 'Always on Top',
-      type: 'checkbox',
-      checked: s.window.alwaysOnTop,
-      click: toggleAlwaysOnTop
-    },
-    {
-      label: 'Reset Position',
-      click: resetPosition
-    },
-    { type: 'separator' },
-    {
-      label: 'Quit LyricFloat',
-      click: () => app.quit()
-    }
-  ]);
+    onToggleHudEdit: () => setHudEditMode(!isHudEditMode),
+    onToggleSyncMode: toggleSyncMode,
+    onOpenSettings: (tab) => openSettingsWindow(tab),
+    onOpenWelcome: () => openWelcomeWindow(),
+    onToggleVisibility: () => toggleWidgetVisibility(),
+    onToggleClickThrough: toggleClickThrough,
+    onToggleAlwaysOnTop: toggleAlwaysOnTop,
+    onResetPosition: resetPosition,
+    onQuit: () => app.quit()
+  });
 }
 
 function refreshTrayMenu() {
@@ -903,8 +965,17 @@ function setupIpc() {
       updated.window.dynamicIsland !== prev.window.dynamicIsland ||
       (updated.lyrics.syncMode !== prev.lyrics.syncMode &&
         (updated.lyrics.syncMode === 'spotify' || prev.lyrics.syncMode === 'spotify'));
+    const hasHeavyWindowToggle =
+      updated.window.alwaysOnTop !== prev.window.alwaysOnTop ||
+      updated.window.clickThrough !== prev.window.clickThrough ||
+      updated.window.dynamicIsland !== prev.window.dynamicIsland ||
+      updated.window.notchStyle !== prev.window.notchStyle ||
+      updated.window.hideWhenPaused !== prev.window.hideWhenPaused ||
+      updated.window.launchAtLogin !== prev.window.launchAtLogin;
     applyWindowSettings(updated, {
       animateMorph: needsMorph,
+      liveScrub: !hasHeavyWindowToggle && !needsMorph,
+      prevSettings: prev,
       meta: { senderId: event.sender.id, clientSeq }
     });
     if ((patch.lyrics && typeof patch.lyrics.mediaSource === 'string') || (patch.window && typeof patch.window.soundTarget === 'string')) {
@@ -925,7 +996,8 @@ function setupIpc() {
       lyrics: latestLyrics,
       audio: latestSystemAudio,
       expanded: isExpandedMode,
-      hudEdit: isHudEditMode
+      hudEdit: isHudEditMode,
+      hidden: isUserHidden
     };
   });
 
@@ -1027,7 +1099,8 @@ function setupIpc() {
       if (isNotchHovered && isNotchDormant) {
         isNotchDormant = false;
       }
-      applyWidgetShape(500, 256, s);
+      // Growing on hover: open Win32 mask immediately; Shrinking on mouseleave: wait for 240ms CSS shrink
+      scheduleWidgetShapeUpdate(isNotchHovered ? 0 : 250, s);
       refreshNotchDormantTimer(s);
       return;
     }
@@ -1056,12 +1129,20 @@ function setupIpc() {
 
   ipcMain.on('widget:drag-end', () => {
     dragAnchor = null;
-    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (!mainWindow || mainWindow.isDestroyed() || isUserHidden) return;
     const s = settingsStore ? settingsStore.get() : null;
     if (s && s.window && s.window.dynamicIsland) {
       const { targetW, targetH } = getTargetDimensions(s);
       animateWidgetMorph(targetW, targetH, 280, s);
     }
+  });
+
+  ipcMain.on('widget:hide', () => {
+    toggleWidgetVisibility(true);
+  });
+
+  ipcMain.on('widget:toggle-visibility', () => {
+    toggleWidgetVisibility();
   });
 
   ipcMain.on('widget:resize-start', (_event, screenX, screenY) => {
@@ -1517,6 +1598,7 @@ app.whenReady().then(() => {
 
   try {
     globalShortcut.register('CommandOrControl+Shift+L', toggleClickThrough);
+    globalShortcut.register('CommandOrControl+Shift+H', () => toggleWidgetVisibility());
   } catch {}
 
   const ensureOnDisplay = () => {

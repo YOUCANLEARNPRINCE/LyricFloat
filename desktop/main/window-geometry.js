@@ -24,22 +24,55 @@ function isPointOnAnyDisplay(displays, x, y, width, height) {
   });
 }
 
-function isFixedIslandStage(settings, isHudEditMode = false) {
+function isFixedIslandStage(settings, isHudEditMode = false, isUserHidden = false) {
   return Boolean(
     settings &&
     settings.window &&
     settings.window.dynamicIsland &&
     !isHudEditMode &&
+    !isUserHidden &&
     !(settings.lyrics && settings.lyrics.syncMode === 'spotify')
   );
 }
 
-function computeClampedTargetBounds(display, fromBounds, targetW, targetH, anchorCenter = false, settings = null, isHudEditMode = false) {
+function getStealthBounds(settings, display) {
+  const wa = display.workArea;
+  const hideStyle = (settings && settings.window && settings.window.hideStyle) === 'pill' ? 'pill' : 'disc';
+  if (hideStyle === 'pill') {
+    const width = 136;
+    const height = 32;
+    const isFlush = Boolean(settings && settings.window && settings.window.notchStyle === 'flush');
+    return {
+      x: wa.x + Math.round((wa.width - width) / 2),
+      y: isFlush ? wa.y : wa.y + 6,
+      width,
+      height,
+      topRadius: isFlush ? 0 : 16,
+      bottomRadius: 16
+    };
+  }
+  // Mini Song Disc: docked automatically at top-left edge
+  const size = 54;
+  return {
+    x: wa.x + 12,
+    y: wa.y + 12,
+    width: size,
+    height: size,
+    topRadius: Math.floor(size / 2),
+    bottomRadius: Math.floor(size / 2)
+  };
+}
+
+function computeClampedTargetBounds(display, fromBounds, targetW, targetH, anchorCenter = false, settings = null, isHudEditMode = false, isUserHidden = false) {
+  if (isUserHidden) {
+    const sb = getStealthBounds(settings, display);
+    return { x: sb.x, y: sb.y, width: sb.width, height: sb.height };
+  }
   const wa = display.workArea;
   if (settings && settings.window && settings.window.dynamicIsland) {
     const isFlush = settings.window.notchStyle === 'flush';
     const islandX = wa.x + Math.round((wa.width - targetW) / 2);
-    const islandY = isFixedIslandStage(settings, isHudEditMode) ? wa.y : (isFlush ? wa.y : wa.y + 6);
+    const islandY = isFixedIslandStage(settings, isHudEditMode, isUserHidden) ? wa.y : (isFlush ? wa.y : wa.y + 6);
     return { x: islandX, y: islandY, width: Math.round(targetW), height: Math.round(targetH) };
   }
 
@@ -88,7 +121,16 @@ function buildRoundedRectShape(width, height, topRadius, bottomRadius = topRadiu
   return rects;
 }
 
-function getEffectiveRadii(height, settings, isExpandedMode = false) {
+function getEffectiveRadii(height, settings, isExpandedMode = false, isUserHidden = false) {
+  if (isUserHidden) {
+    const hideStyle = (settings && settings.window && settings.window.hideStyle) === 'pill' ? 'pill' : 'disc';
+    if (hideStyle === 'pill') {
+      const isFlush = Boolean(settings && settings.window && settings.window.notchStyle === 'flush');
+      return { topRadius: isFlush ? 0 : Math.floor(height / 2), bottomRadius: Math.floor(height / 2) };
+    }
+    const r = Math.floor(height / 2);
+    return { topRadius: r, bottomRadius: r };
+  }
   const isIsland = Boolean(settings && settings.window && settings.window.dynamicIsland);
   const isFlush = Boolean(isIsland && settings.window && settings.window.notchStyle === 'flush');
   const isSpotify = Boolean(settings && settings.lyrics && settings.lyrics.syncMode === 'spotify');
@@ -107,14 +149,36 @@ function getEffectiveRadii(height, settings, isExpandedMode = false) {
   return { topRadius: r, bottomRadius: r };
 }
 
+function getIslandMetrics(settings) {
+  const win = (settings && settings.window) || {};
+  const userW = Math.max(220, Math.min(700, Number(win.width) || 380));
+  const userH = Math.max(44, Math.min(260, Number(win.height) || 104));
+  const pillIdleW = Math.max(220, Math.min(540, Math.round(userW * 0.72)));
+  const pillIdleHoverW = Math.min(620, pillIdleW + 56);
+  const pillPlayW = Math.max(240, Math.min(640, Math.round(userW)));
+  const pillHoverW = Math.min(680, pillPlayW + 58);
+  const pillH = Math.max(40, Math.min(92, Math.round(44 + (userH - 104) * 0.28)));
+  const pillPlayH = Math.min(96, pillH + 2);
+  const expW = Math.max(420, Math.min(700, Math.round(Math.max(452, userW + 72))));
+  const expH = Math.max(206, Math.min(320, Math.round(214 + (userH - 104) * 0.65)));
+  const stageW = Math.max(500, Math.min(780, Math.max(expW, pillHoverW) + 48));
+  const stageH = Math.max(256, Math.min(368, expH + 42));
+  return { stageW, stageH, pillIdleW, pillIdleHoverW, pillPlayW, pillHoverW, pillH, pillPlayH, expW, expH };
+}
+
 function getTargetDimensions(settings, disp, state = {}) {
-  const { isExpandedMode = false, isHudEditMode = false, isNotchDormant = false, isNotchHovered = false, lastIsPlaying = false } = state;
+  const { isExpandedMode = false, isHudEditMode = false, isUserHidden = false, isNotchDormant = false, isNotchHovered = false, lastIsPlaying = false } = state;
+  if (isUserHidden) {
+    const sb = getStealthBounds(settings, disp);
+    return { targetW: sb.width, targetH: sb.height };
+  }
   const isSpotifyMode = settings.lyrics && settings.lyrics.syncMode === 'spotify';
   const isIsland = Boolean(settings.window && settings.window.dynamicIsland);
   const maxResponsiveW = Math.min(480, Math.max(280, Math.round(disp.workArea.width * 0.42)));
 
-  if (isFixedIslandStage(settings, isHudEditMode)) {
-    return { targetW: 500, targetH: 256 };
+  if (isFixedIslandStage(settings, isHudEditMode, isUserHidden)) {
+    const m = getIslandMetrics(settings);
+    return { targetW: m.stageW, targetH: m.stageH };
   }
   if (isExpandedMode) {
     return {
@@ -171,14 +235,15 @@ function buildOffsetRoundedRectShape(offsetX, offsetY, width, height, topRadius,
 function getIslandCardBounds(settings, state = {}) {
   const { isExpandedMode = false, isNotchDormant = false, isNotchHovered = false, lastIsPlaying = false } = state;
   const isFlush = Boolean(settings && settings.window && settings.window.notchStyle === 'flush');
-  let width = 240;
-  let height = 44;
-  let topRadius = 22;
-  let bottomRadius = 22;
+  const m = getIslandMetrics(settings);
+  let width = m.pillIdleW;
+  let height = m.pillH;
+  let topRadius = Math.floor(height / 2);
+  let bottomRadius = Math.floor(height / 2);
 
   if (isExpandedMode) {
-    width = 452;
-    height = 214;
+    width = m.expW;
+    height = m.expH;
     topRadius = isFlush ? 0 : 26;
     bottomRadius = isFlush ? 28 : 26;
   } else if (isNotchDormant && !isNotchHovered && !lastIsPlaying) {
@@ -187,15 +252,16 @@ function getIslandCardBounds(settings, state = {}) {
     topRadius = isFlush ? 0 : 6;
     bottomRadius = 6;
   } else {
-    const baseW = lastIsPlaying ? 344 : 240;
-    width = isNotchHovered ? (lastIsPlaying ? 412 : 304) : baseW;
-    height = lastIsPlaying ? 46 : 44;
+    width = isNotchHovered
+      ? (lastIsPlaying ? m.pillHoverW : m.pillIdleHoverW)
+      : (lastIsPlaying ? m.pillPlayW : m.pillIdleW);
+    height = lastIsPlaying ? m.pillPlayH : m.pillH;
     topRadius = isFlush ? 0 : Math.floor(height / 2);
     bottomRadius = isFlush ? Math.min(20, Math.floor(height / 2)) : Math.floor(height / 2);
   }
 
   return {
-    x: Math.round((500 - width) / 2),
+    x: Math.max(0, Math.round((m.stageW - width) / 2)),
     y: isFlush ? 0 : 6,
     width,
     height,
@@ -212,6 +278,8 @@ module.exports = {
   buildRoundedRectShape,
   buildOffsetRoundedRectShape,
   getIslandCardBounds,
+  getIslandMetrics,
+  getStealthBounds,
   getEffectiveRadii,
   getTargetDimensions
 };

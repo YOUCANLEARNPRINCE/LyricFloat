@@ -155,21 +155,32 @@
     getSvgRoot().appendChild(parts.filter);
 
     let lastKey = '';
+    let lastOptsKey = '';
+    let filterAttached = false;
     let raf = 0;
     let resizeTimer = null;
 
     function render() {
       raf = 0;
       const rect = element.getBoundingClientRect();
-      const W = Math.max(1, Math.round(rect.width));
-      const H = Math.max(1, Math.round(rect.height));
+      // Quantize to 2px grid so sub-pixel / micro-hover jitters never trigger full canvas rebuilds
+      const W = Math.max(1, Math.round(rect.width / 2) * 2);
+      const H = Math.max(1, Math.round(rect.height / 2) * 2);
       if (W < 4 || H < 4) return;
       const cssR = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
-      const R = Math.min(opts.radius != null ? opts.radius : cssR, W / 2, H / 2);
-      const bezel = Math.min(opts.bezel, Math.min(W, H) / 2);
+      const R = Math.round(Math.min(opts.radius != null ? opts.radius : cssR, W / 2, H / 2));
+      const bezel = Math.round(Math.min(opts.bezel, Math.min(W, H) / 2));
 
       const key = [W, H, R, bezel].join('|');
-      if (key !== lastKey) {
+      const optsKey = [opts.refraction, opts.aberration, opts.blur, opts.saturation].join('|');
+      const geomChanged = key !== lastKey;
+      const optsChanged = optsKey !== lastOptsKey;
+
+      if (!geomChanged && !optsChanged && filterAttached) {
+        return;
+      }
+
+      if (geomChanged) {
         lastKey = key;
         let url = mapCache.get(key);
         if (!url) {
@@ -186,16 +197,20 @@
         parts.map.setAttributeNS(XLINK_NS, 'xlink:href', url);
       }
 
-      const s = opts.refraction, a = opts.aberration;
-      parts.disp[0].setAttribute('scale', s * (1 + a));
-      parts.disp[1].setAttribute('scale', s);
-      parts.disp[2].setAttribute('scale', s * (1 - a));
-      parts.blur.setAttribute('stdDeviation', opts.blur);
-      parts.sat.setAttribute('values', opts.saturation);
+      if (optsChanged || !filterAttached) {
+        lastOptsKey = optsKey;
+        const s = opts.refraction, a = opts.aberration;
+        parts.disp[0].setAttribute('scale', s * (1 + a));
+        parts.disp[1].setAttribute('scale', s);
+        parts.disp[2].setAttribute('scale', s * (1 - a));
+        parts.blur.setAttribute('stdDeviation', opts.blur);
+        parts.sat.setAttribute('values', opts.saturation);
+      }
 
-      element.style.backdropFilter = 'none';
-      void element.offsetWidth;
-      element.style.backdropFilter = 'url(#' + id + ')';
+      if (!filterAttached) {
+        element.style.backdropFilter = 'url(#' + id + ')';
+        filterAttached = true;
+      }
     }
 
     function schedule() {
@@ -204,7 +219,7 @@
 
     function scheduleDebounced() {
       if (resizeTimer) clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(schedule, 120);
+      resizeTimer = setTimeout(schedule, 280);
     }
 
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleDebounced) : null;

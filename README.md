@@ -1,27 +1,40 @@
 # LyricFloat
 
-![LyricFloat Hero Banner](docs/assets/hero-banner.png)
+![LyricFloat Expanded Desktop](docs/assets/shot-expanded-desktop.jpg)
 
-**Floating Liquid Glass Lyrics, Dynamic Island & 24/7 Radio Media Controller for Windows & Android**
+**Official Stable Release (`v2.2.0`) — Floating Liquid Glass Lyrics, Dynamic Island, Stealth Hide Modes & 24/7 Radio Media Controller for Windows**
 
-LyricFloat is a lightweight, local-first desktop & mobile lyrics overlay and media HUD that syncs in real time with **Spotify Web** (via Chrome/Edge Native Messaging), **any Windows media app** (Spotify Desktop, Apple Music, YouTube Music, Edge, VLC via native Windows SMTC & CoreAudio), and **built-in 24/7 Live Radio** (`English` | `Hindi` | `Gujarati`).
+LyricFloat is a lightweight, local-first desktop lyrics overlay and media HUD that syncs in real time with **Spotify Web, YouTube Music, YouTube, SoundCloud & Apple Music Web** (via Chrome/Edge/Brave Extension), **any Windows media app** (Spotify Desktop, Apple Music, VLC via native Windows SMTC & CoreAudio), and **built-in 24/7 Live Radio** (`English` | `Hindi` | `Gujarati`).
 
-> **Promo Assets:** [Hero Banner](docs/assets/hero-banner.png) • [Social Preview](docs/assets/social-preview.png) • [Store Tile](docs/assets/promo-tile.png) • [Promo Video (16:9)](docs/assets/lyricfloat-promo.mp4) • [Vertical Ad (9:16)](docs/assets/lyricfloat-ad.mp4)
+> **Website & Media:** [Official Website](https://youcanlearnprince.github.io/LyricFloat/) • [Launch Film (MP4)](docs/assets/lyricfloat-launch.mp4) • [Ad 01 Reel (MP4)](docs/assets/lyricfloat-ad-01.mp4) • [Hero Banner](docs/assets/hero-banner.png)
 
 ---
 
-## Download & Quick Install
+## Download & Quick Install (`v2.2.0` Official Stable)
 
-1. **Windows App (`v2.1.1`):** Download `LyricFloat-Setup-2.1.1.exe` (recommended installer) or `LyricFloat-Portable-2.1.1.exe` from [GitHub Releases](https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases). Works out of the box with Spotify Desktop, Apple Music, YouTube Music, VLC, and built-in 24/7 Live Radio.
-2. **Chrome / Edge / Brave Extension (`v2.1.1`):** Download `LyricFloat-Extension-v2.1.1.zip`, unzip it, open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked** (auto-connects over local WebSocket `ws://127.0.0.1:29741` for Spotify Web, YouTube Music, YouTube, SoundCloud, and Apple Music Web).
-3. **Android App (APK):** *Coming Soon* — currently in polish.
+1. **Windows App (`v2.2.0`):** Download `LyricFloat-Setup-2.2.0.exe` (recommended installer) or `LyricFloat-Portable-2.2.0.exe` from [GitHub Releases](https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/v2.2.0). Works out of the box with Spotify Desktop, Apple Music, YouTube Music, VLC, and built-in 24/7 Live Radio.
+2. **Chrome / Edge / Brave Extension (`v2.2.0`):** Download `LyricFloat-Extension-v2.2.0.zip`, unzip it, open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked** (auto-connects over local WebSocket `ws://127.0.0.1:29741`).
+3. **Android App (APK):** *Coming Soon* — currently in multi-device QA.
+
+---
+
+## Screenshots (`v2.2.0` on Windows 11)
+
+| Dynamic Island & Redesigned Studio | Expanded Player Close-Up |
+| :---: | :---: |
+| ![Notch and Studio](docs/assets/shot-notch-studio.jpg) | ![Expanded Player Close-Up](docs/assets/shot-expanded-closeup.png) |
+
+| Hide Mode: Mini Song Disc (Top-Left) | Hide Mode: iPhone Small Notch |
+| :---: | :---: |
+| ![Hide Mode Song Disc](docs/assets/shot-hide-song-disc.jpg) | ![Hide Mode iPhone Notch](docs/assets/shot-hide-iphone-notch.jpg) |
 
 ---
 
 ## Key Features
 
-- **Dynamic Island & Floating Pill Modes:** Smoothly morphs between a top-center Dynamic Island notch pill (with adaptive width, album art, live equalizer, and edge-faded lyrics) and a full-featured Live Activity player card.
-- **Liquid Glass Aesthetics:** Multi-layer frosted backdrop blur, ambient album-art color wash, specular Fresnel rim, cursor-tracking spotlight, and macOS Dock-style icon magnification.
+- **Dynamic Island + 2 Stealth Hide Modes (`Ctrl+Shift+H`):** Morphs smoothly between a top-center Dynamic Island pill, a full Live Activity player card, a top-left **Spinning Mini Song Disc**, or a minimal **iPhone Small Notch** — double-click to restore anytime while music keeps playing.
+- **Zero-Flutter Liquid Glass Aesthetics:** Multi-layer frosted backdrop blur, cached SDF refraction maps, ambient album-art color wash, and uniform smooth borders.
+- **Redesigned LyricFloat Studio Dashboard:** Live interactive Notch & Hide Mode preview deck, real-time Width/Height scaling, typography & glass controls, and live LRC editor.
 - **Universal Windows Media (SMTC) + Spotify Web:** Automatic source routing (`Auto`, `Spotify Web`, or `Win Media`) with real-time progress interpolation, seek bar, shuffle/repeat, and transport controls.
 - **Native Windows Volume Controller:** Reliable Win32 CoreAudio master volume & mute control directly from the widget (slider + mouse wheel) or Spotify tab targeting.
 - **3 Lyrics Sync Modes:** Word-by-Word sweep, Line-by-Line, and Spotify Scroll view powered by `lrclib.net` with local LRU caching.

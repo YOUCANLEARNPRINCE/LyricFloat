@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LyricFloat — Desktop &amp; Browser Lyrics HUD (v2.1.1)</title>
-  <meta name="description" content="A local-first Dynamic Island lyrics overlay and media controller for Windows 10/11 and Chromium browsers. Zero telemetry." />
-  <meta property="og:title" content="LyricFloat v2.1.1 — Desktop &amp; Browser Lyrics HUD" />
-  <meta property="og:description" content="Fixed UI overlapping, smoother Dynamic Island, CoreAudio volume control, 5-platform browser sync, and 24/7 live radio." />
-  <meta property="og:image" content="assets/social-preview.png" />
+  <title>LyricFloat v2.2.0 — Official Stable Desktop &amp; Browser Lyrics HUD</title>
+  <meta name="description" content="Official Stable v2.2.0: A local-first Dynamic Island lyrics overlay, Stealth Song Disc & iPhone Notch hide modes, and media controller for Windows 10/11 and Chromium browsers. Zero telemetry." />
+  <meta property="og:title" content="LyricFloat v2.2.0 — Official Stable Desktop &amp; Browser Lyrics HUD" />
+  <meta property="og:description" content="Zero-flutter Liquid Glass Dynamic Island, Stealth Song Disc & iPhone Notch hide modes, redesigned Studio Dashboard, CoreAudio volume control, and 5-platform browser sync." />
+  <meta property="og:image" content="assets/shot-expanded-desktop.jpg" />
   <meta name="theme-color" content="#08090c" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -355,6 +355,29 @@
       padding: 16px 18px;
       justify-content: space-between;
     }
+    .hud-widget.mode-disc {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      padding: 5px;
+      align-items: center;
+      justify-content: center;
+    }
+    .hud-widget.mode-disc .hud-text,
+    .hud-widget.mode-disc .hud-eq,
+    .hud-widget.mode-disc .hud-body { display: none; }
+    .hud-widget.mode-disc .hud-row { justify-content: center; gap: 0; }
+    .hud-widget.mode-disc .hud-cover { width: 40px; height: 40px; }
+    .hud-widget.mode-mini-notch {
+      width: 136px;
+      height: 32px;
+      border-radius: 999px;
+      padding: 0 10px;
+    }
+    .hud-widget.mode-mini-notch .hud-text,
+    .hud-widget.mode-mini-notch .hud-body { display: none; }
+    .hud-widget.mode-mini-notch .hud-row { justify-content: space-between; }
+    .hud-widget.mode-mini-notch .hud-cover { width: 20px; height: 20px; }
     .hud-row {
       display: flex;
       align-items: center;
@@ -560,6 +583,72 @@
       color: var(--ink-dim);
       display: flex;
       justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Curated 6-Shot Real Desktop Gallery + Lightbox */
+    .gallery-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .gallery-card {
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg-elevated);
+      cursor: zoom-in;
+      transition: border-color 160ms ease, transform 160ms ease;
+    }
+    .gallery-card:hover {
+      border-color: var(--hairline-strong);
+      transform: translateY(-2px);
+    }
+    .gallery-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #0b0d12;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gallery-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .gallery-thumb.is-contain img {
+      object-fit: contain;
+      padding: 12px;
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(5, 6, 9, 0.92);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 12px;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img {
+      max-width: min(1180px, 94vw);
+      max-height: 80vh;
+      border-radius: 12px;
+      border: 1px solid var(--hairline-strong);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    }
+    .lightbox-cap {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-muted);
     }
 
     /* Architecture Matrix */
@@ -690,7 +779,7 @@
     }
 
     @media (max-width: 900px) {
-      .hero-grid, .sec-head, .media-stack, .roadmap-strip { grid-template-columns: 1fr; }
+      .hero-grid, .sec-head, .media-stack, .roadmap-strip, .gallery-grid { grid-template-columns: 1fr; }
       .spec-grid { grid-template-columns: 1fr; }
       .matrix-row, .dl-row { grid-template-columns: 1fr; gap: 10px; }
       .dl-btn-wrap { justify-content: flex-start; }
@@ -703,11 +792,11 @@
   <!-- TOP BROADCAST BANNER -->
   <div class="broadcast" role="region" aria-label="Release announcement">
     <div class="wrap broadcast-inner">
-      <span class="broadcast-tag">Latest v2.1.1</span>
-      <span>Fixed UI overlapping &amp; smoother Dynamic Island</span>
+      <span class="broadcast-tag">Stable v2.2.0</span>
+      <span>Beta closed &mdash; Official Stable Release with Stealth Song Disc, iPhone Notch &amp; Redesigned Studio</span>
       <span class="broadcast-sep">&middot;</span>
-      <span>Advanced Production Desktop App &amp; Android APK — <strong>Coming Soon</strong></span>
-      <a class="broadcast-link" href="#downloads">Get v2.1.1 &rarr;</a>
+      <span>Android APK &mdash; <strong>Coming Soon</strong></span>
+      <a class="broadcast-link" href="#downloads">Download v2.2.0 &rarr;</a>
     </div>
   </div>
 
@@ -732,7 +821,7 @@
 
       <div class="nav-actions">
         <a class="btn-ghost" href="chai.html">Buy Me a Chai</a>
-        <a class="btn-solid" href="#downloads">Download v2.1.1</a>
+        <a class="btn-solid" href="#downloads">Download v2.2.0</a>
       </div>
     </div>
   </header>
@@ -740,24 +829,24 @@
   <main class="wrap">
     <!-- HERO -->
     <section class="hero">
-      <div class="kicker">Latest Release 2.1.1 Desktop &amp; Extension &middot; Android APK Coming Soon</div>
+      <div class="kicker">Official Stable Release v2.2.0 &middot; Windows Desktop &amp; Browser Extension &middot; Android APK Coming Soon</div>
       <div class="hero-grid">
         <div>
           <h1>Real-time lyrics,<br />native to your desktop.</h1>
         </div>
         <div>
           <p class="hero-copy">
-            LyricFloat renders a lightweight Dynamic Island lyrics HUD over Windows 10/11, syncs with five web music platforms, and controls system CoreAudio volume — completely locally with zero telemetry.
+            LyricFloat v2.2.0 renders a zero-flutter Liquid Glass Dynamic Island lyrics HUD over Windows 10/11, minimizes into a spinning Song Disc or iPhone Small Notch, and controls CoreAudio volume &mdash; 100% locally with zero telemetry.
           </p>
           <div class="hero-cta">
-            <a class="btn-solid" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.1.1/LyricFloat-Setup-2.1.1.exe">
-              Download v2.1.1 for Windows
+            <a class="btn-solid" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Setup-2.2.0.exe">
+              Download v2.2.0 for Windows
             </a>
-            <a class="btn-outline" href="#downloads">All Downloads</a>
+            <a class="btn-outline" href="#showcase">Watch Launch Film</a>
           </div>
           <div class="hero-meta">
             <span>Windows 10/11 x64</span>
-            <span>Chrome / Edge MV3</span>
+            <span>Chrome / Edge / Brave MV3</span>
             <span>Android APK: Coming Soon</span>
             <span>100% Local-First</span>
           </div>
@@ -767,11 +856,12 @@
       <!-- Interactive HUD Preview Stage -->
       <div class="stage-wrap reveal">
         <div class="stage-toolbar">
-          <span class="stage-label">INTERACTIVE HUD PREVIEW &middot; v2.1.1</span>
+          <span class="stage-label">INTERACTIVE HUD PREVIEW &middot; v2.2.0 STABLE</span>
           <div class="segmented" role="tablist" aria-label="HUD Mode">
             <button class="seg-btn is-active" data-hud-mode="pill" type="button">Compact Pill</button>
             <button class="seg-btn" data-hud-mode="expanded" type="button">Expanded Card</button>
-            <button class="seg-btn" data-hud-mode="studio" type="button">Word-Sync View</button>
+            <button class="seg-btn" data-hud-mode="disc" type="button">Hide: Song Disc</button>
+            <button class="seg-btn" data-hud-mode="mini-notch" type="button">Hide: iPhone Notch</button>
           </div>
         </div>
         <div class="stage-canvas">
@@ -812,8 +902,8 @@
           <div class="spec-icon">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M7 12h4"/></svg>
           </div>
-          <h3>Adaptive Dynamic Island</h3>
-          <p>Docks cleanly at the top center of your display. Morphs between a compact lyric pill and a full transport card with zero text overlap.</p>
+          <h3>Dynamic Island + Stealth Hide Modes</h3>
+          <p>Morphs cleanly between a top-center lyric pill, a full player card, a top-left spinning Song Disc, or a minimal iPhone Small Notch (Ctrl+Shift+H).</p>
         </article>
 
         <article class="spec-cell">
@@ -863,29 +953,64 @@
       <div class="sec-head">
         <div class="sec-index">02 / SHOWCASE</div>
         <div>
-          <h2 class="sec-title">Visual &amp; motion preview.</h2>
-          <p class="sec-desc">Proper 16:9 playback preview captured from the LyricFloat desktop overlay.</p>
+          <h2 class="sec-title">Launch film, ad reel &amp; real desktop captures.</h2>
+          <p class="sec-desc">Captured live on Windows 11 running LyricFloat v2.2.0 Stable. Click any screenshot to inspect full resolution.</p>
         </div>
       </div>
 
       <div class="media-stack">
         <div class="media-frame">
           <div class="media-stage">
-            <img src="assets/hero-banner.png" alt="LyricFloat Desktop Dynamic Island Render" loading="lazy" />
-          </div>
-          <div class="media-cap"><span>DESKTOP OVERLAY</span><span>WINDOWS 10/11</span></div>
-        </div>
-        <div class="media-frame">
-          <div class="media-stage">
-            <video controls muted playsinline loop preload="metadata" poster="assets/social-preview.png">
-              <source src="assets/lyricfloat-promo.mp4" type="video/mp4" />
+            <video controls playsinline preload="metadata" poster="assets/shot-expanded-desktop.jpg">
+              <source src="assets/lyricfloat-launch.mp4" type="video/mp4" />
               Your browser does not support HTML5 MP4 video playback.
             </video>
           </div>
-          <div class="media-cap"><span>MOTION PREVIEW</span><span>16:9 HD MP4</span></div>
+          <div class="media-cap"><span>LYRICFLOAT &mdash; OFFICIAL LAUNCH FILM</span><span>16:9 HD MP4</span></div>
+        </div>
+        <div class="media-frame">
+          <div class="media-stage">
+            <video controls playsinline preload="metadata" poster="assets/shot-notch-studio.jpg">
+              <source src="assets/lyricfloat-ad-01.mp4" type="video/mp4" />
+              Your browser does not support HTML5 MP4 video playback.
+            </video>
+          </div>
+          <div class="media-cap"><span>AD 01 &mdash; WHY LYRICFLOAT</span><span>PROMO REEL</span></div>
         </div>
       </div>
+
+      <div class="gallery-grid">
+        <figure class="gallery-card" data-lightbox="assets/shot-expanded-desktop.jpg" data-caption="Expanded Liquid Glass Player — Live lyrics, seek scrubber, and CoreAudio volume">
+          <div class="gallery-thumb"><img src="assets/shot-expanded-desktop.jpg" alt="LyricFloat Expanded Player on Windows 11 desktop" loading="lazy" /></div>
+          <figcaption class="media-cap"><span>EXPANDED PLAYER</span><span>LIQUID GLASS</span></figcaption>
+        </figure>
+        <figure class="gallery-card" data-lightbox="assets/shot-notch-studio.jpg" data-caption="Compact Dynamic Island Notch + Redesigned LyricFloat Studio Dashboard">
+          <div class="gallery-thumb"><img src="assets/shot-notch-studio.jpg" alt="LyricFloat Compact Notch and Redesigned Studio Dashboard" loading="lazy" /></div>
+          <figcaption class="media-cap"><span>STUDIO DASHBOARD</span><span>LIVE PREVIEW</span></figcaption>
+        </figure>
+        <figure class="gallery-card" data-lightbox="assets/shot-expanded-closeup.png" data-caption="Expanded Card Close-Up — Adaptive album backdrop, Hide Mode chip & volume droplet">
+          <div class="gallery-thumb is-contain"><img src="assets/shot-expanded-closeup.png" alt="LyricFloat Expanded Player close-up" loading="lazy" /></div>
+          <figcaption class="media-cap"><span>PLAYER CLOSE-UP</span><span>ZERO OVERLAP</span></figcaption>
+        </figure>
+        <figure class="gallery-card" data-lightbox="assets/shot-hide-song-disc.jpg" data-caption="Hide Mode Style 1 — Spinning Mini Song Disc docked automatically at top-left edge">
+          <div class="gallery-thumb"><img src="assets/shot-hide-song-disc.jpg" alt="LyricFloat Hide Mode Spinning Song Disc at top-left" loading="lazy" /></div>
+          <figcaption class="media-cap"><span>HIDE: SONG DISC</span><span>TOP-LEFT DOCK</span></figcaption>
+        </figure>
+        <figure class="gallery-card" data-lightbox="assets/shot-hide-iphone-notch.jpg" data-caption="Hide Mode Style 2 — Minimal iPhone Small Notch with album dot & audio waveform">
+          <div class="gallery-thumb"><img src="assets/shot-hide-iphone-notch.jpg" alt="LyricFloat Hide Mode iPhone Small Notch" loading="lazy" /></div>
+          <figcaption class="media-cap"><span>HIDE: IPHONE NOTCH</span><span>COMPACT PILL</span></figcaption>
+        </figure>
+        <figure class="gallery-card" data-lightbox="assets/shot-extension-popup.png" data-caption="Zero-Config Browser Extension — Connected over local WebSocket bridge">
+          <div class="gallery-thumb is-contain"><img src="assets/shot-extension-popup.png" alt="LyricFloat Chrome Extension popup connected" loading="lazy" /></div>
+          <figcaption class="media-cap"><span>WEB CONNECTOR</span><span>CHROME / EDGE</span></figcaption>
+        </figure>
+      </div>
     </section>
+
+    <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Screenshot preview">
+      <img id="lightbox-img" src="" alt="" />
+      <div id="lightbox-cap" class="lightbox-cap"></div>
+    </div>
 
     <!-- 03 ARCHITECTURE -->
     <section id="architecture" class="section reveal">
@@ -905,12 +1030,12 @@
         <div class="matrix-row">
           <div class="matrix-plat">Windows Desktop</div>
           <div class="matrix-mono">Electron + WinRT SMTC + Win32 CoreAudio</div>
-          <div class="matrix-mono">v2.1.1 Latest &middot; 0 telemetry</div>
+          <div class="matrix-mono">v2.2.0 Stable &middot; 0 telemetry</div>
         </div>
         <div class="matrix-row">
           <div class="matrix-plat">Browser Extension</div>
           <div class="matrix-mono">ws://127.0.0.1:29741 + Origin validation</div>
-          <div class="matrix-mono">v2.1.1 MV3 &middot; 5 music origins</div>
+          <div class="matrix-mono">v2.2.0 MV3 &middot; 5 music origins</div>
         </div>
         <div class="matrix-row">
           <div class="matrix-plat">Android Mobile</div>
@@ -925,8 +1050,8 @@
       <div class="sec-head">
         <div class="sec-index">04 / RELEASES</div>
         <div>
-          <h2 class="sec-title">Download v2.1.1 (Latest)</h2>
-          <p class="sec-desc">Fixed UI overlapping issues, deduplicated controls CSS, and hardened Always-on-Top Z-order. Verified via GitHub Actions with SHA-256 checksums.</p>
+          <h2 class="sec-title">Download v2.2.0 (Official Stable)</h2>
+          <p class="sec-desc">Beta testing closed. Ships with Stealth Hide Modes (Mini Song Disc &amp; iPhone Small Notch), zero-flutter Liquid Glass, 60 FPS word-sync lyrics, live Width/Height scaling, and the redesigned Studio Dashboard.</p>
         </div>
       </div>
 
@@ -936,9 +1061,9 @@
             <div class="dl-name">Windows Installer <span class="dl-pill">Recommended</span></div>
             <div class="dl-sub">NSIS setup with shortcuts and automatic browser host registration</div>
           </div>
-          <div class="dl-file">LyricFloat-Setup-2.1.1.exe</div>
+          <div class="dl-file">LyricFloat-Setup-2.2.0.exe</div>
           <div class="dl-btn-wrap">
-            <a class="btn-solid" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.1.1/LyricFloat-Setup-2.1.1.exe">Download EXE</a>
+            <a class="btn-solid" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Setup-2.2.0.exe">Download EXE</a>
           </div>
         </div>
 
@@ -947,9 +1072,9 @@
             <div class="dl-name">Windows Portable</div>
             <div class="dl-sub">Standalone single-file executable, no installation required</div>
           </div>
-          <div class="dl-file">LyricFloat-Portable-2.1.1.exe</div>
+          <div class="dl-file">LyricFloat-Portable-2.2.0.exe</div>
           <div class="dl-btn-wrap">
-            <a class="btn-outline" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.1.1/LyricFloat-Portable-2.1.1.exe">Download Portable</a>
+            <a class="btn-outline" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Portable-2.2.0.exe">Download Portable</a>
           </div>
         </div>
 
@@ -958,16 +1083,16 @@
             <div class="dl-name">Chrome / Edge / Brave Extension</div>
             <div class="dl-sub">Unzip and load via chrome://extensions &rarr; Developer mode &rarr; Load unpacked</div>
           </div>
-          <div class="dl-file">LyricFloat-Extension-v2.1.1.zip</div>
+          <div class="dl-file">LyricFloat-Extension-v2.2.0.zip</div>
           <div class="dl-btn-wrap">
-            <a class="btn-outline" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.1.1/LyricFloat-Extension-v2.1.1.zip">Download ZIP</a>
+            <a class="btn-outline" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Extension-v2.2.0.zip">Download ZIP</a>
           </div>
         </div>
 
         <div class="dl-row">
           <div>
             <div class="dl-name">Android App (APK) <span class="dl-pill">Coming Soon</span></div>
-            <div class="dl-sub">Floating pill overlay &amp; MediaSession sync — public download locked until final device QA</div>
+            <div class="dl-sub">Floating pill overlay &amp; MediaSession sync &mdash; public download locked until final device QA</div>
           </div>
           <div class="dl-file">Not yet released</div>
           <div class="dl-btn-wrap">
@@ -978,20 +1103,20 @@
 
       <div class="roadmap-strip">
         <div class="roadmap-card">
-          <div class="roadmap-tag">UPCOMING MILESTONE 01</div>
-          <h4>Advanced Production Desktop App — Coming Soon</h4>
-          <p>Next-generation ultra-lightweight desktop build with native auto-updates, deeper audio integration, and expanded Studio presets.</p>
+          <div class="roadmap-tag">WHAT'S NEXT &middot; EARLY ACCESS ROADMAP</div>
+          <h4>v2.3 Native Auto-Updater &amp; Deeper Studio</h4>
+          <p>Next-generation release cycle with silent background updates, expanded glass themes, and multi-monitor dock profiles.</p>
         </div>
         <div class="roadmap-card">
-          <div class="roadmap-tag">UPCOMING MILESTONE 02</div>
-          <h4>Android APK Public Release — Coming Soon</h4>
+          <div class="roadmap-tag">MOBILE MILESTONE</div>
+          <h4>Android APK Public Release &mdash; Coming Soon</h4>
           <p>Completing multi-device Android 14+ overlay &amp; MediaSession testing before opening public APK downloads.</p>
         </div>
       </div>
 
       <div class="verify-bar">
-        <span>Verify SHA-256: <code>Get-FileHash LyricFloat-Setup-2.1.1.exe -Algorithm SHA256</code></span>
-        <a class="btn-ghost" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.1.1/SHA256SUMS.txt">SHA256SUMS.txt</a>
+        <span>Verify SHA-256: <code>Get-FileHash LyricFloat-Setup-2.2.0.exe -Algorithm SHA256</code></span>
+        <a class="btn-ghost" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
       </div>
     </section>
 
@@ -1024,7 +1149,8 @@
       const modes = {
         pill: { cls: '', tag: 'COMPACT PILL' },
         expanded: { cls: 'mode-expanded', tag: 'LRCLIB · SYNCED' },
-        studio: { cls: 'mode-studio', tag: 'WORD-SYNC · LRC' }
+        disc: { cls: 'mode-disc', tag: 'HIDE: SONG DISC' },
+        'mini-notch': { cls: 'mode-mini-notch', tag: 'HIDE: IPHONE NOTCH' }
       };
 
       function renderLine() {
@@ -1052,6 +1178,25 @@
         lineIdx = (lineIdx + 1) % sampleLines.length;
         renderLine();
       }, 3600);
+
+      // Lightbox for Screenshot Gallery
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxCap = document.getElementById('lightbox-cap');
+      document.querySelectorAll('[data-lightbox]').forEach((card) => {
+        card.addEventListener('click', () => {
+          lightboxImg.src = card.dataset.lightbox;
+          lightboxImg.alt = card.dataset.caption || '';
+          lightboxCap.textContent = card.dataset.caption || '';
+          lightbox.hidden = false;
+        });
+      });
+      if (lightbox) {
+        lightbox.addEventListener('click', () => { lightbox.hidden = true; });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !lightbox.hidden) lightbox.hidden = true;
+        });
+      }
 
       // Scroll Reveal Observer
       const revealEls = document.querySelectorAll('.reveal');
