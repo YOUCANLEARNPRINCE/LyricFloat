@@ -3,963 +3,319 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LyricFloat v2.2.0 — Official Stable Desktop &amp; Browser Lyrics HUD</title>
-  <meta name="description" content="Official Stable v2.2.0: A local-first Dynamic Island lyrics overlay, Stealth Song Disc & iPhone Notch hide modes, and media controller for Windows 10/11 and Chromium browsers. Zero telemetry." />
-  <meta property="og:title" content="LyricFloat v2.2.0 — Official Stable Desktop &amp; Browser Lyrics HUD" />
-  <meta property="og:description" content="Zero-flutter Liquid Glass Dynamic Island, Stealth Song Disc & iPhone Notch hide modes, redesigned Studio Dashboard, CoreAudio volume control, and 5-platform browser sync." />
-  <meta property="og:image" content="assets/shot-expanded-desktop.jpg" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self'; base-uri 'self'; form-action 'self';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>LyricFloat v2.2.0 — Native Desktop &amp; Browser Lyrics HUD</title>
+  <meta name="description" content="Official Stable v2.2.0: A local-first Dynamic Island lyrics overlay, Stealth Song Disc & iPhone Small Notch hide modes, and CoreAudio media controller for Windows 10/11 and Chromium browsers." />
+  <link rel="canonical" href="https://youcanlearnprince.github.io/LyricFloat/" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="LyricFloat v2.2.0 — Native Desktop &amp; Browser Lyrics HUD" />
+  <meta property="og:description" content="Zero-flutter Liquid Glass Dynamic Island, Stealth Song Disc & iPhone Notch hide modes, CoreAudio volume control, and 5-platform browser sync. Zero telemetry." />
+  <meta property="og:image" content="https://youcanlearnprince.github.io/LyricFloat/assets/shot-expanded-desktop.jpg" />
+  <meta property="og:url" content="https://youcanlearnprince.github.io/LyricFloat/" />
   <meta name="theme-color" content="#08090c" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #08090c;
-      --bg-elevated: #0e1016;
-      --bg-card: #11131a;
-      --hairline: rgba(255, 255, 255, 0.09);
-      --hairline-strong: rgba(255, 255, 255, 0.18);
-      --ink: #f4f4f6;
-      --ink-muted: #9399a8;
-      --ink-dim: #5e6473;
-      --accent: #ffffff;
-      --accent-ink: #08090c;
-      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
-      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; background: var(--bg); }
-    body {
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
-      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-      overflow-x: hidden;
-    }
-
-    a { color: inherit; text-decoration: none; }
-    button { font-family: inherit; cursor: pointer; }
-
-    .wrap {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 0 28px;
-    }
-
-    /* Top Broadcast Announcement Banner */
-    .broadcast {
-      position: relative;
-      overflow: hidden;
-      background: #10131c;
-      border-bottom: 1px solid var(--hairline);
-      font-size: 12.5px;
-      color: var(--ink-muted);
-    }
-    .broadcast::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.045) 50%, transparent 100%);
-      transform: translateX(-100%);
-      animation: bannerSweep 7s ease-in-out infinite;
-      pointer-events: none;
-    }
-    @keyframes bannerSweep {
-      0% { transform: translateX(-100%); }
-      55%, 100% { transform: translateX(100%); }
-    }
-    .broadcast-inner {
-      min-height: 38px;
-      padding: 7px 0;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 10px 16px;
-      text-align: center;
-      position: relative;
-      z-index: 1;
-    }
-    .broadcast-tag {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 500;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 2px 8px;
-      border-radius: 4px;
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--ink);
-    }
-    .broadcast-sep { color: var(--ink-dim); }
-    .broadcast-link {
-      color: var(--ink);
-      font-weight: 500;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.28);
-      transition: border-color 0.15s ease;
-    }
-    .broadcast-link:hover { border-color: var(--ink); }
-
-    /* Top Bar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(8, 9, 12, 0.86);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--hairline);
-    }
-    .topbar-inner {
-      height: 60px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-    }
-    .wordmark {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 600;
-      font-size: 15px;
-      letter-spacing: -0.02em;
-    }
-    .wordmark-sq {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      background: var(--ink);
-      color: var(--bg);
-      display: grid;
-      place-items: center;
-    }
-    .nav {
-      display: flex;
-      align-items: center;
-      gap: 26px;
-      font-size: 13.5px;
-      color: var(--ink-muted);
-    }
-    .nav a { transition: color 0.15s ease; }
-    .nav a:hover { color: var(--ink); }
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .btn-ghost {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 13px;
-      font-size: 13px;
-      font-weight: 500;
-      border-radius: 8px;
-      border: 1px solid var(--hairline);
-      color: var(--ink-muted);
-      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
-    }
-    .btn-ghost:hover { border-color: var(--hairline-strong); color: var(--ink); background: rgba(255, 255, 255, 0.03); }
-    .btn-solid {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 9px 16px;
-      font-size: 13.5px;
-      font-weight: 600;
-      border-radius: 8px;
-      background: var(--accent);
-      color: var(--accent-ink);
-      border: 1px solid var(--accent);
-      transition: opacity 0.15s ease, transform 0.15s ease;
-    }
-    .btn-solid:hover { opacity: 0.9; transform: translateY(-1px); }
-    .btn-outline {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 9px 16px;
-      font-size: 13.5px;
-      font-weight: 500;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--ink);
-      border: 1px solid var(--hairline-strong);
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-    }
-    .btn-outline:hover { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.32); transform: translateY(-1px); }
-    .btn-disabled {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 9px 16px;
-      font-size: 13px;
-      font-weight: 500;
-      font-family: var(--mono);
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--ink-dim);
-      border: 1px dashed var(--hairline);
-      cursor: not-allowed;
-    }
-
-    /* Scroll Reveal Animations */
-    .reveal {
-      opacity: 0;
-      transform: translateY(18px);
-      transition: opacity 560ms cubic-bezier(0.22, 1, 0.36, 1), transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .reveal.is-visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* Hero */
-    .hero {
-      padding: 72px 0 64px;
-      border-bottom: 1px solid var(--hairline);
-    }
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 48px;
-      align-items: end;
-    }
-    .kicker {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-muted);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      margin-bottom: 18px;
-    }
-    h1 {
-      font-size: clamp(36px, 5.2vw, 60px);
-      font-weight: 600;
-      line-height: 1.04;
-      letter-spacing: -0.04em;
-      color: var(--ink);
-    }
-    .hero-copy {
-      color: var(--ink-muted);
-      font-size: 16.5px;
-      line-height: 1.6;
-      max-width: 460px;
-    }
-    .hero-cta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 24px;
-    }
-    .hero-meta {
-      margin-top: 18px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-dim);
-    }
-
-    /* Interactive Stage */
-    .stage-wrap {
-      margin-top: 52px;
-      border: 1px solid var(--hairline);
-      border-radius: 16px;
-      background: var(--bg-elevated);
-      overflow: hidden;
-    }
-    .stage-toolbar {
-      padding: 12px 18px;
-      border-bottom: 1px solid var(--hairline);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: rgba(255, 255, 255, 0.02);
-    }
-    .stage-label {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-muted);
-    }
-    .segmented {
-      display: inline-flex;
-      padding: 3px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--hairline);
-      gap: 2px;
-    }
-    .seg-btn {
-      padding: 5px 12px;
-      border: 0;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 500;
-      background: transparent;
-      color: var(--ink-muted);
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-    .seg-btn.is-active {
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--ink);
-    }
-
-    .stage-canvas {
-      position: relative;
-      padding: 40px 24px 36px;
-      min-height: 290px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      gap: 28px;
-      background:
-        radial-gradient(600px 260px at 50% 0%, rgba(255, 255, 255, 0.045), transparent 70%),
-        #0b0d12;
-    }
-    .hud-widget {
-      width: 344px;
-      height: 46px;
-      border-radius: 999px;
-      padding: 0 14px;
-      background: rgba(18, 20, 28, 0.82);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      overflow: hidden;
-      transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1),
-                  height 360ms cubic-bezier(0.22, 1, 0.36, 1),
-                  border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1),
-                  padding 240ms ease;
-    }
-    .hud-widget.mode-expanded,
-    .hud-widget.mode-studio {
-      width: 430px;
-      height: 172px;
-      border-radius: 24px;
-      padding: 16px 18px;
-      justify-content: space-between;
-    }
-    .hud-widget.mode-disc {
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      padding: 5px;
-      align-items: center;
-      justify-content: center;
-    }
-    .hud-widget.mode-disc .hud-text,
-    .hud-widget.mode-disc .hud-eq,
-    .hud-widget.mode-disc .hud-body { display: none; }
-    .hud-widget.mode-disc .hud-row { justify-content: center; gap: 0; }
-    .hud-widget.mode-disc .hud-cover { width: 40px; height: 40px; }
-    .hud-widget.mode-mini-notch {
-      width: 136px;
-      height: 32px;
-      border-radius: 999px;
-      padding: 0 10px;
-    }
-    .hud-widget.mode-mini-notch .hud-text,
-    .hud-widget.mode-mini-notch .hud-body { display: none; }
-    .hud-widget.mode-mini-notch .hud-row { justify-content: space-between; }
-    .hud-widget.mode-mini-notch .hud-cover { width: 20px; height: 20px; }
-    .hud-row {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      width: 100%;
-    }
-    .hud-cover {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      background: conic-gradient(from 90deg, #334155, #e2e8f0, #475569, #334155);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      animation: vinylSpin 10s linear infinite;
-      transition: border-radius 240ms ease, width 240ms ease, height 240ms ease;
-    }
-    .hud-widget.mode-expanded .hud-cover,
-    .hud-widget.mode-studio .hud-cover {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      animation: none;
-    }
-    @keyframes vinylSpin { to { transform: rotate(360deg); } }
-    .hud-text { flex: 1; min-width: 0; }
-    .hud-line {
-      font-size: 13.5px;
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: var(--ink);
-      transition: opacity 220ms ease;
-    }
-    .hud-sub {
-      display: none;
-      font-size: 12px;
-      color: var(--ink-muted);
-    }
-    .hud-widget.mode-expanded .hud-sub,
-    .hud-widget.mode-studio .hud-sub { display: block; }
-    .hud-eq {
-      display: flex;
-      align-items: flex-end;
-      gap: 2.5px;
-      height: 13px;
-    }
-    .hud-eq span {
-      width: 2px;
-      background: var(--ink);
-      border-radius: 2px;
-      animation: bar 0.9s ease-in-out infinite alternate;
-    }
-    .hud-eq span:nth-child(2) { animation-delay: 0.25s; }
-    .hud-eq span:nth-child(3) { animation-delay: 0.5s; }
-    @keyframes bar { 0% { height: 4px; opacity: 0.45; } 100% { height: 13px; opacity: 0.95; } }
-    .hud-body {
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .hud-widget.mode-expanded .hud-body,
-    .hud-widget.mode-studio .hud-body { display: flex; }
-    .hud-progress {
-      height: 3px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.14);
-      overflow: hidden;
-    }
-    .hud-progress-fill {
-      width: 64%;
-      height: 100%;
-      background: var(--ink);
-      animation: progressGlide 12s linear infinite;
-    }
-    @keyframes progressGlide {
-      0% { width: 18%; }
-      100% { width: 88%; }
-    }
-    .hud-footer-meta {
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--ink-muted);
-    }
-    .stage-caption {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-dim);
-      text-align: center;
-    }
-
-    /* Section Framing */
-    .section {
-      padding: 72px 0;
-      border-bottom: 1px solid var(--hairline);
-    }
-    .sec-head {
-      display: grid;
-      grid-template-columns: 220px 1fr;
-      gap: 32px;
-      margin-bottom: 40px;
-      align-items: start;
-    }
-    .sec-index {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-dim);
-      letter-spacing: 0.06em;
-      padding-top: 6px;
-    }
-    .sec-title {
-      font-size: clamp(24px, 3vw, 34px);
-      font-weight: 600;
-      letter-spacing: -0.03em;
-      line-height: 1.15;
-    }
-    .sec-desc {
-      margin-top: 10px;
-      color: var(--ink-muted);
-      max-width: 600px;
-      font-size: 15.5px;
-    }
-
-    /* Structured 3-Column Spec Grid */
-    .spec-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border-top: 1px solid var(--hairline);
-      border-left: 1px solid var(--hairline);
-    }
-    .spec-cell {
-      padding: 28px;
-      border-right: 1px solid var(--hairline);
-      border-bottom: 1px solid var(--hairline);
-      background: var(--bg);
-      transition: background 0.2s ease, transform 0.2s ease;
-    }
-    .spec-cell:hover { background: var(--bg-elevated); }
-    .spec-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      border: 1px solid var(--hairline);
-      display: grid;
-      place-items: center;
-      margin-bottom: 18px;
-      color: var(--ink);
-    }
-    .spec-cell h3 {
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      margin-bottom: 8px;
-    }
-    .spec-cell p {
-      font-size: 13.5px;
-      color: var(--ink-muted);
-      line-height: 1.6;
-    }
-
-    /* Showcase Media — Proper 16:9 Aspect Ratio Video Fix */
-    .media-stack {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-      align-items: start;
-    }
-    .media-frame {
-      border: 1px solid var(--hairline);
-      border-radius: 12px;
-      overflow: hidden;
-      background: var(--bg-elevated);
-      display: flex;
-      flex-direction: column;
-    }
-    .media-stage {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #000000;
-      position: relative;
-      overflow: hidden;
-    }
-    .media-stage img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .media-stage video {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #000000;
-    }
-    .media-cap {
-      padding: 10px 14px;
-      border-top: 1px solid var(--hairline);
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--ink-dim);
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    /* Curated 6-Shot Real Desktop Gallery + Lightbox */
-    .gallery-grid {
-      margin-top: 18px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-    }
-    .gallery-card {
-      border: 1px solid var(--hairline);
-      border-radius: 12px;
-      overflow: hidden;
-      background: var(--bg-elevated);
-      cursor: zoom-in;
-      transition: border-color 160ms ease, transform 160ms ease;
-    }
-    .gallery-card:hover {
-      border-color: var(--hairline-strong);
-      transform: translateY(-2px);
-    }
-    .gallery-thumb {
-      width: 100%;
-      aspect-ratio: 16 / 10;
-      background: #0b0d12;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .gallery-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .gallery-thumb.is-contain img {
-      object-fit: contain;
-      padding: 12px;
-    }
-    .lightbox {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: rgba(5, 6, 9, 0.92);
-      backdrop-filter: blur(12px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      gap: 12px;
-    }
-    .lightbox[hidden] { display: none; }
-    .lightbox img {
-      max-width: min(1180px, 94vw);
-      max-height: 80vh;
-      border-radius: 12px;
-      border: 1px solid var(--hairline-strong);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
-    }
-    .lightbox-cap {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-muted);
-    }
-
-    /* Architecture Matrix */
-    .matrix {
-      border: 1px solid var(--hairline);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    .matrix-row {
-      display: grid;
-      grid-template-columns: 180px 1.2fr 1fr;
-      gap: 20px;
-      padding: 18px 22px;
-      border-bottom: 1px solid var(--hairline);
-      align-items: center;
-      font-size: 14px;
-    }
-    .matrix-row:last-child { border-bottom: 0; }
-    .matrix-row.is-head {
-      background: var(--bg-elevated);
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--ink-dim);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 12px 22px;
-    }
-    .matrix-plat { font-weight: 600; }
-    .matrix-mono { font-family: var(--mono); font-size: 12.5px; color: var(--ink-muted); }
-
-    /* Downloads Table */
-    .dl-list {
-      border: 1px solid var(--hairline);
-      border-radius: 12px;
-      overflow: hidden;
-      background: var(--bg-elevated);
-    }
-    .dl-row {
-      display: grid;
-      grid-template-columns: 1.25fr 1.55fr 220px;
-      gap: 20px;
-      align-items: center;
-      padding: 20px 24px;
-      border-bottom: 1px solid var(--hairline);
-      transition: background 0.15s ease;
-    }
-    .dl-row:hover { background: rgba(255, 255, 255, 0.02); }
-    .dl-row:last-child { border-bottom: 0; }
-    .dl-name { font-weight: 600; font-size: 15.5px; display: inline-flex; align-items: center; gap: 8px; }
-    .dl-pill {
-      font-family: var(--mono);
-      font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 4px;
-      border: 1px solid var(--hairline-strong);
-      color: var(--ink-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .dl-sub { font-size: 13px; color: var(--ink-muted); margin-top: 3px; }
-    .dl-file {
-      font-family: var(--mono);
-      font-size: 12.5px;
-      color: var(--ink-muted);
-    }
-    .dl-btn-wrap { display: flex; justify-content: flex-end; }
-
-    /* Coming Soon Roadmap Strip */
-    .roadmap-strip {
-      margin-top: 20px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-    .roadmap-card {
-      padding: 18px 20px;
-      border-radius: 10px;
-      border: 1px dashed var(--hairline-strong);
-      background: rgba(255, 255, 255, 0.015);
-    }
-    .roadmap-tag {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--ink-dim);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      margin-bottom: 6px;
-    }
-    .roadmap-card h4 { font-size: 14.5px; font-weight: 600; margin-bottom: 4px; }
-    .roadmap-card p { font-size: 13px; color: var(--ink-muted); }
-
-    .verify-bar {
-      margin-top: 18px;
-      padding: 14px 18px;
-      border: 1px solid var(--hairline);
-      border-radius: 10px;
-      background: var(--bg-card);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 13px;
-      color: var(--ink-muted);
-    }
-    .verify-bar code {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink);
-    }
-
-    footer {
-      padding: 36px 0 56px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      font-size: 13px;
-      color: var(--ink-dim);
-    }
-    .footer-nav { display: flex; flex-wrap: wrap; gap: 22px; }
-    .footer-nav a:hover { color: var(--ink); }
-
-    @media (prefers-reduced-motion: reduce) {
-      .broadcast::after, .hud-cover, .hud-eq span, .hud-progress-fill { animation: none !important; }
-      .reveal { opacity: 1; transform: none; transition: none; }
-    }
-
-    @media (max-width: 900px) {
-      .hero-grid, .sec-head, .media-stack, .roadmap-strip, .gallery-grid { grid-template-columns: 1fr; }
-      .spec-grid { grid-template-columns: 1fr; }
-      .matrix-row, .dl-row { grid-template-columns: 1fr; gap: 10px; }
-      .dl-btn-wrap { justify-content: flex-start; }
-      .nav { display: none; }
-      .hud-widget, .hud-widget.mode-expanded, .hud-widget.mode-studio { width: 100%; max-width: 380px; }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/site.css" />
 </head>
 <body>
-  <!-- TOP BROADCAST BANNER -->
-  <div class="broadcast" role="region" aria-label="Release announcement">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <!-- 00 · Data-Driven Broadcast Banner -->
+  <div class="broadcast" id="broadcastBanner" role="region" aria-label="Release announcement">
     <div class="wrap broadcast-inner">
-      <span class="broadcast-tag">Stable v2.2.0</span>
-      <span>Beta closed &mdash; Official Stable Release with Stealth Song Disc, iPhone Notch &amp; Redesigned Studio</span>
-      <span class="broadcast-sep">&middot;</span>
-      <span>Android APK &mdash; <strong>Coming Soon</strong></span>
-      <a class="broadcast-link" href="#downloads">Download v2.2.0 &rarr;</a>
+      <span class="badge-mono" id="bannerTag">Stable v2.2.0</span>
+      <span id="bannerText">Beta closed &mdash; Stealth Song Disc, iPhone Small Notch &amp; Redesigned Studio</span>
+      <span class="broadcast-sep" aria-hidden="true">&middot;</span>
+      <span id="bannerSecondary">Android APK &mdash; Coming Soon</span>
+      <a class="broadcast-link" id="bannerCta" href="#downloads">Download v2.2.0 &rarr;</a>
     </div>
   </div>
 
-  <header class="topbar">
+  <!-- 01 · Sticky Navigation -->
+  <header class="topbar" id="topbar">
     <div class="wrap topbar-inner">
-      <a class="wordmark" href="#">
-        <span class="wordmark-sq" aria-hidden="true">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <a class="brand" href="#">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
           </svg>
         </span>
         <span>LyricFloat</span>
       </a>
 
-      <nav class="nav">
-        <a href="#capabilities">Capabilities</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#product-stage">Product</a>
+        <a href="#lyrics">Lyrics</a>
+        <a href="#sources">Sources</a>
         <a href="#showcase">Showcase</a>
-        <a href="#architecture">Architecture</a>
         <a href="#downloads">Downloads</a>
-        <a href="chai.html">Buy Me a Chai</a>
       </nav>
 
       <div class="nav-actions">
-        <a class="btn-ghost" href="chai.html">Buy Me a Chai</a>
-        <a class="btn-solid" href="#downloads">Download v2.2.0</a>
+        <a class="btn btn-ghost" href="chai.html">Buy Me a Chai</a>
+        <a class="btn btn-primary" href="#downloads">Download v2.2.0</a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/>
+          </svg>
+        </button>
       </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="#product-stage">Product</a>
+      <a href="#lyrics">Floating Lyrics</a>
+      <a href="#sources">Music Sources</a>
+      <a href="#showcase">Showcase</a>
+      <a href="#downloads">Downloads</a>
+      <a href="chai.html">Buy Me a Chai</a>
     </div>
   </header>
 
-  <main class="wrap">
-    <!-- HERO -->
+  <main id="main-content" class="wrap">
+    <!-- 02 · Hero & 03 · Interactive 5-Mode Product Showcase -->
     <section class="hero">
-      <div class="kicker">Official Stable Release v2.2.0 &middot; Windows Desktop &amp; Browser Extension &middot; Android APK Coming Soon</div>
+      <div class="hero-kicker">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Official Stable v2.2.0 &middot; Windows 10/11 &amp; Chromium &middot; Zero Telemetry</span>
+      </div>
+
       <div class="hero-grid">
         <div>
           <h1>Real-time lyrics,<br />native to your desktop.</h1>
         </div>
         <div>
           <p class="hero-copy">
-            LyricFloat v2.2.0 renders a zero-flutter Liquid Glass Dynamic Island lyrics HUD over Windows 10/11, minimizes into a spinning Song Disc or iPhone Small Notch, and controls CoreAudio volume &mdash; 100% locally with zero telemetry.
+            LyricFloat renders a zero-flutter Liquid Glass Dynamic Island over Windows 10/11, minimizes into a spinning Song Disc or iPhone Small Notch, and controls CoreAudio volume &mdash; 100% locally.
           </p>
           <div class="hero-cta">
-            <a class="btn-solid" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Setup-2.2.0.exe">
+            <a class="btn btn-primary btn-lg" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Setup-2.2.0.exe">
               Download v2.2.0 for Windows
             </a>
-            <a class="btn-outline" href="#showcase">Watch Launch Film</a>
+            <a class="btn btn-secondary btn-lg" href="#showcase">Watch Launch Film</a>
           </div>
-          <div class="hero-meta">
+          <div class="hero-specs">
             <span>Windows 10/11 x64</span>
-            <span>Chrome / Edge / Brave MV3</span>
+            <span>5-Platform Web Extension</span>
             <span>Android APK: Coming Soon</span>
             <span>100% Local-First</span>
           </div>
         </div>
       </div>
 
-      <!-- Interactive HUD Preview Stage -->
-      <div class="stage-wrap reveal">
-        <div class="stage-toolbar">
-          <span class="stage-label">INTERACTIVE HUD PREVIEW &middot; v2.2.0 STABLE</span>
-          <div class="segmented" role="tablist" aria-label="HUD Mode">
-            <button class="seg-btn is-active" data-hud-mode="pill" type="button">Compact Pill</button>
-            <button class="seg-btn" data-hud-mode="expanded" type="button">Expanded Card</button>
-            <button class="seg-btn" data-hud-mode="disc" type="button">Hide: Song Disc</button>
-            <button class="seg-btn" data-hud-mode="mini-notch" type="button">Hide: iPhone Notch</button>
+      <!-- 03 · Interactive 5-Mode Product Showcase -->
+      <div class="stage-shell" id="product-stage">
+        <div class="stage-bar">
+          <span class="stage-title">Interactive Product Stage &middot; 5 Verified Modes</span>
+          <div class="seg-rail" role="tablist" aria-label="LyricFloat Display Modes">
+            <button class="seg-btn" role="tab" aria-selected="true" data-mode="pill" type="button">Compact Pill</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-mode="expanded" type="button">Expanded Card</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-mode="disc" type="button">Song Disc</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-mode="iphone" type="button">iPhone Notch</button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-mode="wordsync" type="button">Word-Sync</button>
           </div>
         </div>
-        <div class="stage-canvas">
-          <div id="hud-widget" class="hud-widget">
-            <div class="hud-row">
-              <div class="hud-cover"></div>
-              <div class="hud-text">
-                <div id="hud-line" class="hud-line">Waiting in the dark, waiting for the night…</div>
-                <div id="hud-sub" class="hud-sub">M83 — Midnight City</div>
+
+        <div class="desktop-stage">
+          <div class="desktop-viewport" id="desktopViewport">
+            <div class="lf-hud" id="lfHud" data-mode="pill">
+              <div class="hud-top">
+                <div class="hud-disc" aria-hidden="true"></div>
+                <div class="hud-text">
+                  <div class="hud-lyric" id="hudLyric">Waiting in the dark, waiting for the night&hellip;</div>
+                  <div class="hud-sub" id="hudSub">Snowman &mdash; Sia &middot; LRCLIB Synced</div>
+                </div>
+                <div class="hud-eq" aria-hidden="true"><span></span><span></span><span></span></div>
               </div>
-              <div class="hud-eq" aria-hidden="true"><span></span><span></span><span></span></div>
-            </div>
-            <div class="hud-body">
-              <div class="hud-progress"><div class="hud-progress-fill"></div></div>
-              <div class="hud-footer-meta">
-                <span id="hud-mode-tag">LRCLIB &middot; SYNCED</span>
-                <span>02:14 / 04:03</span>
+
+              <div class="hud-exp-body">
+                <div class="hud-seek">
+                  <span>1:29</span>
+                  <div class="hud-track"><div class="hud-fill"></div></div>
+                  <span>-1:15</span>
+                </div>
+                <div class="hud-controls">
+                  <div class="hud-btns">
+                    <span class="hud-icon-btn" aria-hidden="true">&#9664;&#9664;</span>
+                    <span class="hud-icon-btn is-play" aria-hidden="true">&#10074;&#10074;</span>
+                    <span class="hud-icon-btn" aria-hidden="true">&#9654;&#9654;</span>
+                  </div>
+                  <div class="hud-vol">
+                    <span>VOL</span>
+                    <span class="hud-vol-bar"><span></span></span>
+                    <span>68%</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-          <div class="stage-caption">Switch modes above to inspect Dynamic Island pill &amp; expanded geometry.</div>
+
+          <div class="stage-footer">
+            <span id="stageHint">Compact Dynamic Island Pill docked top-center &middot; Double-click to expand</span>
+            <span>Shortcut: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> Hide Mode &middot; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> Click-Through</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 01 CAPABILITIES -->
-    <section id="capabilities" class="section reveal">
+    <!-- 04 · Floating Lyrics -->
+    <section id="lyrics" class="section reveal">
       <div class="sec-head">
-        <div class="sec-index">01 / CAPABILITIES</div>
+        <div class="sec-index">01 / FLOATING LYRICS</div>
         <div>
-          <h2 class="sec-title">Built for zero-friction playback across every source.</h2>
-          <p class="sec-desc">No accounts, no cloud relays, and no heavy background tabs. Everything runs locally on your machine.</p>
+          <h2 class="sec-title">Synchronized to the syllable, right above your work.</h2>
+          <p class="sec-desc">Switch live between 60 FPS Word-by-Word sweep, clean Line-by-Line captions, or a scrollable multi-line feed without leaving your current window.</p>
         </div>
       </div>
 
-      <div class="spec-grid">
-        <article class="spec-cell">
-          <div class="spec-icon">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M7 12h4"/></svg>
+      <div class="split-7-5">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-kicker">LIVE SYNC ENGINE PREVIEW</span>
+            <div class="seg-rail" role="tablist" aria-label="Lyrics sync mode">
+              <button class="seg-btn" role="tab" aria-selected="true" data-sim-mode="word" type="button">Word-by-Word</button>
+              <button class="seg-btn" role="tab" aria-selected="false" data-sim-mode="line" type="button">Line-by-Line</button>
+              <button class="seg-btn" role="tab" aria-selected="false" data-sim-mode="spotify" type="button">Scroll Feed</button>
+            </div>
           </div>
-          <h3>Dynamic Island + Stealth Hide Modes</h3>
-          <p>Morphs cleanly between a top-center lyric pill, a full player card, a top-left spinning Song Disc, or a minimal iPhone Small Notch (Ctrl+Shift+H).</p>
-        </article>
+          <div class="lyric-sim">
+            <div class="sim-line-prev">Don't cry, snowman, not in front of me</div>
+            <div class="sim-line-active" id="simActiveLine">Waiting in the dark, waiting for the night&hellip;</div>
+            <div class="sim-line-next">Who'll catch your tears if you can't catch me, darling</div>
+          </div>
+          <div class="sim-meta">
+            <span id="simModeLabel">WORD-BY-WORD &middot; 60 FPS (16ms)</span>
+            <span id="simTimestamp">[01:29.24]</span>
+          </div>
+        </div>
 
-        <article class="spec-cell">
-          <div class="spec-icon">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
-          </div>
-          <h3>Liquid Glass Refraction</h3>
-          <p>Chromium SVG displacement mapping with cached SDF lens maps, uniform rounded borders, and smooth transitions.</p>
-        </article>
-
-        <article class="spec-cell">
-          <div class="spec-icon">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
-          </div>
-          <h3>Windows SMTC + CoreAudio</h3>
-          <p>Native WinRT media session integration for Spotify Desktop, Apple Music, and VLC, paired with direct master volume control.</p>
-        </article>
-
-        <article class="spec-cell">
-          <div class="spec-icon">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M2 12h20M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-          </div>
-          <h3>5-Platform Web Connector</h3>
-          <p>Zero-config extension bridging Spotify Web, YouTube Music, YouTube, SoundCloud, and Apple Music Web over localhost WebSocket.</p>
-        </article>
-
-        <article class="spec-cell">
-          <div class="spec-icon">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 7h16M4 12h12M4 17h8"/></svg>
-          </div>
-          <h3>Multi-Provider &amp; LRC Editor</h3>
-          <p>Word-by-word, line-by-line, and scroll modes backed by LRCLIB, NetEase, and Lyrics.ovh with local LRU caching and live LRC editing.</p>
-        </article>
-
-        <article class="spec-cell">
-          <div class="spec-icon">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4"/></svg>
-          </div>
-          <h3>24/7 Live Radio</h3>
-          <p>Built-in English, Hindi, and Gujarati live radio streams ready to play with one click right from the desktop pill.</p>
-        </article>
+        <div class="panel panel-pad">
+          <ul class="spec-list">
+            <li>
+              <h3>3-Provider Lyrics Cascade</h3>
+              <p>Queries <code>lrclib.net</code> first, cascades to NetEase synced lyrics, and falls back to <code>lyrics.ovh</code> with local LRU disk caching.</p>
+            </li>
+            <li>
+              <h3>Built-in Live LRC Editor</h3>
+              <p>Stamp timestamps (<code>[MM:SS.xx]</code>), adjust timing offset in 50ms steps, or strip word tags to clean lines with instant live apply.</p>
+            </li>
+            <li>
+              <h3>Zero Reflow Typography</h3>
+              <p>Compositor-only line transitions and right-edge gradient masks prevent clipping or text collision at 100%&ndash;175% Windows DPI.</p>
+            </li>
+          </ul>
+        </div>
       </div>
     </section>
 
-    <!-- 02 SHOWCASE -->
+    <!-- 05 · Media HUD -->
+    <section id="hud" class="section reveal">
+      <div class="sec-head">
+        <div class="sec-index">02 / MEDIA HUD</div>
+        <div>
+          <h2 class="sec-title">Full transport &amp; CoreAudio control in one double-click.</h2>
+          <p class="sec-desc">Double-click the compact pill to expand downward into a complete media controller with live seek scrubbing, album-adaptive accents, and hardware volume control.</p>
+        </div>
+      </div>
+
+      <div class="split-5-7">
+        <div class="panel panel-pad">
+          <ul class="spec-list">
+            <li>
+              <h3>Adaptive Album Backdrop</h3>
+              <p>Samples dominant hues from the current track artwork to tint the progress bar and waveform without washing out text contrast.</p>
+            </li>
+            <li>
+              <h3>Win32 CoreAudio Volume Droplet</h3>
+              <p>Scrub volume directly on the card or scroll your mouse wheel over the collapsed Notch pill to control Windows master output or Spotify tab volume.</p>
+            </li>
+            <li>
+              <h3>Instant Stealth Hide Modes</h3>
+              <p>Click the eye-off chip or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> to fold into a top-left spinning Song Disc or compact iPhone Small Notch while music keeps playing.</p>
+            </li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <div class="hud-capture-well">
+            <img src="assets/shot-expanded-closeup.png" alt="LyricFloat v2.2.0 Expanded Media HUD close-up on Windows 11" loading="lazy" />
+          </div>
+          <div class="callout-bar">
+            <div class="callout-item"><strong>Zero-Overlap Flex Grid</strong><span>Verified 100%&ndash;175% DPI</span></div>
+            <div class="callout-item"><strong>Real-Time Seek &amp; Volume</strong><span>Win32 CoreAudio + SMTC</span></div>
+            <div class="callout-item"><strong>One-Click Hide &amp; Collapse</strong><span>Double-click to restore</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 · Music Sources -->
+    <section id="sources" class="section reveal">
+      <div class="sec-head">
+        <div class="sec-index">03 / MUSIC SOURCES</div>
+        <div>
+          <h2 class="sec-title">Browser web players and native Windows apps, clearly routed.</h2>
+          <p class="sec-desc">Auto routing prefers an active browser music tab when connected, and seamlessly captures native Windows media sessions otherwise.</p>
+        </div>
+      </div>
+
+      <div class="split-6-6">
+        <div class="panel panel-pad">
+          <span class="panel-kicker">BROWSER EXTENSION (MV3 &middot; LOCAL WEBSOCKET)</span>
+          <div class="source-chips">
+            <span class="chip">Spotify Web</span>
+            <span class="chip">YouTube Music</span>
+            <span class="chip">YouTube</span>
+            <span class="chip">SoundCloud</span>
+            <span class="chip">Apple Music Web</span>
+          </div>
+          <p class="source-cap-note">
+            Connects automatically over <code>ws://127.0.0.1:29741</code> (with Chrome/Edge Native Messaging fallback). Relays full metadata, artwork, playback rate, seek ratio, tab volume, and transport commands.
+          </p>
+        </div>
+
+        <div class="panel panel-pad">
+          <span class="panel-kicker">WINDOWS NATIVE (WINRT SMTC &amp; COREAUDIO)</span>
+          <div class="source-chips">
+            <span class="chip">Spotify Desktop</span>
+            <span class="chip">Apple Music (Win)</span>
+            <span class="chip">VLC Media Player</span>
+            <span class="chip">Any SMTC App</span>
+          </div>
+          <p class="source-cap-note">
+            Works out-of-the-box with zero browser extension required via <code>lyricfloat-winmedia.exe</code>. Reads system media session metadata and controls Windows master audio output.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel ext-proof-row">
+        <img src="assets/shot-extension-popup.png" alt="LyricFloat Chrome Extension popup showing Connected status" loading="lazy" />
+        <div>
+          <span class="panel-kicker">ZERO-CONFIG CONNECTOR</span>
+          <h3 class="ext-proof-title">3-Stage Live Connection Telemetry</h3>
+          <p class="ext-proof-desc">
+            The Manifest V3 popup verifies your active browser media tab, localhost WebSocket bridge, and desktop widget status in real time &mdash; with one-click reconnect if your system wakes from sleep.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 · Liquid Glass Experience & Real Showcase -->
     <section id="showcase" class="section reveal">
       <div class="sec-head">
-        <div class="sec-index">02 / SHOWCASE</div>
+        <div class="sec-index">04 / LIQUID GLASS &amp; SHOWCASE</div>
         <div>
-          <h2 class="sec-title">Launch film, ad reel &amp; real desktop captures.</h2>
-          <p class="sec-desc">Captured live on Windows 11 running LyricFloat v2.2.0 Stable. Click any screenshot to inspect full resolution.</p>
+          <h2 class="sec-title">Launch film, ad reel &amp; real Windows 11 captures.</h2>
+          <p class="sec-desc">Every screenshot below is captured live from LyricFloat v2.2.0. Click any image to inspect full resolution.</p>
         </div>
       </div>
 
-      <div class="media-stack">
-        <div class="media-frame">
+      <div class="split-6-6">
+        <div class="panel">
           <div class="media-stage">
             <video controls playsinline preload="metadata" poster="assets/shot-expanded-desktop.jpg">
               <source src="assets/lyricfloat-launch.mp4" type="video/mp4" />
@@ -968,7 +324,7 @@
           </div>
           <div class="media-cap"><span>LYRICFLOAT &mdash; OFFICIAL LAUNCH FILM</span><span>16:9 HD MP4</span></div>
         </div>
-        <div class="media-frame">
+        <div class="panel">
           <div class="media-stage">
             <video controls playsinline preload="metadata" poster="assets/shot-notch-studio.jpg">
               <source src="assets/lyricfloat-ad-01.mp4" type="video/mp4" />
@@ -979,7 +335,7 @@
         </div>
       </div>
 
-      <div class="gallery-grid">
+      <div class="gallery-grid" id="galleryGrid">
         <figure class="gallery-card" data-lightbox="assets/shot-expanded-desktop.jpg" data-caption="Expanded Liquid Glass Player — Live lyrics, seek scrubber, and CoreAudio volume">
           <div class="gallery-thumb"><img src="assets/shot-expanded-desktop.jpg" alt="LyricFloat Expanded Player on Windows 11 desktop" loading="lazy" /></div>
           <figcaption class="media-cap"><span>EXPANDED PLAYER</span><span>LIQUID GLASS</span></figcaption>
@@ -987,10 +343,6 @@
         <figure class="gallery-card" data-lightbox="assets/shot-notch-studio.jpg" data-caption="Compact Dynamic Island Notch + Redesigned LyricFloat Studio Dashboard">
           <div class="gallery-thumb"><img src="assets/shot-notch-studio.jpg" alt="LyricFloat Compact Notch and Redesigned Studio Dashboard" loading="lazy" /></div>
           <figcaption class="media-cap"><span>STUDIO DASHBOARD</span><span>LIVE PREVIEW</span></figcaption>
-        </figure>
-        <figure class="gallery-card" data-lightbox="assets/shot-expanded-closeup.png" data-caption="Expanded Card Close-Up — Adaptive album backdrop, Hide Mode chip & volume droplet">
-          <div class="gallery-thumb is-contain"><img src="assets/shot-expanded-closeup.png" alt="LyricFloat Expanded Player close-up" loading="lazy" /></div>
-          <figcaption class="media-cap"><span>PLAYER CLOSE-UP</span><span>ZERO OVERLAP</span></figcaption>
         </figure>
         <figure class="gallery-card" data-lightbox="assets/shot-hide-song-disc.jpg" data-caption="Hide Mode Style 1 — Spinning Mini Song Disc docked automatically at top-left edge">
           <div class="gallery-thumb"><img src="assets/shot-hide-song-disc.jpg" alt="LyricFloat Hide Mode Spinning Song Disc at top-left" loading="lazy" /></div>
@@ -1000,24 +352,45 @@
           <div class="gallery-thumb"><img src="assets/shot-hide-iphone-notch.jpg" alt="LyricFloat Hide Mode iPhone Small Notch" loading="lazy" /></div>
           <figcaption class="media-cap"><span>HIDE: IPHONE NOTCH</span><span>COMPACT PILL</span></figcaption>
         </figure>
-        <figure class="gallery-card" data-lightbox="assets/shot-extension-popup.png" data-caption="Zero-Config Browser Extension — Connected over local WebSocket bridge">
-          <div class="gallery-thumb is-contain"><img src="assets/shot-extension-popup.png" alt="LyricFloat Chrome Extension popup connected" loading="lazy" /></div>
-          <figcaption class="media-cap"><span>WEB CONNECTOR</span><span>CHROME / EDGE</span></figcaption>
-        </figure>
       </div>
     </section>
 
-    <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Screenshot preview">
-      <img id="lightbox-img" src="" alt="" />
-      <div id="lightbox-cap" class="lightbox-cap"></div>
-    </div>
+    <!-- 08 · Built-in 24/7 Live Radio -->
+    <section id="radio" class="section reveal">
+      <div class="sec-head">
+        <div class="sec-index">05 / 24/7 LIVE RADIO</div>
+        <div>
+          <h2 class="sec-title">Stream live music with zero external apps open.</h2>
+          <p class="sec-desc">Built-in HTML5 live radio engine plays directly from the desktop overlay across three verified language categories, even while minimized in Stealth Hide Mode.</p>
+        </div>
+      </div>
 
-    <!-- 03 ARCHITECTURE -->
+      <div class="radio-grid">
+        <div class="radio-cell">
+          <span class="panel-kicker">CHANNEL 01</span>
+          <div class="radio-lang">English</div>
+          <p class="radio-desc">Curated 24/7 English live streams with automatic fallback switching.</p>
+        </div>
+        <div class="radio-cell">
+          <span class="panel-kicker">CHANNEL 02</span>
+          <div class="radio-lang">Hindi</div>
+          <p class="radio-desc">Continuous Hindi music streams switchable directly from LyricFloat Studio.</p>
+        </div>
+        <div class="radio-cell">
+          <span class="panel-kicker">CHANNEL 03</span>
+          <div class="radio-lang">Gujarati</div>
+          <p class="radio-desc">Dedicated Gujarati live radio stations built into the local player.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 · Technical Architecture & Local-First Privacy -->
     <section id="architecture" class="section reveal">
       <div class="sec-head">
-        <div class="sec-index">03 / ARCHITECTURE</div>
+        <div class="sec-index">06 / ARCHITECTURE &amp; PRIVACY</div>
         <div>
-          <h2 class="sec-title">Clean separation across desktop, browser, and mobile.</h2>
+          <h2 class="sec-title">Local-first engineering with verifiable boundaries.</h2>
+          <p class="sec-desc">Playback state, settings, and cached lyrics stay strictly on your machine. No accounts, no analytics SDKs, and no background telemetry.</p>
         </div>
       </div>
 
@@ -1029,12 +402,12 @@
         </div>
         <div class="matrix-row">
           <div class="matrix-plat">Windows Desktop</div>
-          <div class="matrix-mono">Electron + WinRT SMTC + Win32 CoreAudio</div>
+          <div class="matrix-mono">Electron 35 + WinRT SMTC + Win32 CoreAudio</div>
           <div class="matrix-mono">v2.2.0 Stable &middot; 0 telemetry</div>
         </div>
         <div class="matrix-row">
           <div class="matrix-plat">Browser Extension</div>
-          <div class="matrix-mono">ws://127.0.0.1:29741 + Origin validation</div>
+          <div class="matrix-mono">ws://127.0.0.1:29741 + Origin check + Native Messaging</div>
           <div class="matrix-mono">v2.2.0 MV3 &middot; 5 music origins</div>
         </div>
         <div class="matrix-row">
@@ -1043,30 +416,44 @@
           <div class="matrix-mono">Coming Soon &middot; In QA polish</div>
         </div>
       </div>
+
+      <div class="privacy-grid">
+        <div class="privacy-card">
+          <h3>Loopback-Only IPC</h3>
+          <p>Extension bridge binds strictly to <code>127.0.0.1</code> and rejects unauthorized web page <code>Origin</code> headers with HTTP 403.</p>
+        </div>
+        <div class="privacy-card">
+          <h3>Minimal Lyrics Queries</h3>
+          <p>Uncached lookups send only track title, artist, album, and duration to lyrics providers &mdash; zero user or device IDs.</p>
+        </div>
+        <div class="privacy-card">
+          <h3>Local Diagnostics Only</h3>
+          <p>Crash minidumps have <code>uploadToServer: false</code> and stay inside <code>%APPDATA%\LyricFloat\</code> under your control.</p>
+        </div>
+      </div>
     </section>
 
-    <!-- 04 DOWNLOADS -->
+    <!-- 10 · Download & Installation -->
     <section id="downloads" class="section reveal">
       <div class="sec-head">
-        <div class="sec-index">04 / RELEASES</div>
+        <div class="sec-index">07 / DOWNLOAD &amp; INSTALL</div>
         <div>
-          <h2 class="sec-title">Download v2.2.0 (Official Stable)</h2>
-          <p class="sec-desc">Beta testing closed. Ships with Stealth Hide Modes (Mini Song Disc &amp; iPhone Small Notch), zero-flutter Liquid Glass, 60 FPS word-sync lyrics, live Width/Height scaling, and the redesigned Studio Dashboard.</p>
+          <h2 class="sec-title" id="downloadsTitle">Download v2.2.0 (Official Stable Release)</h2>
+          <p class="sec-desc" id="downloadsDesc">Beta testing closed. Ships with Stealth Hide Modes (Mini Song Disc &amp; iPhone Small Notch), zero-flutter Liquid Glass, 60 FPS word-sync lyrics, and the redesigned Studio Dashboard.</p>
         </div>
       </div>
 
-      <div class="dl-list">
+      <div class="dl-list" id="downloadsList">
         <div class="dl-row">
           <div>
-            <div class="dl-name">Windows Installer <span class="dl-pill">Recommended</span></div>
-            <div class="dl-sub">NSIS setup with shortcuts and automatic browser host registration</div>
+            <div class="dl-name">Windows Installer <span class="badge-mono">Recommended</span></div>
+            <div class="dl-sub">NSIS setup with Start Menu/Desktop shortcuts and automatic browser host registration</div>
           </div>
           <div class="dl-file">LyricFloat-Setup-2.2.0.exe</div>
           <div class="dl-btn-wrap">
-            <a class="btn-solid" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Setup-2.2.0.exe">Download EXE</a>
+            <a class="btn btn-primary" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Setup-2.2.0.exe">Download EXE</a>
           </div>
         </div>
-
         <div class="dl-row">
           <div>
             <div class="dl-name">Windows Portable</div>
@@ -1074,52 +461,72 @@
           </div>
           <div class="dl-file">LyricFloat-Portable-2.2.0.exe</div>
           <div class="dl-btn-wrap">
-            <a class="btn-outline" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Portable-2.2.0.exe">Download Portable</a>
+            <a class="btn btn-secondary" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Portable-2.2.0.exe">Download Portable</a>
           </div>
         </div>
-
         <div class="dl-row">
           <div>
-            <div class="dl-name">Chrome / Edge / Brave Extension</div>
+            <div class="dl-name">Chrome / Edge / Brave Extension <span class="badge-mono">MV3</span></div>
             <div class="dl-sub">Unzip and load via chrome://extensions &rarr; Developer mode &rarr; Load unpacked</div>
           </div>
           <div class="dl-file">LyricFloat-Extension-v2.2.0.zip</div>
           <div class="dl-btn-wrap">
-            <a class="btn-outline" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Extension-v2.2.0.zip">Download ZIP</a>
+            <a class="btn btn-secondary" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Extension-v2.2.0.zip">Download ZIP</a>
           </div>
         </div>
-
         <div class="dl-row">
           <div>
-            <div class="dl-name">Android App (APK) <span class="dl-pill">Coming Soon</span></div>
-            <div class="dl-sub">Floating pill overlay &amp; MediaSession sync &mdash; public download locked until final device QA</div>
+            <div class="dl-name">Android App (APK) <span class="badge-mono">Coming Soon</span></div>
+            <div class="dl-sub">Floating pill overlay &amp; MediaSession sync &mdash; public download locked until final multi-device QA</div>
           </div>
           <div class="dl-file">Not yet released</div>
           <div class="dl-btn-wrap">
-            <button class="btn-disabled" type="button" disabled aria-disabled="true">Coming Soon</button>
+            <button class="btn btn-locked" type="button" disabled aria-disabled="true">Coming Soon</button>
           </div>
+        </div>
+      </div>
+
+      <div class="install-steps">
+        <div class="install-step">
+          <span class="panel-kicker">STEP 01</span>
+          <h4>Install on Windows 10/11</h4>
+          <p>Run <code>LyricFloat-Setup-2.2.0.exe</code> (or launch the Portable EXE). Native SMTC works immediately.</p>
+        </div>
+        <div class="install-step">
+          <span class="panel-kicker">STEP 02</span>
+          <h4>Optional Web Connector</h4>
+          <p>For Spotify Web / YouTube Music / SoundCloud, load the unzipped extension in <code>chrome://extensions</code>.</p>
+        </div>
+        <div class="install-step">
+          <span class="panel-kicker">STEP 03</span>
+          <h4>Customize &amp; Hide Anytime</h4>
+          <p>Right-click the Notch for Studio. Double-click to expand, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> for Song Disc mode.</p>
         </div>
       </div>
 
       <div class="roadmap-strip">
         <div class="roadmap-card">
-          <div class="roadmap-tag">WHAT'S NEXT &middot; EARLY ACCESS ROADMAP</div>
+          <span class="panel-kicker">WHAT'S NEXT &middot; ROADMAP</span>
           <h4>v2.3 Native Auto-Updater &amp; Deeper Studio</h4>
           <p>Next-generation release cycle with silent background updates, expanded glass themes, and multi-monitor dock profiles.</p>
         </div>
         <div class="roadmap-card">
-          <div class="roadmap-tag">MOBILE MILESTONE</div>
+          <span class="panel-kicker">MOBILE MILESTONE</span>
           <h4>Android APK Public Release &mdash; Coming Soon</h4>
           <p>Completing multi-device Android 14+ overlay &amp; MediaSession testing before opening public APK downloads.</p>
         </div>
       </div>
 
       <div class="verify-bar">
-        <span>Verify SHA-256: <code>Get-FileHash LyricFloat-Setup-2.2.0.exe -Algorithm SHA256</code></span>
-        <a class="btn-ghost" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+        <span>Verify SHA-256: <code id="shaCmd">Get-FileHash LyricFloat-Setup-2.2.0.exe -Algorithm SHA256</code></span>
+        <div class="verify-actions">
+          <button class="btn btn-secondary" id="copyShaBtn" type="button">Copy Command</button>
+          <a class="btn btn-ghost" id="shaLink" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+        </div>
       </div>
     </section>
 
+    <!-- 11 · Footer -->
     <footer>
       <div>Copyright &copy; 2026 PrinceVadukul. All Rights Reserved.</div>
       <div class="footer-nav">
@@ -1128,92 +535,16 @@
         <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/blob/main/TERMS.md">Terms</a>
         <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases">Releases</a>
         <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">GitHub</a>
+        <a href="admin/index.html">Admin</a>
       </div>
     </footer>
   </main>
 
-  <script>
-    (function () {
-      // Interactive HUD Mode Switcher + Animated Lyric Lines
-      const widget = document.getElementById('hud-widget');
-      const lineEl = document.getElementById('hud-line');
-      const tagEl = document.getElementById('hud-mode-tag');
-      const buttons = document.querySelectorAll('[data-hud-mode]');
-      const sampleLines = [
-        'Waiting in the dark, waiting for the night…',
-        'City lights blur softly behind the glass…',
-        'Synced word-by-word with zero cloud tracking…'
-      ];
-      let lineIdx = 0;
-      let currentMode = 'pill';
-      const modes = {
-        pill: { cls: '', tag: 'COMPACT PILL' },
-        expanded: { cls: 'mode-expanded', tag: 'LRCLIB · SYNCED' },
-        disc: { cls: 'mode-disc', tag: 'HIDE: SONG DISC' },
-        'mini-notch': { cls: 'mode-mini-notch', tag: 'HIDE: IPHONE NOTCH' }
-      };
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Screenshot preview">
+    <img id="lightboxImg" src="" alt="" />
+    <div id="lightboxCap" class="lightbox-cap"></div>
+  </div>
 
-      function renderLine() {
-        const text = sampleLines[lineIdx];
-        lineEl.style.opacity = '0';
-        setTimeout(() => {
-          lineEl.textContent = currentMode === 'studio' ? '[02:14.20] ' + text : text;
-          lineEl.style.opacity = '1';
-        }, 180);
-      }
-
-      buttons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          buttons.forEach((b) => b.classList.remove('is-active'));
-          btn.classList.add('is-active');
-          currentMode = btn.dataset.hudMode || 'pill';
-          const cfg = modes[currentMode] || modes.pill;
-          widget.className = 'hud-widget' + (cfg.cls ? ' ' + cfg.cls : '');
-          tagEl.textContent = cfg.tag;
-          renderLine();
-        });
-      });
-
-      setInterval(() => {
-        lineIdx = (lineIdx + 1) % sampleLines.length;
-        renderLine();
-      }, 3600);
-
-      // Lightbox for Screenshot Gallery
-      const lightbox = document.getElementById('lightbox');
-      const lightboxImg = document.getElementById('lightbox-img');
-      const lightboxCap = document.getElementById('lightbox-cap');
-      document.querySelectorAll('[data-lightbox]').forEach((card) => {
-        card.addEventListener('click', () => {
-          lightboxImg.src = card.dataset.lightbox;
-          lightboxImg.alt = card.dataset.caption || '';
-          lightboxCap.textContent = card.dataset.caption || '';
-          lightbox.hidden = false;
-        });
-      });
-      if (lightbox) {
-        lightbox.addEventListener('click', () => { lightbox.hidden = true; });
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && !lightbox.hidden) lightbox.hidden = true;
-        });
-      }
-
-      // Scroll Reveal Observer
-      const revealEls = document.querySelectorAll('.reveal');
-      if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('is-visible');
-              io.unobserve(entry.target);
-            }
-          });
-        }, { threshold: 0.12 });
-        revealEls.forEach((el) => io.observe(el));
-      } else {
-        revealEls.forEach((el) => el.classList.add('is-visible'));
-      }
-    })();
-  </script>
+  <script src="js/site.js" defer></script>
 </body>
 </html>

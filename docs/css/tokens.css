@@ -1,0 +1,103 @@
+/* LyricFloat — Obsidian Glass Design System Tokens (Phase 3 Approved) */
+:root {
+  --lf-bg-canvas: #08090c;
+  --lf-bg-rail: #0c0e13;
+  --lf-bg-surface: #111319;
+  --lf-bg-elevated: #161922;
+  --lf-bg-hover: rgba(255, 255, 255, 0.045);
+  --lf-bg-glass-hud: rgba(14, 17, 24, 0.86);
+
+  --lf-border-subtle: rgba(255, 255, 255, 0.075);
+  --lf-border-default: rgba(255, 255, 255, 0.13);
+  --lf-border-strong: rgba(255, 255, 255, 0.24);
+  --lf-border-focus: #ffffff;
+
+  --lf-ink-primary: #f4f5f7;
+  --lf-ink-secondary: #949ba8;
+  --lf-ink-muted: #646c7c;
+  --lf-ink-inverse: #08090c;
+
+  --lf-status-ok: #22c55e;
+  --lf-status-warn: #f59e0b;
+  --lf-status-danger: #ef4444;
+  --lf-status-info: #3b82f6;
+
+  --rad-ctrl: 6px;
+  --rad-card: 10px;
+  --rad-stage: 14px;
+  --rad-pill: 999px;
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-morph: 280ms;
+  --dur-reveal: 520ms;
+
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--lf-bg-canvas);
+  color: var(--lf-ink-primary);
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.55;
+  background: var(--lf-bg-canvas);
+  color: var(--lf-ink-primary);
+  overflow-x: clip;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lf-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--rad-ctrl);
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--lf-border-default);
+  background: var(--lf-bg-elevated);
+  color: var(--lf-ink-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
