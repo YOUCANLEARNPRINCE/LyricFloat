@@ -20,6 +20,11 @@ Before making decisions or editing files, read and enforce:
 3. **[anti-ai-slop-engineering](../anti-ai-slop-engineering/SKILL.md)** — Zero band-aid overrides, zero duplicate CSS/dead code, zero unverified claims, and mandatory regression tests.
 4. **[real-designer-craft-ui](../real-designer-craft-ui/SKILL.md)** — Human-grade editorial/optical UI craft, mathematical pixel budgets for 100%–175% DPI, zero AI-template clichés, and realistic previews.
 
+## Mandatory User Approval Gates (Non-Negotiable)
+
+- **Never push to GitHub** (`git push`, branches, or tags) without the user's explicit approval, and always confirm first that tests pass and the user has verified the changes.
+- **Never start any new task or Roadmap Part** without first asking for the user's opinion and explicit approval.
+
 ## Staff Engineer Execution Loop (Every Task)
 
 1. **Perceive & Audit:** Inspect current files, tests, and git state first. Never assume.

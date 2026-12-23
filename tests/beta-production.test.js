@@ -125,3 +125,29 @@ test('fresh-PC portability defaults and anti-overlap CSS guards are enforced', (
   assert.ok(css.includes('overflow-y: auto') || welcomeHtml.includes('overflow-y: auto'), 'welcome wizard must allow vertical scroll on high-DPI displays');
   assert.ok(css.includes('.exp-controls-row') && css.includes('width: 48px'), 'expanded controls + volume bar must fit within 311px meta column');
 });
+
+test('getIslandMetrics guarantees stage always contains pill, hover, and expanded card', () => {
+  for (const [width, height] of [[220, 44], [380, 104], [540, 160], [700, 260]]) {
+    const m = geom.getIslandMetrics({ window: { width, height, dynamicIsland: true } });
+    assert.ok(m.stageW >= m.pillHoverW, `stageW ${m.stageW} < pillHoverW ${m.pillHoverW} for ${width}x${height}`);
+    assert.ok(m.stageW >= m.expW, `stageW ${m.stageW} < expW ${m.expW} for ${width}x${height}`);
+    assert.ok(m.stageH >= m.expH + 20, `stageH ${m.stageH} < expH+20 ${m.expH + 20} for ${width}x${height}`);
+  }
+});
+
+test('getStealthBounds docks Mini Song Disc top-left and iPhone Small Notch top-center', () => {
+  const disp = { workArea: { x: 0, y: 0, width: 1920, height: 1040 } };
+  const disc = geom.getStealthBounds({ window: { hideStyle: 'disc' } }, disp);
+  assert.equal(disc.x, 12);
+  assert.equal(disc.y, 12);
+  assert.equal(disc.width, 54);
+  assert.equal(disc.height, 54);
+  assert.equal(disc.topRadius, 27);
+
+  const pill = geom.getStealthBounds({ window: { hideStyle: 'pill', notchStyle: 'island' } }, disp);
+  assert.equal(pill.width, 136);
+  assert.equal(pill.height, 32);
+  assert.equal(pill.x, Math.round((1920 - 136) / 2));
+  assert.equal(pill.y, 6);
+  assert.equal(DEFAULT_SETTINGS.window.hideStyle, 'disc');
+});

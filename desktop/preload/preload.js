@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   setIslandPointer: (inside) => ipcRenderer.send('widget:island-pointer', Boolean(inside)),
   setExpanded: (expanded) => ipcRenderer.send('widget:set-expanded', Boolean(expanded)),
   toggleExpanded: () => ipcRenderer.send('widget:toggle-expanded'),
+  hideWidget: () => ipcRenderer.send('widget:hide'),
+  toggleVisibility: () => ipcRenderer.send('widget:toggle-visibility'),
   toggleHudEdit: () => ipcRenderer.send('widget:toggle-hud-edit'),
   openSettings: (tab) => ipcRenderer.send('settings:open', tab || 'vibe'),
   sendMediaCommand: (command, value) => ipcRenderer.invoke('media:command', command, value),
@@ -54,6 +56,12 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
     const listener = (_event, expanded) => callback(Boolean(expanded));
     ipcRenderer.on('widget:expanded-changed', listener);
     return () => ipcRenderer.removeListener('widget:expanded-changed', listener);
+  },
+  onHiddenChanged: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, hidden) => callback(Boolean(hidden));
+    ipcRenderer.on('widget:hidden-changed', listener);
+    return () => ipcRenderer.removeListener('widget:hidden-changed', listener);
   },
   onHudEditChanged: (callback) => {
     if (typeof callback !== 'function') return () => {};

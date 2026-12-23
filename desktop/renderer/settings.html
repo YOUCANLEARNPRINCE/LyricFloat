@@ -10,21 +10,22 @@
   <link rel="stylesheet" href="tokens.css" />
   <style>
     :root {
-      --bg-app: var(--lf-bg);
-      --bg-sidebar: rgba(255, 255, 255, 0.025);
-      --bg-panel: var(--lf-surface);
-      --bg-surface: var(--lf-surface);
-      --bg-hover: var(--lf-surface-hover);
-      --border: var(--lf-border);
-      --border-strong: var(--lf-border-strong);
-      --text-primary: var(--lf-text);
-      --text-secondary: var(--lf-text-muted);
-      --text-muted: var(--lf-text-dim);
-      --accent: var(--lf-accent);
-      --accent-soft: var(--lf-accent-soft);
-      --green: var(--lf-green);
-      --amber: var(--lf-amber);
-      --red: var(--lf-red);
+      --bg-app: #0b0d11;
+      --bg-sidebar: #0d0f14;
+      --bg-panel: #111319;
+      --bg-surface: #161922;
+      --bg-surface-elevated: #1c202b;
+      --bg-hover: rgba(255, 255, 255, 0.055);
+      --border: rgba(255, 255, 255, 0.075);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #f3f5f8;
+      --text-secondary: #98a1b2;
+      --text-muted: #656e7f;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
     }
 
     * {
@@ -42,11 +43,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background:
-        radial-gradient(520px circle at 10% 10%, rgba(56, 189, 248, 0.18), transparent 55%),
-        radial-gradient(480px circle at 90% 18%, rgba(139, 92, 246, 0.20), transparent 55%),
-        radial-gradient(540px circle at 70% 90%, rgba(236, 72, 153, 0.12), transparent 58%),
-        var(--bg-app);
+      background: var(--bg-app);
       color: var(--text-primary);
       font-family: var(--lf-font-text);
       font-size: 13px;
@@ -54,68 +51,186 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .bento-grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
+    .studio-deck {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 18px;
     }
-    .bento-kpi {
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(179, 179, 179, 0.03));
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
-    }
-    .bento-kpi-lbl { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
-    .bento-kpi-val { font-size: 12.5px; font-weight: 700; margin-top: 4px; color: #fff; }
+
     .studio-preview-stage {
-      padding: 14px;
-      border-radius: 16px;
-      background: radial-gradient(circle at 25% 30%, rgba(56, 189, 248, 0.22), transparent 50%), radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.20), transparent 55%), #0b0f19;
-      border: 1px solid rgba(255, 255, 255, 0.10);
+      padding: 20px 18px;
+      background-color: #0b0d12;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 16px 16px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 14px;
+      gap: 18px;
+      border-bottom: 1px solid var(--border);
     }
+
     .studio-preview-pill {
-      width: 320px;
+      width: 312px;
       height: 46px;
       border-radius: 999px;
-      padding: 0 14px 0 8px;
+      padding: 0 14px 0 9px;
       display: flex;
       align-items: center;
       gap: 10px;
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(179, 179, 179, 0.04));
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50), 0 12px 28px rgba(0, 0, 0, 0.4);
+      background: linear-gradient(180deg, #171a24, #0f1219);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
     }
+
     .studio-preview-art {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      background: linear-gradient(135deg, #2563eb, #1e293b);
       flex-shrink: 0;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.18);
     }
+
     .studio-preview-art::after {
       content: "";
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: #0b0f19;
-      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      background: #0b0d12;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
     }
-    .studio-preview-art.squircle { border-radius: 9px; }
+
+    .studio-preview-art.squircle { border-radius: 8px; }
     .studio-preview-art.squircle::after { display: none; }
+
+    .studio-hide-preview {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .studio-hide-chip {
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .studio-hide-disc {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #171a24, #0f1219);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .studio-hide-disc-inner {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: conic-gradient(from 40deg, #f59e0b, #fbbf24, #d97706, #fef3c7, #f59e0b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .studio-hide-disc-inner::after {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #0b0d12;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+    }
+
+    .studio-hide-pill {
+      width: 92px;
+      height: 26px;
+      border-radius: 999px;
+      background: #080a0f;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 0 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .studio-hide-pill-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    }
+
+    .studio-hide-pill-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 8px;
+    }
+
+    .studio-hide-pill-bars span {
+      width: 2px;
+      background: #67e8f9;
+      border-radius: 999px;
+    }
+    .studio-hide-pill-bars span:nth-child(1) { height: 5px; }
+    .studio-hide-pill-bars span:nth-child(2) { height: 8px; }
+    .studio-hide-pill-bars span:nth-child(3) { height: 4px; }
+
+    .studio-hide-caption {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: "Cascadia Mono", Consolas, monospace;
+      letter-spacing: 0.02em;
+    }
+
+    .bento-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .bento-kpi {
+      padding: 11px 14px;
+      background: transparent;
+      border-right: 1px solid var(--border);
+    }
+
+    .bento-kpi:last-child {
+      border-right: none;
+    }
+
+    .bento-kpi-lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .bento-kpi-val {
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 3px;
+      color: var(--text-primary);
+      font-family: "Cascadia Mono", Consolas, monospace;
+    }
 
     .shell {
       display: grid;
-      grid-template-columns: 196px 1fr;
+      grid-template-columns: 212px 1fr;
       width: 100%;
       height: 100%;
     }
@@ -127,6 +242,19 @@
       display: flex;
       flex-direction: column;
       padding: 14px 10px 12px;
+    }
+
+    .nav-group-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 10px 10px 5px;
+    }
+
+    .nav-group-label:first-child {
+      padding-top: 2px;
     }
 
     .brand {
@@ -174,10 +302,11 @@
 
     .nav-item {
       width: 100%;
+      position: relative;
       display: flex;
       align-items: center;
       gap: 9px;
-      padding: 7px 9px;
+      padding: 7px 10px;
       border-radius: 7px;
       border: 1px solid transparent;
       background: transparent;
@@ -186,7 +315,7 @@
       font-weight: 500;
       cursor: pointer;
       text-align: left;
-      transition: background 110ms ease, color 110ms ease;
+      transition: background 110ms ease, color 110ms ease, border-color 110ms ease;
     }
 
     .nav-item svg {
@@ -200,9 +329,20 @@
     }
 
     .nav-item[data-active="true"] {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.065);
+      border-color: rgba(255, 255, 255, 0.07);
       color: var(--text-primary);
+    }
+
+    .nav-item[data-active="true"]::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 2.5px;
+      border-radius: 999px;
+      background: var(--accent);
     }
 
     .nav-item[data-active="true"] svg {
@@ -285,20 +425,21 @@
     }
 
     .topbar {
-      height: 46px;
-      padding: 0 18px;
+      height: 50px;
+      padding: 0 22px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       -webkit-app-region: drag;
       flex-shrink: 0;
+      background: #101218;
     }
 
     .page-title {
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 600;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       color: var(--text-primary);
     }
 
@@ -347,7 +488,7 @@
       flex: 1;
       min-height: 0;
       overflow-y: auto;
-      padding: 16px 18px 20px;
+      padding: 20px 22px 24px;
     }
 
     .scroll-pane::-webkit-scrollbar {
@@ -381,17 +522,18 @@
     .card-group {
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 10px;
       overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
     }
 
     .setting-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 10px 13px;
-      min-height: 44px;
+      gap: 16px;
+      padding: 11px 15px;
+      min-height: 46px;
     }
 
     .setting-row + .setting-row {
@@ -787,22 +929,23 @@
         </div>
         <div>
           <div class="brand-name">LyricFloat</div>
-          <div class="brand-ver">Desktop Studio v2.1.1</div>
+          <div class="brand-ver">Desktop Studio v2.2.0</div>
         </div>
       </div>
 
       <nav class="nav">
+        <div class="nav-group-label">Workspace</div>
         <button class="nav-item" data-tab="vibe" data-active="true" type="button">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
           </svg>
-          Presets & Mode
+          Presets &amp; Mode
         </button>
         <button class="nav-item" data-tab="glass" type="button">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
           </svg>
-          Surface & Glass
+          Surface &amp; Glass
         </button>
         <button class="nav-item" data-tab="hud" type="button">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -816,6 +959,8 @@
           </svg>
           Typography
         </button>
+
+        <div class="nav-group-label">Playback &amp; System</div>
         <button class="nav-item" data-tab="lyrics" type="button">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
@@ -826,13 +971,13 @@
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
-          System & Health
+          System &amp; Health
         </button>
         <button class="nav-item" data-tab="legal" type="button">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
-          About & Legal
+          About &amp; Legal
         </button>
       </nav>
 
@@ -854,11 +999,10 @@
     <!-- Main Content Column -->
     <main class="main">
       <header class="topbar">
-        <h1 class="page-title" id="pageTitle">Presets & Mode</h1>
+        <h1 class="page-title" id="pageTitle">Presets &amp; Mode</h1>
         <div class="top-actions">
-          <button id="btnOpenLogs" class="btn-ghost" type="button">Open Logs</button>
-          <button id="btnCheckUpdates" class="btn-ghost" type="button">Check Updates</button>
-          <button id="btnToggleHudEdit" class="btn-ghost" type="button">Edit HUD Blocks</button>
+          <button id="btnToggleHide" class="btn-ghost" title="Toggle Hide Mode (Ctrl+Shift+H)" type="button">Hide Mode</button>
+          <button id="btnToggleHudEdit" class="btn-ghost" type="button">Edit HUD</button>
           <button id="btnToggleExpand" class="btn-ghost" type="button">Expand Player</button>
           <button id="closeBtn" class="btn-ghost btn-icon" title="Close" type="button">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -871,8 +1015,28 @@
       <div class="scroll-pane">
         <!-- TAB: PRESETS & MODE -->
         <section id="tab-vibe" class="tab-pane">
-          <div class="section" style="margin-bottom: 14px;">
-            <div class="section-head">Beta Studio Overview &amp; Live Glass Preview</div>
+          <div class="studio-deck">
+            <div class="studio-preview-stage">
+              <div class="studio-preview-pill">
+                <div id="studio-preview-art" class="studio-preview-art"></div>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:12px; font-weight:600; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">And I can't get enough of this feeling</div>
+                  <div id="studio-preview-next" style="font-size:10px; color:rgba(255,255,255,0.52); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Waiting for the night to begin again</div>
+                </div>
+              </div>
+              <div class="studio-hide-preview">
+                <div class="studio-hide-chip">
+                  <div id="preview-hide-disc" class="studio-hide-disc">
+                    <div class="studio-hide-disc-inner"></div>
+                  </div>
+                  <div id="preview-hide-pill" class="studio-hide-pill" hidden>
+                    <div class="studio-hide-pill-dot"></div>
+                    <div class="studio-hide-pill-bars"><span></span><span></span><span></span></div>
+                  </div>
+                </div>
+                <span id="preview-hide-caption" class="studio-hide-caption">Hide: Song Disc</span>
+              </div>
+            </div>
             <div class="bento-grid-4">
               <div class="bento-kpi">
                 <div class="bento-kpi-lbl">Notch Shell</div>
@@ -883,27 +1047,18 @@
                 <div id="bento-theme-val" class="bento-kpi-val">Obsidian</div>
               </div>
               <div class="bento-kpi">
-                <div class="bento-kpi-lbl">Album Accent</div>
-                <div id="bento-accent-val" class="bento-kpi-val">Adaptive</div>
+                <div class="bento-kpi-lbl">Hide Style</div>
+                <div id="bento-hide-val" class="bento-kpi-val">Song Disc</div>
               </div>
               <div class="bento-kpi">
-                <div class="bento-kpi-lbl">Owl Pet</div>
-                <div id="bento-pet-val" class="bento-kpi-val">Active</div>
-              </div>
-            </div>
-            <div class="studio-preview-stage">
-              <div class="studio-preview-pill">
-                <div id="studio-preview-art" class="studio-preview-art"></div>
-                <div style="flex:1; min-width:0;">
-                  <div style="font-size:12px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">And I can't get enough of this feeling</div>
-                  <div id="studio-preview-next" style="font-size:10px; color:rgba(255,255,255,0.58); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Waiting for the night to begin again</div>
-                </div>
+                <div class="bento-kpi-lbl">Accent</div>
+                <div id="bento-accent-val" class="bento-kpi-val">Adaptive</div>
               </div>
             </div>
           </div>
 
           <div class="section">
-            <div class="section-head">Display Shell & Media Routing</div>
+            <div class="section-head">Display Shell &amp; Hide Mode</div>
             <div class="card-group">
               <div class="setting-row">
                 <div class="row-info">
@@ -915,11 +1070,21 @@
               <div class="setting-row">
                 <div class="row-info">
                   <div class="row-title">Notch Shell Style</div>
-                  <div class="row-desc">Choose Floating Island capsule or Flush Top Notch hugging the top screen bezel</div>
+                  <div class="row-desc">Choose Floating Island capsule or Flush Top Notch hugging the top bezel</div>
                 </div>
                 <div class="seg-group" id="notchStyleGroup">
                   <button class="seg-btn" data-notch-style="island" type="button">Floating Island</button>
                   <button class="seg-btn" data-notch-style="flush" type="button">Flush Top</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Hide Mode Style (Ctrl+Shift+H)</div>
+                  <div class="row-desc">Mini spinning song disc at top-left or compact iPhone notch — double-click to restore</div>
+                </div>
+                <div class="seg-group" id="hideStyleGroup">
+                  <button class="seg-btn" data-hide-style="disc" type="button">Mini Song Disc</button>
+                  <button class="seg-btn" data-hide-style="pill" type="button">iPhone Notch</button>
                 </div>
               </div>
               <div class="setting-row">
@@ -937,7 +1102,7 @@
               <div class="setting-row">
                 <div class="row-info">
                   <div class="row-title">Adaptive Album Accent</div>
-                  <div class="row-desc">Tint progress bar, waveform &amp; page dots dynamically from current album cover</div>
+                  <div class="row-desc">Tint progress bar and waveform dynamically from current album cover</div>
                 </div>
                 <div class="switch" id="sw-adaptive-accent" data-on="true"></div>
               </div>
@@ -948,6 +1113,12 @@
                 </div>
                 <div class="switch" id="sw-mini-pet" data-on="true"></div>
               </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">Media Routing &amp; Audio</div>
+            <div class="card-group">
               <div class="setting-row">
                 <div class="row-info">
                   <div class="row-title">Media Source</div>
@@ -962,7 +1133,7 @@
               </div>
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">24/7 Auto-Play Radio (Experimental)</div>
+                  <div class="row-title">24/7 Auto-Play Radio</div>
                   <div class="row-desc">Automatically stream live music on startup without Spotify or browser open</div>
                 </div>
                 <div class="switch" id="sw-radio-247" data-on="false"></div>
@@ -970,7 +1141,7 @@
               <div class="setting-row">
                 <div class="row-info">
                   <div class="row-title">Radio Language Category</div>
-                  <div class="row-desc">Choose 24/7 station language (also switchable directly on Mini Player)</div>
+                  <div class="row-desc">Choose 24/7 station language</div>
                 </div>
                 <div class="seg-group" id="radioCategoryGroup">
                   <button class="seg-btn" data-cat="english" type="button">English</button>
@@ -1355,8 +1526,10 @@
             </div>
 
             <div class="action-row">
-              <button id="resetPosBtn" class="btn-ghost" type="button">Reset Position & Defaults</button>
-              <button id="clearCacheBtn" class="btn-ghost" type="button">Clear Lyrics Cache</button>
+              <button id="btnOpenLogs" class="btn-ghost" type="button">Open Logs</button>
+              <button id="btnCheckUpdates" class="btn-ghost" type="button">Check Updates</button>
+              <button id="resetPosBtn" class="btn-ghost" type="button">Reset Defaults</button>
+              <button id="clearCacheBtn" class="btn-ghost" type="button">Clear Cache</button>
             </div>
           </div>
         </section>
@@ -1368,7 +1541,7 @@
             <div class="card-group">
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">LyricFloat v2.1.1</div>
+                  <div class="row-title">LyricFloat v2.2.0</div>
                   <div class="row-desc">Copyright (c) 2026 PrinceVadukul. All Rights Reserved.</div>
                 </div>
                 <span class="mono-badge">PROPRIETARY</span>
