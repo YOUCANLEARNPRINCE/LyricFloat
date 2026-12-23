@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.github.com; base-uri 'self'; form-action 'self';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>LyricFloat — Admin &amp; Deploy Control Plane</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- Unauthenticated Security Gate -->
+  <main id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+        </span>
+        <div>
+          <div class="auth-title">LyricFloat Control Plane</div>
+          <div class="auth-sub">Admin &amp; Deploy Dashboard</div>
+        </div>
+      </div>
+
+      <p class="auth-desc">
+        Restricted strictly to repository owner <code>YOUCANLEARNPRINCE</code>.
+        Authentication uses server-side GitHub OAuth with signed <code>HttpOnly</code> session cookies &mdash; zero credentials are stored in browser JavaScript.
+      </p>
+
+      <div id="authNotice" class="auth-notice" hidden></div>
+
+      <div class="auth-actions">
+        <a id="btnOAuthLogin" class="btn btn-primary" href="/api/auth/login">Sign in with GitHub OAuth</a>
+        <a class="btn btn-secondary" href="../index.html">&larr; Back to Public Site</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Authenticated Admin & Deploy Workspace -->
+  <div id="adminShell" class="admin-shell" hidden>
+    <aside class="admin-rail">
+      <div class="rail-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+        </span>
+        <div>
+          <div class="rail-name">LyricFloat Admin</div>
+          <div class="rail-owner" id="ownerLabel">YOUCANLEARNPRINCE</div>
+        </div>
+      </div>
+
+      <nav class="rail-nav" aria-label="Admin sections">
+        <div class="rail-group">Content</div>
+        <button class="rail-btn" data-panel="overview" data-active="true" type="button">Overview &amp; Banner</button>
+        <button class="rail-btn" data-panel="releases" type="button">Releases &amp; Downloads</button>
+        <button class="rail-btn" data-panel="gallery" type="button">Showcase &amp; Gallery</button>
+
+        <div class="rail-group">Deploy &amp; Security</div>
+        <button class="rail-btn" data-panel="deploy" type="button">Deploy Dashboard</button>
+        <button class="rail-btn" data-panel="security" type="button">Security Policy</button>
+      </nav>
+
+      <div class="rail-foot">
+        <a class="btn btn-secondary btn-full" href="../index.html" target="_blank" rel="noopener">View Live Site</a>
+        <button id="btnSignOut" class="btn btn-ghost btn-full" type="button">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-top">
+        <h1 id="panelHeading" class="admin-heading">Overview &amp; Banner</h1>
+        <div class="admin-top-actions">
+          <span id="saveStatus" class="status-pill">Loaded</span>
+          <button id="btnReloadData" class="btn btn-secondary" type="button">Reload</button>
+          <button id="btnSavePublish" class="btn btn-primary" type="button">Save &amp; Commit to GitHub</button>
+        </div>
+      </header>
+
+      <div class="admin-content">
+        <!-- Panel: Overview & Banner -->
+        <section id="panel-overview" class="admin-panel">
+          <div class="kpi-row">
+            <div class="kpi-card">
+              <div class="kpi-lbl">Published Version</div>
+              <div class="kpi-val" id="kpiVersion">v2.2.0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">Auth Session</div>
+              <div class="kpi-val ok">GitHub OAuth (HttpOnly)</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-lbl">Config Source</div>
+              <div class="kpi-val">docs/data/site-data.json</div>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <div class="form-head">Top Broadcast Announcement Banner</div>
+            <div class="form-body">
+              <label class="field-row">
+                <span>Enable Banner on Homepage</span>
+                <input id="fBannerEnabled" type="checkbox" />
+              </label>
+              <label class="field">
+                <span>Badge Tag</span>
+                <input id="fBannerTag" class="input" type="text" placeholder="Stable v2.2.0" />
+              </label>
+              <label class="field">
+                <span>Primary Announcement Text</span>
+                <input id="fBannerText" class="input" type="text" />
+              </label>
+              <label class="field">
+                <span>Secondary Note (e.g. Android Coming Soon)</span>
+                <input id="fBannerSecondary" class="input" type="text" />
+              </label>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>CTA Label</span>
+                  <input id="fBannerCtaText" class="input" type="text" />
+                </label>
+                <label class="field">
+                  <span>CTA Link</span>
+                  <input id="fBannerCtaHref" class="input" type="text" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel: Releases & Downloads -->
+        <section id="panel-releases" class="admin-panel" hidden>
+          <div class="form-card">
+            <div class="form-head">Active Release Metadata</div>
+            <div class="form-body">
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Version Number</span>
+                  <input id="fRelVersion" class="input mono" type="text" />
+                </label>
+                <label class="field">
+                  <span>Status Label</span>
+                  <input id="fRelStatus" class="input" type="text" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Release Summary</span>
+                <textarea id="fRelSummary" class="input textarea" rows="3"></textarea>
+              </label>
+              <label class="field">
+                <span>SHA256SUMS.txt URL</span>
+                <input id="fRelChecksums" class="input mono" type="url" />
+              </label>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <div class="form-head">
+              <span>Download Entries (Enable / Lock Android APK &amp; Update URLs)</span>
+            </div>
+            <div id="downloadsEditor" class="list-editor"></div>
+          </div>
+        </section>
+
+        <!-- Panel: Showcase & Gallery -->
+        <section id="panel-gallery" class="admin-panel" hidden>
+          <div class="form-card">
+            <div class="form-head">
+              <span>Store-Listing &amp; Desktop Screenshot Gallery</span>
+              <button id="btnAddShot" class="btn btn-secondary btn-sm" type="button">+ Add Screenshot</button>
+            </div>
+            <div id="galleryEditor" class="list-editor"></div>
+          </div>
+        </section>
+
+        <!-- Panel: Deploy Dashboard -->
+        <section id="panel-deploy" class="admin-panel" hidden>
+          <div class="form-card">
+            <div class="form-head">
+              <span>GitHub Actions &amp; Deployment Pipeline</span>
+              <div class="head-actions">
+                <button id="btnRefreshRuns" class="btn btn-secondary btn-sm" type="button">Refresh Runs</button>
+                <button id="btnDispatchRelease" class="btn btn-primary btn-sm" type="button">Dispatch release.yml (main)</button>
+              </div>
+            </div>
+            <div id="deployRunsList" class="runs-list">
+              <div class="empty-row">Click "Refresh Runs" to load live GitHub Actions workflow runs.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel: Security Policy -->
+        <section id="panel-security" class="admin-panel" hidden>
+          <div class="form-card">
+            <div class="form-head">Active Website &amp; Control Plane Security Controls</div>
+            <div class="sec-list">
+              <div class="sec-item">
+                <strong>Content-Security-Policy (Zero unsafe-inline)</strong>
+                <span>Enforced via Cloudflare Pages <code>docs/_headers</code> and HTML meta fallback.</span>
+              </div>
+              <div class="sec-item">
+                <strong>Owner-Locked GitHub OAuth</strong>
+                <span>Server-side token exchange in <code>functions/api/auth/callback.js</code> rejects any GitHub login other than <code>YOUCANLEARNPRINCE</code> with HTTP 403.</span>
+              </div>
+              <div class="sec-item">
+                <strong>HMAC-SHA256 HttpOnly Session Cookies</strong>
+                <span>Signed with <code>SESSION_SECRET</code> (8-hour expiry, <code>Secure; HttpOnly; SameSite=Lax</code>) + CSRF state nonce verification.</span>
+              </div>
+              <div class="sec-item">
+                <strong>Search Engine Isolation</strong>
+                <span><code>/admin/</code> and <code>/api/</code> blocked in <code>robots.txt</code> and tagged <code>X-Robots-Tag: noindex, nofollow</code>.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="admin.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-23T17:30:00+05:30",
+  "release": {
+    "version": "2.2.0",
+    "statusLabel": "Official Stable Release",
+    "summary": "Beta testing closed. Ships with Stealth Hide Modes (Mini Song Disc & iPhone Small Notch), zero-flutter Liquid Glass, 60 FPS word-sync lyrics, live Width/Height scaling, and the redesigned Studio Dashboard.",
+    "releaseTagUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/v2.2.0",
+    "checksumsUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/SHA256SUMS.txt",
+    "downloads": [
+      {
+        "id": "win-setup",
+        "title": "Windows Installer",
+        "badge": "Recommended",
+        "description": "NSIS setup with Start Menu/Desktop shortcuts and automatic browser host registration",
+        "filename": "LyricFloat-Setup-2.2.0.exe",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Setup-2.2.0.exe",
+        "buttonLabel": "Download EXE",
+        "primary": true,
+        "enabled": true
+      },
+      {
+        "id": "win-portable",
+        "title": "Windows Portable",
+        "badge": "",
+        "description": "Standalone single-file executable, no installation required",
+        "filename": "LyricFloat-Portable-2.2.0.exe",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Portable-2.2.0.exe",
+        "buttonLabel": "Download Portable",
+        "primary": false,
+        "enabled": true
+      },
+      {
+        "id": "browser-ext",
+        "title": "Chrome / Edge / Brave Extension",
+        "badge": "MV3",
+        "description": "Unzip and load via chrome://extensions -> Developer mode -> Load unpacked",
+        "filename": "LyricFloat-Extension-v2.2.0.zip",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Extension-v2.2.0.zip",
+        "buttonLabel": "Download ZIP",
+        "primary": false,
+        "enabled": true
+      },
+      {
+        "id": "android-apk",
+        "title": "Android App (APK)",
+        "badge": "Coming Soon",
+        "description": "Floating pill overlay & MediaSession sync — public download locked until final multi-device QA",
+        "filename": "Not yet released",
+        "url": "",
+        "buttonLabel": "Coming Soon",
+        "primary": false,
+        "enabled": false
+      }
+    ]
+  },
+  "banner": {
+    "enabled": true,
+    "tag": "Stable v2.2.0",
+    "text": "Beta closed — Stealth Song Disc, iPhone Small Notch & Redesigned Studio",
+    "secondary": "Android APK — Coming Soon",
+    "ctaText": "Download v2.2.0",
+    "ctaHref": "#downloads"
+  },
+  "videos": [
+    {
+      "id": "launch-film",
+      "title": "LYRICFLOAT — OFFICIAL LAUNCH FILM",
+      "meta": "16:9 HD MP4",
+      "src": "assets/lyricfloat-launch.mp4",
+      "poster": "assets/shot-expanded-desktop.jpg"
+    },
+    {
+      "id": "ad-01",
+      "title": "AD 01 — WHY LYRICFLOAT",
+      "meta": "PROMO REEL",
+      "src": "assets/lyricfloat-ad-01.mp4",
+      "poster": "assets/shot-notch-studio.jpg"
+    }
+  ],
+  "gallery": [
+    {
+      "id": "shot-expanded-desktop",
+      "src": "assets/shot-expanded-desktop.jpg",
+      "alt": "LyricFloat Expanded Player on Windows 11 desktop",
+      "label": "EXPANDED PLAYER",
+      "tag": "LIQUID GLASS",
+      "caption": "Expanded Liquid Glass Player — Live lyrics, seek scrubber, and CoreAudio volume",
+      "contain": false,
+      "featured": true
+    },
+    {
+      "id": "shot-notch-studio",
+      "src": "assets/shot-notch-studio.jpg",
+      "alt": "LyricFloat Compact Notch and Redesigned Studio Dashboard",
+      "label": "STUDIO DASHBOARD",
+      "tag": "LIVE PREVIEW",
+      "caption": "Compact Dynamic Island Notch + Redesigned LyricFloat Studio Dashboard",
+      "contain": false,
+      "featured": false
+    },
+    {
+      "id": "shot-hide-song-disc",
+      "src": "assets/shot-hide-song-disc.jpg",
+      "alt": "LyricFloat Hide Mode Spinning Song Disc at top-left",
+      "label": "HIDE: SONG DISC",
+      "tag": "TOP-LEFT DOCK",
+      "caption": "Hide Mode Style 1 — Spinning Mini Song Disc docked automatically at top-left edge",
+      "contain": false,
+      "featured": false
+    },
+    {
+      "id": "shot-hide-iphone-notch",
+      "src": "assets/shot-hide-iphone-notch.jpg",
+      "alt": "LyricFloat Hide Mode iPhone Small Notch",
+      "label": "HIDE: IPHONE NOTCH",
+      "tag": "COMPACT PILL",
+      "caption": "Hide Mode Style 2 — Minimal iPhone Small Notch with album dot & audio waveform",
+      "contain": false,
+      "featured": false
+    }
+  ],
+  "roadmap": [
+    {
+      "tag": "WHAT'S NEXT · EARLY ACCESS ROADMAP",
+      "title": "v2.3 Native Auto-Updater & Deeper Studio",
+      "description": "Next-generation release cycle with silent background updates, expanded glass themes, and multi-monitor dock profiles."
+    },
+    {
+      "tag": "MOBILE MILESTONE",
+      "title": "Android APK Public Release — Coming Soon",
+      "description": "Completing multi-device Android 14+ overlay & MediaSession testing before opening public APK downloads."
+    }
+  ]
+}
