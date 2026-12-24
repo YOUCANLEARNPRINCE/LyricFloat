@@ -119,6 +119,12 @@
                 <div id="eq-bars" class="eq-bars eq-bars-v2" hidden>
                   <span></span><span></span><span></span><span></span>
                 </div>
+                <button id="btn-quick-search" class="collapse-chip" title="Quick Song Search (Ctrl+Shift+K)" type="button">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </button>
+                <button id="btn-watch-video" class="collapse-chip" title="Open Mini Video Player" type="button">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>
+                </button>
                 <button id="btn-hide-widget" class="collapse-chip" title="Hide Notch (Ctrl+Shift+H) — Music keeps playing" type="button">
                   <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
@@ -205,6 +211,22 @@
         </div>
 
         <div id="exp-spotify-feed" class="spotify-feed spotify-feed-exp" hidden></div>
+
+        <!-- Inline Quick Song Search Overlay (Ctrl+Shift+K) -->
+        <div id="quick-search-bar" class="quick-search-bar" hidden>
+          <div class="qs-row">
+            <input id="qs-input" class="qs-input" type="text" placeholder="Search song or artist..." autocomplete="off" />
+            <button id="qs-go" class="qs-go" type="button">Play</button>
+            <button id="qs-close" class="qs-close" type="button" title="Close">×</button>
+          </div>
+          <div class="qs-platforms" id="qs-platforms">
+            <button class="qs-plat is-active" data-plat="spotify" type="button">Spotify</button>
+            <button class="qs-plat" data-plat="ytmusic" type="button">YT Music</button>
+            <button class="qs-plat" data-plat="youtube" type="button">YouTube</button>
+            <button class="qs-plat" data-plat="soundcloud" type="button">SoundCloud</button>
+            <button class="qs-plat" data-plat="apple" type="button">Apple</button>
+          </div>
+        </div>
       </section>
 
       <!-- Owl Peekaboo Pet (tucked behind top edge until peeking) -->

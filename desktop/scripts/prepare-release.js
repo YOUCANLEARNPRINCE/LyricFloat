@@ -30,6 +30,11 @@ const expectedArtifacts = [
     file: `LyricFloat-Extension-v${version}.zip`,
     platform: 'Chrome / Edge / Brave Extension',
     note: 'Unzip and load via Developer Mode -> Load unpacked.'
+  },
+  {
+    file: `LyricFloat-v${apkVersion}.apk`,
+    platform: 'Android App (APK)',
+    note: 'Signed Android 8.0+ (API 26+) floating pill overlay, MediaSession sync & 24/7 Radio.'
   }
 ];
 
@@ -66,19 +71,32 @@ for (const item of expectedArtifacts) {
 
 fs.writeFileSync(path.join(distDir, 'SHA256SUMS.txt'), checksumLines.join('\n') + (checksumLines.length ? '\n' : ''), 'utf8');
 
-const releaseNotes = `# LyricFloat v${version} (Latest)
+let siteReleaseMeta = null;
+const siteDataPath = path.join(rootDir, 'docs', 'data', 'site-data.json');
+if (fs.existsSync(siteDataPath)) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(siteDataPath, 'utf8'));
+    siteReleaseMeta = parsed && parsed.release ? parsed.release : null;
+  } catch {}
+}
 
-**Floating Liquid Glass Lyrics, Dynamic Island & 24/7 Radio for Windows & Chromium Browsers**
+const statusLabel = (siteReleaseMeta && siteReleaseMeta.statusLabel) || 'Official Stable Release';
+const summaryLine = (siteReleaseMeta && siteReleaseMeta.summary) ||
+  'Zero-flutter Liquid Glass Dynamic Island, Stealth Hide Modes (Mini Song Disc & iPhone Small Notch), 60 FPS word-sync lyrics, and seamless delta auto-updates.';
 
-## What's New in v${version}
-- **Fixed UI overlapping issue** across Compact Dynamic Island Pill, Expanded Player Card, and high-DPI (125%–150%) displays.
-- **Eliminated compact/expanded view ghost bleed-through** caused by animation inline opacity styles.
-- **Deduplicated volume & transport controls CSS** and fixed Play/Pause hero button styling and right-edge lyric fade.
-- **Hardened Always-on-Top Z-order persistence** across tab/app/screen switches and \`Win+D\`.
-- **100% standalone fresh-PC defaults** with zero hardcoded machine paths or extension IDs.
-- **Faster multi-provider lyrics fallback** and locale-independent Spotify Web playback detection.
+const releaseNotes = `# LyricFloat v${version} (${statusLabel})
 
-> **Coming Soon:** Advanced Production Desktop App & Android APK are currently in polish and will be released soon.
+**Floating Liquid Glass Lyrics, Dynamic Island, Stealth Hide Modes & 24/7 Radio for Windows & Chromium Browsers**
+
+## Highlights in v${version}
+${summaryLine}
+
+- **Seamless Delta Auto-Updater:** Silent background or VLC-style prompt updates powered by \`electron-updater\` (\`latest.yml\` + \`.blockmap\`).
+- **2 Stealth Hide Modes (\`Ctrl+Shift+H\`):** Spinning Mini Song Disc docked top-left or compact iPhone Small Notch — double-click to restore while music keeps playing.
+- **Unified Floating Island Kinetic "LF" Brand Kit:** Crisp multi-resolution Windows \`.ico\`, branded Obsidian Glass installer, and Chrome Extension icons.
+- **Multi-Monitor Notch Anchor & Idle Hardening:** Choose Primary or Active Monitor in Studio; zero idle timer overhead.
+
+> **Android APK:** Currently in multi-device QA (*Coming Soon*).
 
 ## Downloads
 

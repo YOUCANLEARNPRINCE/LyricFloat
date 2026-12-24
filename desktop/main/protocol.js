@@ -74,6 +74,10 @@ function validateIncomingMessage(msg) {
           muted: Boolean(payload.muted),
           shuffle: Boolean(payload.shuffle),
           repeat: payload.repeat === 'track' || payload.repeat === 'context' ? payload.repeat : 'off',
+          url:
+            typeof payload.url === 'string' && payload.url.startsWith('https://') && payload.url.length <= MAX_STR_LEN
+              ? payload.url
+              : '',
           source: payload.source === 'dom' ? 'dom' : 'mediaSession'
         }
       }

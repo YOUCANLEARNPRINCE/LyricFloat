@@ -50,6 +50,8 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             release/dist/LyricFloat-Setup-*.exe
+            release/dist/LyricFloat-Setup-*.exe.blockmap
             release/dist/LyricFloat-Portable-*.exe
             release/dist/LyricFloat-Extension-v*.zip
+            release/dist/latest.yml
             release/dist/SHA256SUMS.txt

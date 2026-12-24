@@ -1,7 +1,7 @@
 {
   "name": "LyricFloat",
   "productName": "LyricFloat",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "LyricFloat Liquid Glass Floating Lyrics for Windows 11",
   "main": "main/main.js",
   "author": "PrinceVadukul",
@@ -62,9 +62,18 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "runAfterFinish": true,
+      "installerSidebar": "assets/nsis-sidebar.bmp",
+      "installerHeader": "assets/nsis-header.bmp",
       "artifactName": "LyricFloat-Setup-${version}.exe",
       "shortcutName": "LyricFloat"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "YOUCANLEARNPRINCE",
+        "repo": "LyricFloat"
+      }
+    ],
     "portable": {
       "artifactName": "LyricFloat-Portable-${version}.exe"
     }
@@ -76,6 +85,7 @@
     "esbuild": "^0.28.2"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "motion": "^15.0.2"
   }
 }

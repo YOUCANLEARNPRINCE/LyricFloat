@@ -232,6 +232,15 @@ function buildOffsetRoundedRectShape(offsetX, offsetY, width, height, topRadius,
   }));
 }
 
+function resolveShapeRadius(height, settings, isExpandedMode) {
+  const preset = (settings && settings.window && settings.window.shapePreset) || 'capsule';
+  const customR = Math.max(4, Math.min(Math.floor(height / 2), Number(settings && settings.appearance && settings.appearance.borderRadius) || 18));
+  if (preset === 'sharp') return isExpandedMode ? 8 : 6;
+  if (preset === 'squircle') return isExpandedMode ? 22 : Math.min(14, Math.floor(height / 2));
+  if (preset === 'custom') return customR;
+  return isExpandedMode ? 26 : Math.floor(height / 2);
+}
+
 function getIslandCardBounds(settings, state = {}) {
   const { isExpandedMode = false, isNotchDormant = false, isNotchHovered = false, lastIsPlaying = false } = state;
   const isFlush = Boolean(settings && settings.window && settings.window.notchStyle === 'flush');
@@ -244,8 +253,9 @@ function getIslandCardBounds(settings, state = {}) {
   if (isExpandedMode) {
     width = m.expW;
     height = m.expH;
-    topRadius = isFlush ? 0 : 26;
-    bottomRadius = isFlush ? 28 : 26;
+    const r = resolveShapeRadius(height, settings, true);
+    topRadius = isFlush ? 0 : r;
+    bottomRadius = isFlush ? Math.max(10, r) : r;
   } else if (isNotchDormant && !isNotchHovered && !lastIsPlaying) {
     width = 124;
     height = 12;
@@ -256,8 +266,9 @@ function getIslandCardBounds(settings, state = {}) {
       ? (lastIsPlaying ? m.pillHoverW : m.pillIdleHoverW)
       : (lastIsPlaying ? m.pillPlayW : m.pillIdleW);
     height = lastIsPlaying ? m.pillPlayH : m.pillH;
-    topRadius = isFlush ? 0 : Math.floor(height / 2);
-    bottomRadius = isFlush ? Math.min(20, Math.floor(height / 2)) : Math.floor(height / 2);
+    const r = resolveShapeRadius(height, settings, false);
+    topRadius = isFlush ? 0 : r;
+    bottomRadius = isFlush ? Math.min(20, r) : r;
   }
 
   return {

@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "updatedAt": "2026-12-23T17:30:00+05:30",
   "release": {
-    "version": "2.2.0",
-    "statusLabel": "Official Stable Release",
-    "summary": "Beta testing closed. Ships with Stealth Hide Modes (Mini Song Disc & iPhone Small Notch), zero-flutter Liquid Glass, 60 FPS word-sync lyrics, live Width/Height scaling, and the redesigned Studio Dashboard.",
-    "releaseTagUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/v2.2.0",
-    "checksumsUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/SHA256SUMS.txt",
+    "version": "2.3.0",
+    "statusLabel": "Early Access Production Release",
+    "summary": "Seamless delta Auto-Updater (Silent & VLC-style), In-Notch Quick Search (Ctrl+Shift+K), Mini Floating Video Player, Custom Notch Shapes & Animations, Multi-Monitor anchor, Branded Installer, and Signed Android APK v1.2.0.",
+    "releaseTagUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/v2.3.0",
+    "checksumsUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.0/SHA256SUMS.txt",
     "downloads": [
       {
         "id": "win-setup",
         "title": "Windows Installer",
         "badge": "Recommended",
-        "description": "NSIS setup with Start Menu/Desktop shortcuts and automatic browser host registration",
-        "filename": "LyricFloat-Setup-2.2.0.exe",
-        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Setup-2.2.0.exe",
+        "description": "Branded Obsidian NSIS setup with auto-updates, shortcuts, and browser host registration",
+        "filename": "LyricFloat-Setup-2.3.0.exe",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.0/LyricFloat-Setup-2.3.0.exe",
         "buttonLabel": "Download EXE",
         "primary": true,
         "enabled": true
@@ -24,8 +24,8 @@
         "title": "Windows Portable",
         "badge": "",
         "description": "Standalone single-file executable, no installation required",
-        "filename": "LyricFloat-Portable-2.2.0.exe",
-        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Portable-2.2.0.exe",
+        "filename": "LyricFloat-Portable-2.3.0.exe",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.0/LyricFloat-Portable-2.3.0.exe",
         "buttonLabel": "Download Portable",
         "primary": false,
         "enabled": true
@@ -35,8 +35,8 @@
         "title": "Chrome / Edge / Brave Extension",
         "badge": "MV3",
         "description": "Unzip and load via chrome://extensions -> Developer mode -> Load unpacked",
-        "filename": "LyricFloat-Extension-v2.2.0.zip",
-        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.2.0/LyricFloat-Extension-v2.2.0.zip",
+        "filename": "LyricFloat-Extension-v2.3.0.zip",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.0/LyricFloat-Extension-v2.3.0.zip",
         "buttonLabel": "Download ZIP",
         "primary": false,
         "enabled": true
@@ -44,22 +44,22 @@
       {
         "id": "android-apk",
         "title": "Android App (APK)",
-        "badge": "Coming Soon",
-        "description": "Floating pill overlay & MediaSession sync — public download locked until final multi-device QA",
-        "filename": "Not yet released",
-        "url": "",
-        "buttonLabel": "Coming Soon",
+        "badge": "v1.2.0 Signed",
+        "description": "Floating pill overlay, MediaSession sync, and 24/7 radio for Android 8.0+ (API 26+)",
+        "filename": "LyricFloat-v1.2.0.apk",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.0/LyricFloat-v1.2.0.apk",
+        "buttonLabel": "Download APK",
         "primary": false,
-        "enabled": false
+        "enabled": true
       }
     ]
   },
   "banner": {
     "enabled": true,
-    "tag": "Stable v2.2.0",
-    "text": "Beta closed — Stealth Song Disc, iPhone Small Notch & Redesigned Studio",
-    "secondary": "Android APK — Coming Soon",
-    "ctaText": "Download v2.2.0",
+    "tag": "Early Access v2.3.0",
+    "text": "Auto-Updater, Quick Song Search, Mini Video Player, Custom Shapes & Android APK v1.2.0",
+    "secondary": "100% Local-First · Zero Telemetry",
+    "ctaText": "Download v2.3.0",
     "ctaHref": "#downloads"
   },
   "videos": [

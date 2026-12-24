@@ -96,11 +96,47 @@ function springAnimate(el, keyframes, options = {}) {
   }
 }
 
-function showIslandToast({ iconSvg = '', label = '', progressRatio = null, valueText = '', durationMs = 1700 }) {
-  if (!widgetEl.classList.contains('island-mode') || isExpanded) return;
+function setToastIcon(iconType = 'note') {
+  islandToastIconEl.textContent = '';
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '11');
+  svg.setAttribute('height', '11');
+  if (iconType === 'volume') {
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    const poly = document.createElementNS(NS, 'polygon');
+    poly.setAttribute('points', '11 5 6 9 2 9 2 15 6 15 11 19 11 5');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M15.54 8.46a5 5 0 0 1 0 7.07');
+    svg.appendChild(poly);
+    svg.appendChild(path);
+  } else if (iconType === 'update') {
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2.2');
+    const p1 = document.createElementNS(NS, 'path');
+    p1.setAttribute('d', 'M12 3v12');
+    const p2 = document.createElementNS(NS, 'polyline');
+    p2.setAttribute('points', '7 10 12 15 17 10');
+    svg.appendChild(p1);
+    svg.appendChild(p2);
+  } else {
+    svg.setAttribute('fill', 'currentColor');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M9 18V5l12-2v13');
+    svg.appendChild(path);
+  }
+  islandToastIconEl.appendChild(svg);
+}
+
+function showIslandToast({ iconType = 'note', label = '', progressRatio = null, valueText = '', durationMs = 1700 }) {
+  if (!widgetEl.classList.contains('island-mode') || isExpanded || isStealthHidden) return;
   if (islandToastTimer) clearTimeout(islandToastTimer);
 
-  islandToastIconEl.innerHTML = iconSvg || '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M9 18V5l12-2v13"/></svg>';
+  setToastIcon(iconType);
   islandToastLabelEl.textContent = label;
   if (typeof progressRatio === 'number') {
     islandToastBarEl.hidden = false;
@@ -878,6 +914,8 @@ function applySettings(settings, meta = null) {
   widgetEl.classList.toggle('island-mode', isIslandMode);
   widgetEl.classList.toggle('notch-flush', isIslandMode && settings.window.notchStyle === 'flush');
   widgetEl.dataset.hideStyle = (settings.window && settings.window.hideStyle) === 'pill' ? 'pill' : 'disc';
+  widgetEl.dataset.shapePreset = (settings.window && settings.window.shapePreset) || 'capsule';
+  widgetEl.dataset.animPreset = (app && app.animPreset) || 'crisp';
   widgetEl.dataset.glassTheme = app.glassTheme || 'obsidian';
   widgetEl.dataset.pet = hud.miniPetEnabled === false ? 'off' : 'on';
 
@@ -1236,7 +1274,7 @@ function setupInteractions() {
     applyVolumeUI(next, next === 0);
     window.lyricFloatAPI.sendMediaCommand('SET_VOLUME', next);
     showIslandToast({
-      iconSvg: '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+      iconType: 'volume',
       label: 'Volume',
       progressRatio: next,
       valueText: `${Math.round(next * 100)}%`,
@@ -1354,6 +1392,62 @@ async function init() {
     });
   }
 
+  const btnWatchVideo = document.getElementById('btn-watch-video');
+  if (btnWatchVideo && window.lyricFloatAPI.toggleVideoPlayer) {
+    btnWatchVideo.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.lyricFloatAPI.toggleVideoPlayer();
+    });
+  }
+
+  const btnQuickSearch = document.getElementById('btn-quick-search');
+  const qsBar = document.getElementById('quick-search-bar');
+  const qsInput = document.getElementById('qs-input');
+  const qsGo = document.getElementById('qs-go');
+  const qsClose = document.getElementById('qs-close');
+  let selectedSearchPlatform = 'spotify';
+
+  const toggleQuickSearch = (forceOpen = null) => {
+    if (!qsBar) return;
+    const next = typeof forceOpen === 'boolean' ? forceOpen : qsBar.hidden;
+    qsBar.hidden = !next;
+    if (next && qsInput) {
+      setTimeout(() => qsInput.focus(), 40);
+    }
+  };
+  const submitQuickSearch = () => {
+    if (!qsInput || !window.lyricFloatAPI.quickSearch) return;
+    const q = qsInput.value.trim();
+    if (!q) return;
+    window.lyricFloatAPI.quickSearch(q, selectedSearchPlatform);
+    qsInput.value = '';
+    toggleQuickSearch(false);
+  };
+  if (btnQuickSearch) {
+    btnQuickSearch.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleQuickSearch();
+    });
+  }
+  if (qsClose) qsClose.addEventListener('click', (e) => { e.stopPropagation(); toggleQuickSearch(false); });
+  if (qsGo) qsGo.addEventListener('click', (e) => { e.stopPropagation(); submitQuickSearch(); });
+  if (qsInput) {
+    qsInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitQuickSearch();
+      else if (e.key === 'Escape') toggleQuickSearch(false);
+    });
+  }
+  document.querySelectorAll('#qs-platforms .qs-plat').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectedSearchPlatform = btn.dataset.plat || 'spotify';
+      document.querySelectorAll('#qs-platforms .qs-plat').forEach((b) => b.classList.toggle('is-active', b === btn));
+    });
+  });
+  if (window.lyricFloatAPI.onQuickSearchToggle) {
+    window.lyricFloatAPI.onQuickSearchToggle(() => toggleQuickSearch(true));
+  }
+
   window.lyricFloatAPI.onHudEditChanged(setHudEditUI);
   window.lyricFloatAPI.onPlaybackState(handlePlaybackMessage);
   window.lyricFloatAPI.onLyricsLoaded(handleLyricsLoaded);
@@ -1362,7 +1456,7 @@ async function init() {
       const bucket = audio.muted ? 0 : Math.round((audio.volume ?? 1) * 100);
       if (lastNotchVolBucket !== -1 && bucket !== lastNotchVolBucket) {
         showIslandToast({
-          iconSvg: '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+          iconType: 'volume',
           label: audio.muted ? 'Muted' : 'Volume',
           progressRatio: audio.muted ? 0 : (audio.volume ?? 1),
           valueText: audio.muted ? '0%' : `${bucket}%`,
@@ -1451,10 +1545,23 @@ async function init() {
       triggerPetPeek();
     });
     setInterval(() => {
-      if (widgetEl.dataset.pet !== 'off' && !widgetEl.classList.contains('is-dormant')) {
+      if (isExpanded && !isStealthHidden && widgetEl.dataset.pet !== 'off' && !widgetEl.classList.contains('is-dormant')) {
         triggerPetPeek();
       }
     }, 15000);
+  }
+
+  if (window.lyricFloatAPI.onUpdateState) {
+    window.lyricFloatAPI.onUpdateState((u) => {
+      if (u && u.status === 'downloaded') {
+        showIslandToast({
+          iconType: 'update',
+          label: `Update v${u.latestVersion} Ready`,
+          valueText: 'Studio',
+          durationMs: 4200
+        });
+      }
+    });
   }
 
   for (const btn of document.querySelectorAll('.exp-btn')) {
