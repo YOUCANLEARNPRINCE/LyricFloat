@@ -25,8 +25,11 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   openSettings: (tab) => ipcRenderer.send('settings:open', tab || 'vibe'),
   sendMediaCommand: (command, value) => ipcRenderer.invoke('media:command', command, value),
   quickSearch: (query, platform) => ipcRenderer.invoke('media:quick-search', query, platform),
+  toggleQuickSearch: () => ipcRenderer.send('search:toggle'),
+  closeQuickSearch: () => ipcRenderer.send('search:close'),
   toggleVideoPlayer: () => ipcRenderer.send('video:toggle'),
   closeVideoPlayer: () => ipcRenderer.send('video:close'),
+  resolveVideoTrack: (title, artist) => ipcRenderer.invoke('video:resolve-track', title, artist),
   closeSettings: () => ipcRenderer.send('settings:close'),
 
   // Lyrics Editor APIs
@@ -38,6 +41,8 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   getHealthStatus: () => ipcRenderer.invoke('health:get'),
   repairNativeHost: (extensionId) => ipcRenderer.invoke('health:repair-host', extensionId),
   discoverExtensionIds: () => ipcRenderer.invoke('health:discover-ext'),
+  getExtensionInfo: () => ipcRenderer.invoke('ext:get-info'),
+  openExtensionHelper: (browser) => ipcRenderer.invoke('ext:open-install-helper', browser || 'auto'),
   openLogsFolder: () => ipcRenderer.invoke('app:open-logs'),
   checkForUpdates: () => ipcRenderer.invoke('app:check-updates'),
   getUpdateState: () => ipcRenderer.invoke('app:get-update-state'),

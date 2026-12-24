@@ -59,6 +59,21 @@
   runHostCheck();
   document.getElementById('btnDetect').addEventListener('click', runHostCheck);
 
+  const btnInstallExt = document.getElementById('btnInstallExt');
+  if (btnInstallExt && window.lyricFloatAPI && window.lyricFloatAPI.openExtensionHelper) {
+    btnInstallExt.addEventListener('click', async () => {
+      btnInstallExt.textContent = 'Opening...';
+      const res = await window.lyricFloatAPI.openExtensionHelper('auto');
+      if (res && res.ok) {
+        btnInstallExt.textContent = 'Folder Opened';
+        hostStatusEl.textContent = `Opened ${res.extensionsUrl} & bundled extension folder (path copied) — drag folder in with Developer mode ON.`;
+      } else {
+        btnInstallExt.textContent = '1-Click Install';
+        hostStatusEl.textContent = (res && res.error) || 'Could not open bundled extension folder.';
+      }
+    });
+  }
+
   document.getElementById('btnStart').addEventListener('click', async () => {
     const winPatch =
       selectedShell === 'hud'

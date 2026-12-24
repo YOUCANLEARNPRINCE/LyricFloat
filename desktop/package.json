@@ -1,7 +1,7 @@
 {
   "name": "LyricFloat",
   "productName": "LyricFloat",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "LyricFloat Liquid Glass Floating Lyrics for Windows 11",
   "main": "main/main.js",
   "author": "PrinceVadukul",
@@ -36,6 +36,10 @@
       {
         "from": "bin",
         "to": "bin"
+      },
+      {
+        "from": "../extension",
+        "to": "extension"
       }
     ],
     "win": {

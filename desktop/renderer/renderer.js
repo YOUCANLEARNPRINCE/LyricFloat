@@ -1426,7 +1426,11 @@ async function init() {
   if (btnQuickSearch) {
     btnQuickSearch.addEventListener('click', (e) => {
       e.stopPropagation();
-      toggleQuickSearch();
+      if (window.lyricFloatAPI.toggleQuickSearch) {
+        window.lyricFloatAPI.toggleQuickSearch();
+      } else {
+        toggleQuickSearch();
+      }
     });
   }
   if (qsClose) qsClose.addEventListener('click', (e) => { e.stopPropagation(); toggleQuickSearch(false); });

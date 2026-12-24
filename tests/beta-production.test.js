@@ -164,3 +164,29 @@ test('Early Access v2.3 defaults, NSIS bitmaps, and zero-innerHTML renderer guar
   assert.ok(fs.existsSync(sidebarBmp), 'nsis-sidebar.bmp must exist');
   assert.ok(fs.existsSync(headerBmp), 'nsis-header.bmp must exist');
 });
+
+test('v2.3.1 bundled extension helper, zero-permission manifest, and Firefox gecko ID are configured', () => {
+  const extHelper = require('../desktop/main/extension-helper');
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../desktop/package.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../extension/manifest.json'), 'utf8'));
+
+  assert.ok(Array.isArray(manifest.permissions) && !manifest.permissions.includes('nativeMessaging'), 'manifest should not request legacy nativeMessaging permission');
+  assert.equal(manifest.browser_specific_settings && manifest.browser_specific_settings.gecko && manifest.browser_specific_settings.gecko.id, 'connector@lyricfloat.app');
+
+  const hasBundledExt = (pkg.build.extraResources || []).some((r) => r.from === '../extension' && r.to === 'extension');
+  assert.equal(hasBundledExt, true, 'desktop/package.json must bundle ../extension into resources/extension');
+
+  const resolvedDir = extHelper.getBundledExtensionDir({ isPackaged: false, appDir: path.join(__dirname, '../desktop/main') });
+  assert.ok(fs.existsSync(path.join(resolvedDir, 'manifest.json')), 'getBundledExtensionDir must resolve extension/manifest.json in dev');
+
+  const badReg = extHelper.registerEdgeExternalExtension('not-a-valid-id');
+  assert.equal(badReg.ok, false);
+
+  const searchHtml = fs.readFileSync(path.join(__dirname, '../desktop/renderer/search.html'), 'utf8');
+  const searchJs = fs.readFileSync(path.join(__dirname, '../desktop/renderer/search.js'), 'utf8');
+  for (const m of searchJs.matchAll(/getElementById\('([^']+)'\)/g)) {
+    assert.ok(searchHtml.includes(`id="${m[1]}"`), `search.html missing id="${m[1]}"`);
+  }
+  const videoHtml = fs.readFileSync(path.join(__dirname, '../desktop/renderer/video.html'), 'utf8');
+  assert.ok(videoHtml.includes('[hidden] { display: none !important; }'), 'video.html must enforce [hidden] display:none');
+});

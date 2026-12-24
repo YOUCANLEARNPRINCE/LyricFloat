@@ -90,6 +90,7 @@ function connectWebSocket() {
 
 function connectNativeHost() {
   if (nativePort) return;
+  if (!chrome.runtime || typeof chrome.runtime.connectNative !== 'function') return;
 
   try {
     nativePort = chrome.runtime.connectNative(HOST_NAME);

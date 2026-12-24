@@ -53,5 +53,6 @@ jobs:
             release/dist/LyricFloat-Setup-*.exe.blockmap
             release/dist/LyricFloat-Portable-*.exe
             release/dist/LyricFloat-Extension-v*.zip
+            release/dist/LyricFloat-Extension-v*.xpi
             release/dist/latest.yml
             release/dist/SHA256SUMS.txt

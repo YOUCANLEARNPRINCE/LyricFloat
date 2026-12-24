@@ -28,8 +28,13 @@ const expectedArtifacts = [
   },
   {
     file: `LyricFloat-Extension-v${version}.zip`,
-    platform: 'Chrome / Edge / Brave Extension',
-    note: 'Unzip and load via Developer Mode -> Load unpacked.'
+    platform: 'Chrome / Edge / Brave Extension (ZIP)',
+    note: 'Already bundled inside LyricFloat Setup (1-Click Install), or drag onto chrome://extensions.'
+  },
+  {
+    file: `LyricFloat-Extension-v${version}.xpi`,
+    platform: 'Firefox / Zen Extension (XPI)',
+    note: 'Manifest V3 package with gecko ID for Firefox AMO signing & direct install.'
   },
   {
     file: `LyricFloat-v${apkVersion}.apk`,
