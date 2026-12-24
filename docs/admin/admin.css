@@ -1,13 +1,10 @@
 /* LyricFloat Admin & Deploy Control Plane (Obsidian Glass) */
 
 .brand-mark {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 6px;
-  background: var(--lf-ink-primary);
-  color: var(--lf-ink-inverse);
-  display: grid;
-  place-items: center;
+  display: block;
   flex-shrink: 0;
 }
 
