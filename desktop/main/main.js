@@ -24,6 +24,7 @@ const { WinMediaBridge } = require('./win-media-bridge');
 const { ensureNativeHostRegistered, getNativeHostStatus, discoverExtensionIds } = require('./native-host-setup');
 const { buildContextMenu: buildTrayContextMenu } = require('./tray-manager');
 const { RadioService } = require('./radio-service');
+const { createUpdaterService } = require('./updater');
 const diagnostics = require('./diagnostics');
 const geom = require('./window-geometry');
 const { routeMediaCommand } = require('./playback-router');
@@ -57,6 +58,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 let mainWindow = null;
 let settingsWindow = null;
 let welcomeWindow = null;
+let videoWindow = null;
 let tray = null;
 let settingsStore = null;
 let pipeServer = null;
@@ -65,6 +67,7 @@ let cacheStore = null;
 let lyricsEngine = null;
 let winMediaBridge = null;
 let radioService = null;
+let updaterService = null;
 let isCursorInsideIslandWidget = false;
 
 let currentTrackBaseKey = '';
@@ -159,11 +162,25 @@ function isPointOnAnyDisplay(x, y, width, height) {
   return geom.isPointOnAnyDisplay(screen.getAllDisplays(), x, y, width, height);
 }
 
+function getTargetDisplay(settings, fallbackBounds = null) {
+  const mode = settings && settings.window && settings.window.targetDisplayMode;
+  if (mode === 'active') {
+    try {
+      const pt = screen.getCursorScreenPoint();
+      return screen.getDisplayNearestPoint(pt) || screen.getPrimaryDisplay();
+    } catch {}
+  }
+  if (fallbackBounds) {
+    return screen.getDisplayMatching(fallbackBounds) || screen.getPrimaryDisplay();
+  }
+  return screen.getPrimaryDisplay();
+}
+
 function resolveWindowBounds(settings) {
   const { targetW, targetH } = getTargetDimensions(settings);
   if (settings.window.dynamicIsland) {
-    const primary = screen.getPrimaryDisplay();
-    const wa = primary.workArea;
+    const targetDisp = getTargetDisplay(settings);
+    const wa = targetDisp.workArea;
     return {
       x: wa.x + Math.round((wa.width - targetW) / 2),
       y: wa.y + 6,
@@ -193,8 +210,8 @@ function isFixedIslandStage(settings) {
 }
 
 function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter = false, settings = null) {
-  const display = screen.getDisplayMatching(fromBounds) || screen.getPrimaryDisplay();
   const activeSettings = settings || (settingsStore ? settingsStore.get() : null);
+  const display = getTargetDisplay(activeSettings, fromBounds);
   return geom.computeClampedTargetBounds(display, fromBounds, targetW, targetH, anchorCenter, activeSettings, isHudEditMode, isUserHidden);
 }
 
@@ -425,6 +442,9 @@ function applyWindowSettings(settings, { animateMorph = false, meta = null, live
     settings.window.dynamicIsland !== prevSettings.window.dynamicIsland ||
     settings.window.notchStyle !== prevSettings.window.notchStyle ||
     settings.window.hideStyle !== prevSettings.window.hideStyle ||
+    settings.window.shapePreset !== prevSettings.window.shapePreset ||
+    settings.window.targetDisplayMode !== prevSettings.window.targetDisplayMode ||
+    settings.appearance.borderRadius !== prevSettings.appearance.borderRadius ||
     settings.lyrics.syncMode !== prevSettings.lyrics.syncMode;
 
   if (geomChanged) {
@@ -632,6 +652,37 @@ function openWelcomeWindow() {
   welcomeWindow.loadFile(path.join(__dirname, '../renderer/welcome.html'));
   welcomeWindow.on('closed', () => {
     welcomeWindow = null;
+  });
+}
+
+function toggleVideoPlayerWindow() {
+  if (videoWindow && !videoWindow.isDestroyed()) {
+    videoWindow.close();
+    return;
+  }
+  videoWindow = new BrowserWindow({
+    width: 420,
+    height: 272,
+    minWidth: 300,
+    minHeight: 200,
+    frame: false,
+    resizable: true,
+    alwaysOnTop: true,
+    backgroundColor: '#0a0c11',
+    title: 'LyricFloat Mini Video',
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true
+    }
+  });
+  videoWindow.setAlwaysOnTop(true, 'screen-saver', 1);
+  videoWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  videoWindow.loadFile(path.join(__dirname, '../renderer/video.html'));
+  videoWindow.on('closed', () => {
+    videoWindow = null;
   });
 }
 
@@ -914,7 +965,20 @@ function setupIpc() {
 
   ipcMain.handle('app:open-logs', () => diagnostics.openLogsFolder(app.getPath('userData'), shell));
 
-  ipcMain.handle('app:check-updates', () => diagnostics.checkForUpdates(app.getVersion()));
+  ipcMain.handle('app:check-updates', async () => {
+    if (updaterService && app.isPackaged && !process.windowsStore) {
+      await updaterService.checkForUpdates({ manual: true });
+    }
+    return diagnostics.checkForUpdates(app.getVersion());
+  });
+
+  ipcMain.handle('app:get-update-state', () => {
+    return updaterService ? updaterService.getState() : { status: 'idle', currentVersion: app.getVersion() };
+  });
+
+  ipcMain.on('app:install-update', () => {
+    if (updaterService) updaterService.quitAndInstall();
+  });
 
   ipcMain.handle('health:repair-host', (_event, extIdInput) => {
     const extId = typeof extIdInput === 'string' && extIdInput.trim()
@@ -1279,6 +1343,27 @@ function setupIpc() {
     }
   });
 
+  ipcMain.on('video:toggle', () => toggleVideoPlayerWindow());
+  ipcMain.on('video:close', () => {
+    if (videoWindow && !videoWindow.isDestroyed()) videoWindow.close();
+  });
+
+  ipcMain.handle('media:quick-search', (_event, query, platform) => {
+    const q = typeof query === 'string' ? query.trim().slice(0, 140) : '';
+    if (!q) return { ok: false };
+    const encoded = encodeURIComponent(q);
+    const urls = {
+      spotify: `https://open.spotify.com/search/${encoded}`,
+      ytmusic: `https://music.youtube.com/search?q=${encoded}`,
+      youtube: `https://www.youtube.com/results?search_query=${encoded}`,
+      soundcloud: `https://soundcloud.com/search?q=${encoded}`,
+      apple: `https://music.apple.com/search?term=${encoded}`
+    };
+    const targetUrl = urls[platform] || urls.spotify;
+    shell.openExternal(targetUrl).catch(() => {});
+    return { ok: true, url: targetUrl };
+  });
+
   ipcMain.on('widget:context-menu', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!win || win !== mainWindow) return;
@@ -1427,6 +1512,9 @@ async function evaluateActiveMedia() {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.webContents.send('playback:state', outMsg);
   }
+  if (videoWindow && !videoWindow.isDestroyed()) {
+    videoWindow.webContents.send('playback:state', outMsg);
+  }
 
   const { title, artist, album, durationMs, isPlaying } = effectivePayload;
   const prevIsPlaying = lastIsPlaying;
@@ -1561,6 +1649,20 @@ app.whenReady().then(() => {
     });
   }
 
+  updaterService = createUpdaterService({
+    getSettings: () => (settingsStore ? settingsStore.get() : null),
+    writeDiagLog,
+    broadcastUpdateState: (updateState) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('updater:state', updateState);
+      }
+      if (settingsWindow && !settingsWindow.isDestroyed()) {
+        settingsWindow.webContents.send('updater:state', updateState);
+      }
+    }
+  });
+  updaterService.init();
+
   // On brand-new PC / un-onboarded run, open the First-Run Welcome Wizard
   if (!loadedSettings.system || !loadedSettings.system.onboardingDone) {
     mainWindow.once('ready-to-show', () => {
@@ -1599,6 +1701,15 @@ app.whenReady().then(() => {
   try {
     globalShortcut.register('CommandOrControl+Shift+L', toggleClickThrough);
     globalShortcut.register('CommandOrControl+Shift+H', () => toggleWidgetVisibility());
+    globalShortcut.register('CommandOrControl+Shift+K', () => {
+      if (isUserHidden) toggleWidgetVisibility(false);
+      if (!isExpandedMode) setExpandedMode(true);
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.show();
+        mainWindow.focus();
+        mainWindow.webContents.send('widget:quick-search-toggle');
+      }
+    });
   } catch {}
 
   const ensureOnDisplay = () => {
@@ -1637,6 +1748,9 @@ app.on('will-quit', () => {
   }
   if (radioService) {
     radioService.stop();
+  }
+  if (updaterService) {
+    updaterService.dispose();
   }
 });
 

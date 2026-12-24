@@ -24,6 +24,9 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   toggleHudEdit: () => ipcRenderer.send('widget:toggle-hud-edit'),
   openSettings: (tab) => ipcRenderer.send('settings:open', tab || 'vibe'),
   sendMediaCommand: (command, value) => ipcRenderer.invoke('media:command', command, value),
+  quickSearch: (query, platform) => ipcRenderer.invoke('media:quick-search', query, platform),
+  toggleVideoPlayer: () => ipcRenderer.send('video:toggle'),
+  closeVideoPlayer: () => ipcRenderer.send('video:close'),
   closeSettings: () => ipcRenderer.send('settings:close'),
 
   // Lyrics Editor APIs
@@ -37,6 +40,8 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   discoverExtensionIds: () => ipcRenderer.invoke('health:discover-ext'),
   openLogsFolder: () => ipcRenderer.invoke('app:open-logs'),
   checkForUpdates: () => ipcRenderer.invoke('app:check-updates'),
+  getUpdateState: () => ipcRenderer.invoke('app:get-update-state'),
+  installDownloadedUpdate: () => ipcRenderer.send('app:install-update'),
   completeOnboarding: () => ipcRenderer.send('app:complete-onboarding'),
 
   // 24/7 Standalone Radio Controls
@@ -98,6 +103,18 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
     const listener = (_event, status) => callback(status);
     ipcRenderer.on('health:updated', listener);
     return () => ipcRenderer.removeListener('health:updated', listener);
+  },
+  onUpdateState: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, state) => callback(state);
+    ipcRenderer.on('updater:state', listener);
+    return () => ipcRenderer.removeListener('updater:state', listener);
+  },
+  onQuickSearchToggle: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = () => callback();
+    ipcRenderer.on('widget:quick-search-toggle', listener);
+    return () => ipcRenderer.removeListener('widget:quick-search-toggle', listener);
   },
   onRadioCommand: (callback) => {
     if (typeof callback !== 'function') return () => {};

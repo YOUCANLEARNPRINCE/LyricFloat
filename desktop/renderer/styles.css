@@ -1577,6 +1577,114 @@ body.is-stealth-stage {
   height: 10px;
 }
 
+/* Custom Shape & Min/Max Animation Presets (v2.3.0) */
+.widget.island-mode[data-shape-preset="squircle"]:not(.is-expanded) {
+  border-radius: 14px !important;
+}
+.widget.island-mode[data-shape-preset="squircle"].is-expanded {
+  border-radius: 22px !important;
+}
+.widget.island-mode[data-shape-preset="sharp"]:not(.is-expanded) {
+  border-radius: 6px !important;
+}
+.widget.island-mode[data-shape-preset="sharp"].is-expanded {
+  border-radius: 8px !important;
+}
+.widget.island-mode[data-shape-preset="custom"]:not(.is-expanded),
+.widget.island-mode[data-shape-preset="custom"].is-expanded {
+  border-radius: var(--border-radius, 18px) !important;
+}
+
+body.is-island-stage .widget.island-mode[data-anim-preset="spring"] {
+  transition-duration: 340ms !important;
+  transition-timing-function: cubic-bezier(0.34, 1.32, 0.64, 1) !important;
+}
+body.is-island-stage .widget.island-mode[data-anim-preset="cinema"] {
+  transition-duration: 460ms !important;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+body.is-island-stage .widget.island-mode[data-anim-preset="instant"] {
+  transition-duration: 0.01ms !important;
+}
+
+/* Inline Quick Song Search Overlay (Ctrl+Shift+K) */
+.quick-search-bar {
+  position: absolute;
+  inset: 10px 14px;
+  z-index: 20;
+  border-radius: 16px;
+  background: rgba(11, 13, 19, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
+}
+.qs-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.qs-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  padding: 0 10px;
+  font-size: 12.5px;
+  outline: none;
+  user-select: text;
+}
+.qs-input:focus {
+  border-color: rgba(255, 255, 255, 0.42);
+}
+.qs-go {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0;
+  background: #f4f5f7;
+  color: #08090c;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.qs-close {
+  width: 28px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 15px;
+  cursor: pointer;
+}
+.qs-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.qs-plat {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.qs-plat.is-active {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ambient-aurora {
     filter: none !important;

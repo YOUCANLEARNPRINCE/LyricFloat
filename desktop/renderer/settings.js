@@ -341,6 +341,26 @@ function renderAll(settings, fromOptimistic = false) {
     btn.dataset.active = String(btn.dataset.hideStyle === hideStyle);
   });
 
+  const shapePreset = (settings.window && settings.window.shapePreset) || 'capsule';
+  document.querySelectorAll('#shapePresetGroup .seg-btn').forEach((btn) => {
+    btn.dataset.active = String(btn.dataset.shapePreset === shapePreset);
+  });
+
+  const animPreset = (settings.appearance && settings.appearance.animPreset) || 'crisp';
+  document.querySelectorAll('#animPresetGroup .seg-btn').forEach((btn) => {
+    btn.dataset.active = String(btn.dataset.animPreset === animPreset);
+  });
+
+  const displayMode = (settings.window && settings.window.targetDisplayMode) === 'active' ? 'active' : 'primary';
+  document.querySelectorAll('#targetDisplayGroup .seg-btn').forEach((btn) => {
+    btn.dataset.active = String(btn.dataset.displayMode === displayMode);
+  });
+
+  const updateMode = (settings.system && settings.system.autoUpdateMode) || 'silent';
+  document.querySelectorAll('#autoUpdateGroup .seg-btn').forEach((btn) => {
+    btn.dataset.active = String(btn.dataset.updateMode === updateMode);
+  });
+
   const glassTheme = (settings.appearance && settings.appearance.glassTheme) || 'obsidian';
   document.querySelectorAll('#glassThemeGroup .seg-btn').forEach((btn) => {
     btn.dataset.active = String(btn.dataset.glassTheme === glassTheme);
@@ -617,9 +637,35 @@ function bindUIEvents() {
 
   window.lyricFloatAPI.onLyricsLoaded(populateLyricsEditor);
 
+  const lyricsTabPane = document.getElementById('tab-lyrics');
   setInterval(() => {
+    if (lyricsTabPane && lyricsTabPane.hidden) return;
     stampBtnEl.textContent = `+ ${formatLrcStamp(editorClock.getPositionMs(performance.now()))}`;
   }, 200);
+
+  const renderUpdateState = (u) => {
+    if (!u) return;
+    const descEl = document.getElementById('desc-update-state');
+    const rowEl = document.getElementById('rowInstallUpdate');
+    const lblEl = document.getElementById('lblUpdateReady');
+    if (descEl && u.message) descEl.textContent = u.message;
+    if (rowEl) rowEl.hidden = u.status !== 'downloaded';
+    if (lblEl && u.status === 'downloaded') {
+      lblEl.textContent = `LyricFloat v${u.latestVersion} Ready`;
+    }
+  };
+  if (window.lyricFloatAPI.onUpdateState) {
+    window.lyricFloatAPI.onUpdateState(renderUpdateState);
+  }
+  if (window.lyricFloatAPI.getUpdateState) {
+    window.lyricFloatAPI.getUpdateState().then(renderUpdateState).catch(() => {});
+  }
+  const btnInstallUpdate = document.getElementById('btnInstallUpdate');
+  if (btnInstallUpdate && window.lyricFloatAPI.installDownloadedUpdate) {
+    btnInstallUpdate.addEventListener('click', () => {
+      window.lyricFloatAPI.installDownloadedUpdate();
+    });
+  }
 
   document.getElementById('closeBtn').addEventListener('click', () => {
     window.lyricFloatAPI.closeSettings();
@@ -703,6 +749,34 @@ function bindUIEvents() {
     btn.addEventListener('click', () => {
       sendInstantPatch({ window: { hideStyle: btn.dataset.hideStyle } });
       setStatus(`Hide mode style: ${btn.textContent.trim()}.`);
+    });
+  });
+
+  document.querySelectorAll('#shapePresetGroup .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sendInstantPatch({ window: { shapePreset: btn.dataset.shapePreset } });
+      setStatus(`Notch shape: ${btn.textContent.trim()}.`);
+    });
+  });
+
+  document.querySelectorAll('#animPresetGroup .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sendInstantPatch({ appearance: { animPreset: btn.dataset.animPreset } });
+      setStatus(`Animation feel: ${btn.textContent.trim()}.`);
+    });
+  });
+
+  document.querySelectorAll('#targetDisplayGroup .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sendInstantPatch({ window: { targetDisplayMode: btn.dataset.displayMode } });
+      setStatus(`Notch display target: ${btn.textContent.trim()}.`);
+    });
+  });
+
+  document.querySelectorAll('#autoUpdateGroup .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sendInstantPatch({ system: { autoUpdateMode: btn.dataset.updateMode } });
+      setStatus(`Auto-update mode: ${btn.textContent.trim()}.`);
     });
   });
 

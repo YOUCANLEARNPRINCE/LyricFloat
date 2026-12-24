@@ -288,6 +288,7 @@
         muted: dom.muted,
         shuffle: dom.shuffle,
         repeat: dom.repeat,
+        url: window.location.href.startsWith('https://') ? window.location.href.slice(0, 500) : '',
         source
       }
     };

@@ -151,3 +151,16 @@ test('getStealthBounds docks Mini Song Disc top-left and iPhone Small Notch top-
   assert.equal(pill.y, 6);
   assert.equal(DEFAULT_SETTINGS.window.hideStyle, 'disc');
 });
+
+test('Early Access v2.3 defaults, NSIS bitmaps, and zero-innerHTML renderer guard are enforced', () => {
+  assert.equal(DEFAULT_SETTINGS.system.autoUpdateMode, 'silent');
+  assert.equal(DEFAULT_SETTINGS.window.targetDisplayMode, 'primary');
+
+  const rendererSrc = fs.readFileSync(path.join(__dirname, '../desktop/renderer/renderer.js'), 'utf8');
+  assert.ok(!rendererSrc.includes('.innerHTML'), 'renderer.js must not use innerHTML');
+
+  const sidebarBmp = path.join(__dirname, '../desktop/assets/nsis-sidebar.bmp');
+  const headerBmp = path.join(__dirname, '../desktop/assets/nsis-header.bmp');
+  assert.ok(fs.existsSync(sidebarBmp), 'nsis-sidebar.bmp must exist');
+  assert.ok(fs.existsSync(headerBmp), 'nsis-header.bmp must exist');
+});

@@ -925,7 +925,7 @@
         <img class="brand-mark" src="../assets/logo-lf.svg" width="26" height="26" alt="" />
         <div>
           <div class="brand-name">LyricFloat</div>
-          <div class="brand-ver">Desktop Studio v2.2.0</div>
+          <div class="brand-ver">Desktop Studio v2.3.0</div>
         </div>
       </div>
 
@@ -1071,6 +1071,30 @@
                 <div class="seg-group" id="notchStyleGroup">
                   <button class="seg-btn" data-notch-style="island" type="button">Floating Island</button>
                   <button class="seg-btn" data-notch-style="flush" type="button">Flush Top</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Notch Shape Preset</div>
+                  <div class="row-desc">Choose Pill Capsule, Squircle, Studio Sharp, or Custom Corner Radius</div>
+                </div>
+                <div class="seg-group" id="shapePresetGroup">
+                  <button class="seg-btn" data-shape-preset="capsule" type="button">Capsule</button>
+                  <button class="seg-btn" data-shape-preset="squircle" type="button">Squircle</button>
+                  <button class="seg-btn" data-shape-preset="sharp" type="button">Sharp</button>
+                  <button class="seg-btn" data-shape-preset="custom" type="button">Custom</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Min / Max Animation Feel</div>
+                  <div class="row-desc">Customize expand, collapse, and hover morph speed across the Notch</div>
+                </div>
+                <div class="seg-group" id="animPresetGroup">
+                  <button class="seg-btn" data-anim-preset="crisp" type="button">Crisp</button>
+                  <button class="seg-btn" data-anim-preset="spring" type="button">Spring</button>
+                  <button class="seg-btn" data-anim-preset="cinema" type="button">Cinema</button>
+                  <button class="seg-btn" data-anim-preset="instant" type="button">Instant</button>
                 </div>
               </div>
               <div class="setting-row">
@@ -1498,6 +1522,40 @@
           </div>
 
           <div class="section">
+            <div class="section-head">Updates &amp; Display Target</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Automatic Delta Updates</div>
+                  <div class="row-desc" id="desc-update-state">Silent background updates on quit, VLC-style prompt, or manual</div>
+                </div>
+                <div class="seg-group" id="autoUpdateGroup">
+                  <button class="seg-btn" data-update-mode="silent" type="button">Silent</button>
+                  <button class="seg-btn" data-update-mode="prompt" type="button">Ask First</button>
+                  <button class="seg-btn" data-update-mode="manual" type="button">Manual</button>
+                </div>
+              </div>
+              <div class="setting-row" id="rowInstallUpdate" hidden>
+                <div class="row-info">
+                  <div class="row-title" id="lblUpdateReady">Update Ready to Install</div>
+                  <div class="row-desc">Downloaded &amp; SHA-512 verified — restarts cleanly with your settings kept</div>
+                </div>
+                <button id="btnInstallUpdate" class="btn-primary" type="button">Restart &amp; Update</button>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Notch Target Display</div>
+                  <div class="row-desc">Anchor Dynamic Island &amp; Song Disc to Primary monitor or Active cursor monitor</div>
+                </div>
+                <div class="seg-group" id="targetDisplayGroup">
+                  <button class="seg-btn" data-display-mode="primary" type="button">Primary</button>
+                  <button class="seg-btn" data-display-mode="active" type="button">Active Monitor</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
             <div class="section-head">Window Behavior</div>
             <div class="card-group">
               <div class="setting-row">
@@ -1537,7 +1595,7 @@
             <div class="card-group">
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">LyricFloat v2.2.0</div>
+                  <div class="row-title">LyricFloat v2.3.0</div>
                   <div class="row-desc">Copyright (c) 2026 PrinceVadukul. All Rights Reserved.</div>
                 </div>
                 <span class="mono-badge">PROPRIETARY</span>

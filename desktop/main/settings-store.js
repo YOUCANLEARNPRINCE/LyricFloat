@@ -23,6 +23,8 @@ const DEFAULT_SETTINGS = Object.freeze({
     dynamicIsland: true,
     notchStyle: 'island',
     hideStyle: 'disc',
+    shapePreset: 'capsule',
+    targetDisplayMode: 'primary',
     soundTarget: 'system'
   },
   appearance: {
@@ -46,6 +48,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     ambientCoverOpacity: 0.20,
     darkGlassTint: true,
     glassTheme: 'obsidian',
+    animPreset: 'crisp',
     adaptiveAccent: true
   },
   hud: {
@@ -70,7 +73,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   },
   system: {
     extensionId: '',
-    onboardingDone: false
+    onboardingDone: false,
+    autoUpdateMode: 'silent'
   },
   radio: {
     enabled247: false,
@@ -156,6 +160,19 @@ function validateSettings(raw) {
         : DEFAULT_SETTINGS.hud.miniArtShape;
   const validNotchStyle = win.notchStyle === 'flush' ? 'flush' : 'island';
   const validHideStyle = win.hideStyle === 'pill' ? 'pill' : 'disc';
+  const validShapePreset =
+    win.shapePreset === 'squircle' || win.shapePreset === 'sharp' || win.shapePreset === 'custom'
+      ? win.shapePreset
+      : 'capsule';
+  const validAnimPreset =
+    app.animPreset === 'spring' || app.animPreset === 'cinema' || app.animPreset === 'instant'
+      ? app.animPreset
+      : 'crisp';
+  const validTargetDisplayMode = win.targetDisplayMode === 'active' ? 'active' : 'primary';
+  const validAutoUpdateMode =
+    sysObj.autoUpdateMode === 'prompt' || sysObj.autoUpdateMode === 'manual'
+      ? sysObj.autoUpdateMode
+      : 'silent';
   const validGlassTheme =
     app.glassTheme === 'obsidian' ||
     app.glassTheme === 'crystal' ||
@@ -183,6 +200,8 @@ function validateSettings(raw) {
       dynamicIsland: typeof win.dynamicIsland === 'boolean' ? win.dynamicIsland : DEFAULT_SETTINGS.window.dynamicIsland,
       notchStyle: validNotchStyle,
       hideStyle: validHideStyle,
+      shapePreset: validShapePreset,
+      targetDisplayMode: validTargetDisplayMode,
       soundTarget: validSoundTarget
     },
     appearance: {
@@ -208,6 +227,7 @@ function validateSettings(raw) {
       ambientCoverOpacity: clampNumber(app.ambientCoverOpacity, 0, 1, DEFAULT_SETTINGS.appearance.ambientCoverOpacity),
       darkGlassTint: typeof app.darkGlassTint === 'boolean' ? app.darkGlassTint : DEFAULT_SETTINGS.appearance.darkGlassTint,
       glassTheme: validGlassTheme,
+      animPreset: validAnimPreset,
       adaptiveAccent: typeof app.adaptiveAccent === 'boolean' ? app.adaptiveAccent : DEFAULT_SETTINGS.appearance.adaptiveAccent
     },
     hud: {
@@ -232,7 +252,8 @@ function validateSettings(raw) {
     },
     system: {
       extensionId: validExtId,
-      onboardingDone: typeof sysObj.onboardingDone === 'boolean' ? sysObj.onboardingDone : DEFAULT_SETTINGS.system.onboardingDone
+      onboardingDone: typeof sysObj.onboardingDone === 'boolean' ? sysObj.onboardingDone : DEFAULT_SETTINGS.system.onboardingDone,
+      autoUpdateMode: validAutoUpdateMode
     },
     radio: {
       enabled247: typeof radObj.enabled247 === 'boolean' ? radObj.enabled247 : DEFAULT_SETTINGS.radio.enabled247,
