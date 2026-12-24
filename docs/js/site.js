@@ -173,9 +173,20 @@
     revealEls.forEach((el) => el.classList.add('is-visible'));
   }
 
+  function detectVisitorBrowser() {
+    const ua = navigator.userAgent || '';
+    if (/Edg\//i.test(ua)) return 'edge';
+    if (/Firefox\//i.test(ua)) return 'firefox';
+    if (navigator.brave && typeof navigator.brave.isBrave === 'function') return 'brave';
+    if (/OPR\//i.test(ua)) return 'opera';
+    if (/Chrome\//i.test(ua)) return 'chrome';
+    return 'other';
+  }
+
   // 7. Data-Driven Hydration from docs/data/site-data.json (Managed by /admin)
   function hydrateFromSiteData(data) {
     if (!data || typeof data !== 'object') return;
+    const visitorBrowser = detectVisitorBrowser();
 
     const banner = data.banner;
     const bannerEl = document.getElementById('broadcastBanner');
@@ -213,14 +224,43 @@
           const row = document.createElement('div');
           row.className = 'dl-row';
 
+          let resolvedUrl = item.url;
+          let resolvedLabel = item.buttonLabel || 'Download';
+          let resolvedFilename = item.filename || '';
+          let resolvedBadge = item.badge || '';
+
+          if (item.id === 'browser-ext') {
+            const stores = item.stores || {};
+            if (visitorBrowser === 'edge' && stores.edgeStoreUrl) {
+              resolvedUrl = stores.edgeStoreUrl;
+              resolvedLabel = 'Add to Edge (1-Click)';
+              resolvedBadge = 'Edge Add-ons · Free';
+            } else if (visitorBrowser === 'firefox') {
+              if (stores.firefoxXpiUrl) {
+                resolvedUrl = stores.firefoxXpiUrl;
+                resolvedLabel = 'Add to Firefox (1-Click)';
+                resolvedBadge = 'Firefox Signed XPI';
+              } else if (item.xpiUrl) {
+                resolvedUrl = item.xpiUrl;
+                resolvedLabel = 'Download Firefox XPI';
+                resolvedFilename = resolvedFilename.replace(/\.zip$/i, '.xpi');
+                resolvedBadge = 'Firefox XPI';
+              }
+            } else if ((visitorBrowser === 'chrome' || visitorBrowser === 'brave') && stores.chromeStoreUrl) {
+              resolvedUrl = stores.chromeStoreUrl;
+              resolvedLabel = visitorBrowser === 'brave' ? 'Add to Brave (1-Click)' : 'Add to Chrome (1-Click)';
+              resolvedBadge = 'Web Store · 1-Click';
+            }
+          }
+
           const info = document.createElement('div');
           const name = document.createElement('div');
           name.className = 'dl-name';
           name.textContent = item.title || '';
-          if (item.badge) {
+          if (resolvedBadge) {
             const pill = document.createElement('span');
             pill.className = 'badge-mono';
-            pill.textContent = item.badge;
+            pill.textContent = resolvedBadge;
             name.appendChild(pill);
           }
           const sub = document.createElement('div');
@@ -231,15 +271,15 @@
 
           const file = document.createElement('div');
           file.className = 'dl-file';
-          file.textContent = item.filename || '';
+          file.textContent = resolvedFilename;
 
           const wrap = document.createElement('div');
           wrap.className = 'dl-btn-wrap';
-          if (item.enabled && item.url) {
+          if (item.enabled && resolvedUrl) {
             const a = document.createElement('a');
             a.className = item.primary ? 'btn btn-primary' : 'btn btn-secondary';
-            a.href = item.url;
-            a.textContent = item.buttonLabel || 'Download';
+            a.href = resolvedUrl;
+            a.textContent = resolvedLabel;
             wrap.appendChild(a);
           } else {
             const btn = document.createElement('button');

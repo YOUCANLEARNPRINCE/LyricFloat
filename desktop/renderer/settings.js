@@ -853,6 +853,23 @@ function bindUIEvents() {
     });
   }
 
+  const extHelperDescEl = document.getElementById('desc-ext-helper');
+  document.querySelectorAll('.ext-helper-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!window.lyricFloatAPI || !window.lyricFloatAPI.openExtensionHelper) return;
+      const browser = btn.dataset.browser || 'auto';
+      const res = await window.lyricFloatAPI.openExtensionHelper(browser);
+      if (res && res.ok) {
+        if (extHelperDescEl) {
+          extHelperDescEl.textContent = `Opened ${res.extensionsUrl} & extension folder (path copied). Drag folder in with Developer mode ON.`;
+        }
+        setStatus(`Opened ${res.extensionsUrl} & bundled extension folder.`);
+      } else {
+        setStatus((res && res.error) || 'Bundled extension folder not found.');
+      }
+    });
+  });
+
   const discoverExtBtn = document.getElementById('discoverExtBtn');
   if (discoverExtBtn && window.lyricFloatAPI.discoverExtensionIds) {
     discoverExtBtn.addEventListener('click', async () => {

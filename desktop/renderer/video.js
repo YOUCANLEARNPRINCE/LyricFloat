@@ -8,12 +8,16 @@
   const btnPrev = document.getElementById('btnPrev');
   const btnPlay = document.getElementById('btnPlay');
   const btnNext = document.getElementById('btnNext');
+  const btnMute = document.getElementById('btnMute');
   const btnOpenYt = document.getElementById('btnOpenYt');
   const btnClose = document.getElementById('btnClose');
   const btnFindVideo = document.getElementById('btnFindVideo');
 
   let activeTrack = null;
   let lastTrackKey = '';
+  let currentVideoId = '';
+  let isMuted = true;
+  let resolveSeq = 0;
 
   function extractYouTubeId(url) {
     if (!url || typeof url !== 'string') return '';
@@ -21,7 +25,22 @@
     return m ? m[1] : '';
   }
 
-  function syncTrack(payload) {
+  function updateMuteButton() {
+    if (!btnMute) return;
+    btnMute.textContent = isMuted ? '🔇' : '🔊';
+    btnMute.title = isMuted ? 'Unmute Video Audio' : 'Mute Video Audio (avoid echo with Spotify)';
+  }
+
+  function loadVideoEmbed(vidId, startSec) {
+    currentVideoId = vidId;
+    const muteFlag = isMuted ? 1 : 0;
+    const start = Math.max(0, Math.floor(Number(startSec) || 0));
+    frameEl.src = `https://www.youtube.com/embed/${vidId}?autoplay=1&mute=${muteFlag}&start=${start}&rel=0&modestbranding=1&playsinline=1`;
+    frameEl.hidden = false;
+    emptyEl.hidden = true;
+  }
+
+  async function syncTrack(payload) {
     if (!payload || !payload.title) return;
     activeTrack = payload;
     const key = `${payload.artist || ''}|${payload.title || ''}|${payload.url || ''}`;
@@ -30,25 +49,52 @@
 
     if (key === lastTrackKey) return;
     lastTrackKey = key;
+    const seq = ++resolveSeq;
 
-    const vidId = extractYouTubeId(payload.url || payload.artworkUrl || '');
-    if (vidId) {
-      const startSec = Math.max(0, Math.floor((payload.positionMs || 0) / 1000));
-      frameEl.src = `https://www.youtube-nocookie.com/embed/${vidId}?autoplay=1&start=${startSec}&rel=0&modestbranding=1`;
-      frameEl.hidden = false;
-      emptyEl.hidden = true;
-    } else {
-      frameEl.removeAttribute('src');
-      frameEl.hidden = true;
-      emptyEl.hidden = false;
-      emptyTextEl.textContent = `Now playing: ${titleEl.textContent}. Open YouTube video or switch to a YouTube/YT Music tab for embedded playback.`;
+    const directId = extractYouTubeId(payload.url || payload.artworkUrl || '');
+    if (directId) {
+      loadVideoEmbed(directId, (payload.positionMs || 0) / 1000);
+      return;
     }
+
+    currentVideoId = '';
+    frameEl.removeAttribute('src');
+    frameEl.hidden = true;
+    emptyEl.hidden = false;
+    emptyTextEl.textContent = `Finding music video for ${titleEl.textContent}...`;
+
+    if (window.lyricFloatAPI && window.lyricFloatAPI.resolveVideoTrack) {
+      try {
+        const res = await window.lyricFloatAPI.resolveVideoTrack(payload.title, payload.artist || '');
+        if (seq !== resolveSeq) return;
+        if (res && res.ok && res.videoId) {
+          loadVideoEmbed(res.videoId, (payload.positionMs || 0) / 1000);
+          return;
+        }
+      } catch {}
+    }
+
+    if (seq !== resolveSeq) return;
+    emptyTextEl.textContent = `Could not auto-embed video for ${titleEl.textContent}. Click below to open on YouTube.`;
   }
+
+  updateMuteButton();
 
   btnPrev.addEventListener('click', () => window.lyricFloatAPI.sendMediaCommand('PREV'));
   btnPlay.addEventListener('click', () => window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY'));
   btnNext.addEventListener('click', () => window.lyricFloatAPI.sendMediaCommand('NEXT'));
   btnClose.addEventListener('click', () => window.lyricFloatAPI.closeVideoPlayer());
+
+  if (btnMute) {
+    btnMute.addEventListener('click', () => {
+      isMuted = !isMuted;
+      updateMuteButton();
+      if (currentVideoId) {
+        const startSec = activeTrack ? (activeTrack.positionMs || 0) / 1000 : 0;
+        loadVideoEmbed(currentVideoId, startSec);
+      }
+    });
+  }
 
   const openSearch = () => {
     const q = activeTrack ? `${activeTrack.title || ''} ${activeTrack.artist || ''}`.trim() : 'music video';

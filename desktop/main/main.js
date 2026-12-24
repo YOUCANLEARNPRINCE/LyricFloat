@@ -5,6 +5,7 @@ const path = require('path');
 const {
   app,
   BrowserWindow,
+  clipboard,
   crashReporter,
   Menu,
   Tray,
@@ -25,6 +26,7 @@ const { ensureNativeHostRegistered, getNativeHostStatus, discoverExtensionIds } 
 const { buildContextMenu: buildTrayContextMenu } = require('./tray-manager');
 const { RadioService } = require('./radio-service');
 const { createUpdaterService } = require('./updater');
+const { getBundledExtensionDir, detectInstalledBrowsers, openExtensionInstallHelper } = require('./extension-helper');
 const diagnostics = require('./diagnostics');
 const geom = require('./window-geometry');
 const { routeMediaCommand } = require('./playback-router');
@@ -59,6 +61,9 @@ let mainWindow = null;
 let settingsWindow = null;
 let welcomeWindow = null;
 let videoWindow = null;
+let searchWindow = null;
+let videoSessionConfigured = false;
+const videoIdCache = new Map();
 let tray = null;
 let settingsStore = null;
 let pipeServer = null;
@@ -655,14 +660,121 @@ function openWelcomeWindow() {
   });
 }
 
+async function resolveYouTubeVideoId(title, artist) {
+  const cleanTitle = String(title || '').trim();
+  const cleanArtist = String(artist || '').trim();
+  if (!cleanTitle) return '';
+  const cacheKey = `${cleanArtist.toLowerCase()}|${cleanTitle.toLowerCase()}`;
+  if (videoIdCache.has(cacheKey)) return videoIdCache.get(cacheKey);
+
+  const query = `${cleanTitle} ${cleanArtist} official music video`.trim();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9'
+      }
+    });
+    if (!res.ok) return '';
+    const html = await res.text();
+    const match = /"videoId":"([A-Za-z0-9_-]{11})"/.exec(html);
+    const id = match ? match[1] : '';
+    if (videoIdCache.size > 120) videoIdCache.clear();
+    videoIdCache.set(cacheKey, id);
+    return id;
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function toggleQuickSearchWindow(forceOpen = null) {
+  if (searchWindow && !searchWindow.isDestroyed()) {
+    if (forceOpen === true) {
+      searchWindow.show();
+      searchWindow.focus();
+      return;
+    }
+    searchWindow.close();
+    return;
+  }
+  if (forceOpen === false) return;
+
+  const current = settingsStore ? settingsStore.get() : null;
+  const display = getTargetDisplay(current);
+  const wa = display.workArea;
+  const winW = 460;
+  const winH = 114;
+  const x = Math.round(wa.x + (wa.width - winW) / 2);
+  const y = Math.round(wa.y + 68);
+
+  searchWindow = new BrowserWindow({
+    x,
+    y,
+    width: winW,
+    height: winH,
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    skipTaskbar: true,
+    focusable: true,
+    alwaysOnTop: true,
+    backgroundColor: '#00000000',
+    title: 'LyricFloat Quick Search',
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true
+    }
+  });
+  searchWindow.setAlwaysOnTop(true, 'screen-saver', 2);
+  searchWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  searchWindow.loadFile(path.join(__dirname, '../renderer/search.html'));
+  searchWindow.once('ready-to-show', () => {
+    if (searchWindow && !searchWindow.isDestroyed()) {
+      searchWindow.show();
+      searchWindow.focus();
+    }
+  });
+  searchWindow.on('blur', () => {
+    setTimeout(() => {
+      if (searchWindow && !searchWindow.isDestroyed() && !searchWindow.isFocused()) {
+        searchWindow.close();
+      }
+    }, 120);
+  });
+  searchWindow.on('closed', () => {
+    searchWindow = null;
+  });
+}
+
 function toggleVideoPlayerWindow() {
   if (videoWindow && !videoWindow.isDestroyed()) {
     videoWindow.close();
     return;
   }
+  const current = settingsStore ? settingsStore.get() : null;
+  const display = getTargetDisplay(current);
+  const wa = display.workArea;
+  const winW = 420;
+  const winH = 276;
+  const x = Math.max(wa.x + 16, wa.x + wa.width - winW - 20);
+  const y = wa.y + 20;
+
   videoWindow = new BrowserWindow({
-    width: 420,
-    height: 272,
+    x,
+    y,
+    width: winW,
+    height: winH,
     minWidth: 300,
     minHeight: 200,
     frame: false,
@@ -672,12 +784,29 @@ function toggleVideoPlayerWindow() {
     title: 'LyricFloat Mini Video',
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
+      partition: 'lyricfloat-video',
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true
     }
   });
+
+  if (!videoSessionConfigured) {
+    videoSessionConfigured = true;
+    try {
+      videoWindow.webContents.session.webRequest.onBeforeSendHeaders(
+        { urls: ['https://www.youtube.com/*', 'https://www.youtube-nocookie.com/*'] },
+        (details, callback) => {
+          const headers = { ...details.requestHeaders };
+          headers.Referer = 'https://www.youtube.com/';
+          headers.Origin = 'https://www.youtube.com';
+          callback({ requestHeaders: headers });
+        }
+      );
+    } catch {}
+  }
+
   videoWindow.setAlwaysOnTop(true, 'screen-saver', 1);
   videoWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   videoWindow.loadFile(path.join(__dirname, '../renderer/video.html'));
@@ -961,6 +1090,32 @@ function setupIpc() {
       broadcastHealthUpdated();
     }
     return { ids, health: collectHealthStatus() };
+  });
+
+  ipcMain.handle('ext:get-info', () => {
+    const extDir = getBundledExtensionDir({
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      appDir: __dirname
+    });
+    const browsers = detectInstalledBrowsers();
+    return {
+      extDir,
+      exists: fs.existsSync(path.join(extDir, 'manifest.json')),
+      browsers: Object.keys(browsers).filter((k) => Boolean(browsers[k]))
+    };
+  });
+
+  ipcMain.handle('ext:open-install-helper', (_event, browser) => {
+    const safeBrowser = typeof browser === 'string' ? browser : 'auto';
+    return openExtensionInstallHelper({
+      browser: safeBrowser,
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      appDir: __dirname,
+      shell,
+      clipboard
+    });
   });
 
   ipcMain.handle('app:open-logs', () => diagnostics.openLogsFolder(app.getPath('userData'), shell));
@@ -1347,6 +1502,15 @@ function setupIpc() {
   ipcMain.on('video:close', () => {
     if (videoWindow && !videoWindow.isDestroyed()) videoWindow.close();
   });
+  ipcMain.handle('video:resolve-track', async (_event, title, artist) => {
+    const videoId = await resolveYouTubeVideoId(title, artist);
+    return { ok: Boolean(videoId), videoId };
+  });
+
+  ipcMain.on('search:toggle', () => toggleQuickSearchWindow());
+  ipcMain.on('search:close', () => {
+    if (searchWindow && !searchWindow.isDestroyed()) searchWindow.close();
+  });
 
   ipcMain.handle('media:quick-search', (_event, query, platform) => {
     const q = typeof query === 'string' ? query.trim().slice(0, 140) : '';
@@ -1702,13 +1866,7 @@ app.whenReady().then(() => {
     globalShortcut.register('CommandOrControl+Shift+L', toggleClickThrough);
     globalShortcut.register('CommandOrControl+Shift+H', () => toggleWidgetVisibility());
     globalShortcut.register('CommandOrControl+Shift+K', () => {
-      if (isUserHidden) toggleWidgetVisibility(false);
-      if (!isExpandedMode) setExpandedMode(true);
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.show();
-        mainWindow.focus();
-        mainWindow.webContents.send('widget:quick-search-toggle');
-      }
+      toggleQuickSearchWindow();
     });
   } catch {}
 
