@@ -7,8 +7,10 @@ const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const EXT_ID_RE = /^[a-p]{32}$/;
 const VALID_HUD_BLOCKS = ['meta', 'lyrics', 'progress'];
 
+const SCHEMA_VERSION = 2;
+
 const DEFAULT_SETTINGS = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: SCHEMA_VERSION,
   window: {
     x: null,
     y: null,
@@ -28,7 +30,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     soundTarget: 'system'
   },
   appearance: {
-    backgroundOpacity: 0.14,
+    backgroundOpacity: 0.5,
     fontSize: 16,
     fontFamily: '"SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
     fontWeight: 600,
@@ -43,12 +45,12 @@ const DEFAULT_SETTINGS = Object.freeze({
     bevelDepth: 24,
     refractionScale: 0,
     aberration: 0,
-    aberrationOpacity: 0.18,
+    aberrationOpacity: 0.7,
     frostBlur: 6,
-    ambientCoverOpacity: 0.20,
+    ambientCoverOpacity: 0.9,
     darkGlassTint: true,
     glassTheme: 'obsidian',
-    animPreset: 'crisp',
+    animPreset: 'spring',
     adaptiveAccent: true
   },
   hud: {
@@ -165,9 +167,9 @@ function validateSettings(raw) {
       ? win.shapePreset
       : 'capsule';
   const validAnimPreset =
-    app.animPreset === 'spring' || app.animPreset === 'cinema' || app.animPreset === 'instant'
+    app.animPreset === 'crisp' || app.animPreset === 'cinema' || app.animPreset === 'instant'
       ? app.animPreset
-      : 'crisp';
+      : 'spring';
   const validTargetDisplayMode = win.targetDisplayMode === 'active' ? 'active' : 'primary';
   const validAutoUpdateMode =
     sysObj.autoUpdateMode === 'prompt' || sysObj.autoUpdateMode === 'manual'
@@ -185,7 +187,7 @@ function validateSettings(raw) {
     : DEFAULT_SETTINGS.hud.vibePreset;
 
   return {
-    schemaVersion: 1,
+    schemaVersion: SCHEMA_VERSION,
     window: {
       x: typeof win.x === 'number' && Number.isFinite(win.x) ? Math.round(win.x) : null,
       y: typeof win.y === 'number' && Number.isFinite(win.y) ? Math.round(win.y) : null,
@@ -262,6 +264,21 @@ function validateSettings(raw) {
   };
 }
 
+/**
+ * Moves people who never tuned the glass onto the v2 artwork look. Values that
+ * match neither the old defaults nor the old presets were chosen by hand and stay.
+ */
+function migrateSettings(raw) {
+  if (!raw || typeof raw !== 'object' || raw.schemaVersion >= SCHEMA_VERSION) return raw;
+  const app = raw.appearance && typeof raw.appearance === 'object' ? { ...raw.appearance } : {};
+  const { backgroundOpacity, aberrationOpacity, ambientCoverOpacity, animPreset } = DEFAULT_SETTINGS.appearance;
+  if ([0.2, 0.45, 0.5].includes(app.ambientCoverOpacity) && [0.14, 0.56, 0.58].includes(app.backgroundOpacity)) {
+    Object.assign(app, { backgroundOpacity, aberrationOpacity, ambientCoverOpacity });
+  }
+  if (app.animPreset === 'crisp') app.animPreset = animPreset;
+  return { ...raw, appearance: app };
+}
+
 class SettingsStore {
   constructor(userDataDir) {
     this.filePath = path.join(userDataDir, 'settings.json');
@@ -275,7 +292,7 @@ class SettingsStore {
       if (fs.existsSync(this.filePath)) {
         const rawText = fs.readFileSync(this.filePath, 'utf8');
         const parsed = JSON.parse(rawText);
-        this.settings = validateSettings(parsed);
+        this.settings = validateSettings(migrateSettings(parsed));
         this.isFirstRun = false;
       } else {
         this.isFirstRun = true;
@@ -348,5 +365,6 @@ class SettingsStore {
 module.exports = {
   DEFAULT_SETTINGS,
   SettingsStore,
+  migrateSettings,
   validateSettings
 };

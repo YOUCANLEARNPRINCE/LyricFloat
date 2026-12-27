@@ -1,6 +1,7 @@
 'use strict';
 
 const { PlaybackClock } = window.LyricSync;
+const { paintAmbient } = window.LyricAmbient;
 
 const TAB_TITLES = {
   vibe: 'Presets & Mode',
@@ -24,9 +25,9 @@ const VIBE_PRESETS = {
     expand: false,
     window: { width: 380, height: 104 },
     appearance: {
-      backgroundOpacity: 0.56,
+      backgroundOpacity: 0.5,
       darkGlassTint: true,
-      ambientCoverOpacity: 0.45,
+      ambientCoverOpacity: 0.9,
       frostBlur: 14,
       aberrationOpacity: 0.72,
       borderRadius: 45,
@@ -41,9 +42,9 @@ const VIBE_PRESETS = {
     expand: true,
     window: { width: 420, height: 112 },
     appearance: {
-      backgroundOpacity: 0.58,
+      backgroundOpacity: 0.5,
       darkGlassTint: true,
-      ambientCoverOpacity: 0.50,
+      ambientCoverOpacity: 0.9,
       frostBlur: 16,
       aberrationOpacity: 0.75,
       borderRadius: 24,
@@ -58,9 +59,9 @@ const VIBE_PRESETS = {
     expand: false,
     window: { width: 380, height: 104 },
     appearance: {
-      backgroundOpacity: 0.58,
+      backgroundOpacity: 0.5,
       darkGlassTint: true,
-      ambientCoverOpacity: 0.45,
+      ambientCoverOpacity: 0.9,
       frostBlur: 14,
       aberrationOpacity: 0.72,
       borderRadius: 45,
@@ -229,6 +230,9 @@ const customColorEl = document.getElementById('customColor');
 const btnItalicEl = document.getElementById('btnItalic');
 const sbArtEl = document.getElementById('sb-art');
 const sbArtFallbackEl = document.getElementById('sb-art-fallback');
+const studioLightEl = document.getElementById('studio-light');
+sbArtEl.addEventListener('load', () => paintAmbient(studioLightEl, sbArtEl));
+paintAmbient(studioLightEl, null);
 const sbSongEl = document.getElementById('sb-song');
 const sbArtistEl = document.getElementById('sb-artist');
 const sbSourceEl = document.getElementById('sb-source');
@@ -264,7 +268,31 @@ function selectTab(tabName) {
   document.querySelectorAll('.tab-pane').forEach((p) => {
     p.hidden = p !== targetPane;
   });
+  syncGlassThumbs();
 }
+
+/** Moves each group's glass thumb onto its active button. Hidden groups wait until shown. */
+function syncGlassThumbs() {
+  for (const group of document.querySelectorAll('.nav, .seg-group')) {
+    const active = group.querySelector('.nav-item[data-active="true"], .seg-btn[data-active="true"]:not(#btnItalic)');
+    let thumb = group.querySelector('.glass-thumb');
+    if (!active || active.offsetWidth === 0) {
+      if (thumb && !active) thumb.remove();
+      continue;
+    }
+    const isNew = !thumb;
+    if (isNew) {
+      thumb = document.createElement('div');
+      thumb.className = 'glass-thumb';
+      group.prepend(thumb);
+    }
+    thumb.style.width = `${active.offsetWidth}px`;
+    thumb.style.height = `${active.offsetHeight}px`;
+    thumb.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+    if (isNew) requestAnimationFrame(() => thumb.classList.add('is-ready'));
+  }
+}
+new MutationObserver(syncGlassThumbs).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-active'] });
 
 function renderSliderUI(key, val) {
   const cfg = sliderConfigs[key];
@@ -346,7 +374,7 @@ function renderAll(settings, fromOptimistic = false) {
     btn.dataset.active = String(btn.dataset.shapePreset === shapePreset);
   });
 
-  const animPreset = (settings.appearance && settings.appearance.animPreset) || 'crisp';
+  const animPreset = (settings.appearance && settings.appearance.animPreset) || 'spring';
   document.querySelectorAll('#animPresetGroup .seg-btn').forEach((btn) => {
     btn.dataset.active = String(btn.dataset.animPreset === animPreset);
   });
@@ -579,25 +607,29 @@ function updateSidebarPlayback(p) {
   if (!p) {
     sbSongEl.textContent = 'No Active Track';
     sbArtistEl.textContent = 'Waiting for playback';
-    sbSourceEl.textContent = 'source: standby';
+    sbSourceEl.textContent = 'Nothing playing';
     sbArtEl.hidden = true;
+    sbArtEl.removeAttribute('src');
     sbArtFallbackEl.hidden = false;
+    paintAmbient(studioLightEl, null);
     return;
   }
   sbSongEl.textContent = p.title || 'Unknown';
   sbArtistEl.textContent = p.artist || '';
   sbSourceEl.textContent = p.activeOrigin === 'smtc'
-    ? `smtc: ${p.source || 'Windows'}`
+    ? p.source || 'Windows media'
     : p.activeOrigin === 'radio'
-      ? `24/7: ${p.source || 'Radio'}`
-      : 'source: Spotify Web';
+      ? p.source || '24/7 Radio'
+      : 'Spotify Web';
   if (p.artworkUrl) {
     if (sbArtEl.src !== p.artworkUrl) sbArtEl.src = p.artworkUrl;
     sbArtEl.hidden = false;
     sbArtFallbackEl.hidden = true;
   } else {
     sbArtEl.hidden = true;
+    sbArtEl.removeAttribute('src');
     sbArtFallbackEl.hidden = false;
+    paintAmbient(studioLightEl, null);
   }
 }
 

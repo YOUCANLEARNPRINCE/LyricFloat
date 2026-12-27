@@ -135,7 +135,7 @@ function getEffectiveRadii(height, settings, isExpandedMode = false, isUserHidde
   const isFlush = Boolean(isIsland && settings.window && settings.window.notchStyle === 'flush');
   const isSpotify = Boolean(settings && settings.lyrics && settings.lyrics.syncMode === 'spotify');
   if (isFlush) {
-    const bottomRadius = isExpandedMode ? 28 : Math.min(20, Math.floor(height / 2));
+    const bottomRadius = isExpandedMode ? 34 : Math.min(20, Math.floor(height / 2));
     return { topRadius: 0, bottomRadius };
   }
   if (isIsland && !isExpandedMode && !isSpotify) {
@@ -143,7 +143,7 @@ function getEffectiveRadii(height, settings, isExpandedMode = false, isUserHidde
     return { topRadius: r, bottomRadius: r };
   }
   if (isIsland && isExpandedMode) {
-    return { topRadius: 28, bottomRadius: 28 };
+    return { topRadius: 34, bottomRadius: 34 };
   }
   const r = (settings && settings.appearance && settings.appearance.borderRadius) || 22;
   return { topRadius: r, bottomRadius: r };
@@ -159,10 +159,10 @@ function getIslandMetrics(settings) {
   const pillHoverW = Math.min(680, pillPlayW + 58);
   const pillH = Math.max(40, Math.min(92, Math.round(44 + (userH - 104) * 0.28)));
   const pillPlayH = Math.min(96, pillH + 2);
-  const expW = Math.max(420, Math.min(700, Math.round(Math.max(452, userW + 72))));
-  const expH = Math.max(206, Math.min(320, Math.round(214 + (userH - 104) * 0.65)));
+  const expW = Math.max(480, Math.min(700, Math.round(userW + 100)));
+  const expH = Math.max(288, Math.min(340, Math.round(300 + (userH - 104) * 0.3)));
   const stageW = Math.max(500, Math.min(780, Math.max(expW, pillHoverW) + 48));
-  const stageH = Math.max(256, Math.min(368, expH + 42));
+  const stageH = expH + 42;
   return { stageW, stageH, pillIdleW, pillIdleHoverW, pillPlayW, pillHoverW, pillH, pillPlayH, expW, expH };
 }
 
@@ -182,8 +182,8 @@ function getTargetDimensions(settings, disp, state = {}) {
   }
   if (isExpandedMode) {
     return {
-      targetW: Math.min(Math.max(isIsland ? 444 : 420, settings.window.width), Math.max(444, Math.round(disp.workArea.width * 0.65))),
-      targetH: isSpotifyMode ? Math.max(296, settings.window.height) : Math.max(216, settings.window.height)
+      targetW: Math.min(Math.max(480, settings.window.width), Math.max(480, Math.round(disp.workArea.width * 0.65))),
+      targetH: isSpotifyMode ? Math.max(380, settings.window.height) : Math.max(300, settings.window.height)
     };
   }
   if (isHudEditMode) {
@@ -238,7 +238,13 @@ function resolveShapeRadius(height, settings, isExpandedMode) {
   if (preset === 'sharp') return isExpandedMode ? 8 : 6;
   if (preset === 'squircle') return isExpandedMode ? 22 : Math.min(14, Math.floor(height / 2));
   if (preset === 'custom') return customR;
-  return isExpandedMode ? 26 : Math.floor(height / 2);
+  return isExpandedMode ? 34 : Math.floor(height / 2);
+}
+
+// Length of the island's CSS morph. Keep in step with --morph-ms in renderer/styles.css
+function getMorphMs(settings) {
+  const preset = settings && settings.appearance && settings.appearance.animPreset;
+  return { spring: 480, cinema: 680, instant: 0 }[preset] ?? 280;
 }
 
 function getIslandCardBounds(settings, state = {}) {
@@ -290,6 +296,7 @@ module.exports = {
   buildOffsetRoundedRectShape,
   getIslandCardBounds,
   getIslandMetrics,
+  getMorphMs,
   getStealthBounds,
   getEffectiveRadii,
   getTargetDimensions

@@ -9,6 +9,7 @@ const path = require('node:path');
 const {
   DEFAULT_SETTINGS,
   SettingsStore,
+  migrateSettings,
   validateSettings
 } = require('../desktop/main/settings-store');
 
@@ -53,4 +54,29 @@ test('SettingsStore persists and reloads atomically', () => {
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('migrateSettings moves untouched glass to the v2 look and keeps hand-tuned values', () => {
+  const v2 = DEFAULT_SETTINGS.appearance;
+  const untouched = validateSettings(migrateSettings({
+    schemaVersion: 1,
+    window: { width: 420 },
+    appearance: { backgroundOpacity: 0.14, ambientCoverOpacity: 0.2, aberrationOpacity: 0.18, animPreset: 'crisp', fontSize: 20 }
+  }));
+  assert.equal(untouched.appearance.ambientCoverOpacity, v2.ambientCoverOpacity);
+  assert.equal(untouched.appearance.backgroundOpacity, v2.backgroundOpacity);
+  assert.equal(untouched.appearance.animPreset, 'spring');
+  assert.equal(untouched.appearance.fontSize, 20);
+  assert.equal(untouched.window.width, 420);
+
+  const tuned = validateSettings(migrateSettings({
+    schemaVersion: 1,
+    appearance: { backgroundOpacity: 0.33, ambientCoverOpacity: 0.2, animPreset: 'cinema' }
+  }));
+  assert.equal(tuned.appearance.backgroundOpacity, 0.33);
+  assert.equal(tuned.appearance.ambientCoverOpacity, 0.2);
+  assert.equal(tuned.appearance.animPreset, 'cinema');
+
+  const chosenLater = { schemaVersion: 2, appearance: { animPreset: 'crisp' } };
+  assert.equal(migrateSettings(chosenLater), chosenLater);
 });

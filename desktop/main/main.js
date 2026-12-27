@@ -523,7 +523,7 @@ function setExpandedMode(expanded) {
         applyWidgetShape(b.width, b.height, curSettings);
       } else {
         // Collapsing: let CSS shrink animation finish cleanly before tightening Win32 hit-mask
-        scheduleWidgetShapeUpdate(290, curSettings);
+        scheduleWidgetShapeUpdate(geom.getMorphMs(curSettings) + 20, curSettings);
       }
       refreshTrayMenu();
       return;
@@ -593,8 +593,8 @@ function openSettingsWindow(initialTab = 'vibe') {
   }
 
   settingsWindow = new BrowserWindow({
-    width: 748,
-    height: 660,
+    width: 860,
+    height: 680,
     title: 'LyricFloat Studio',
     frame: false,
     transparent: false,
@@ -602,7 +602,7 @@ function openSettingsWindow(initialTab = 'vibe') {
     resizable: false,
     minimizable: true,
     maximizable: false,
-    backgroundColor: '#111216',
+    backgroundColor: '#1c2230',
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
       contextIsolation: true,
@@ -1320,8 +1320,8 @@ function setupIpc() {
       if (isNotchHovered && isNotchDormant) {
         isNotchDormant = false;
       }
-      // Growing on hover: open Win32 mask immediately; Shrinking on mouseleave: wait for 240ms CSS shrink
-      scheduleWidgetShapeUpdate(isNotchHovered ? 0 : 250, s);
+      // Growing on hover: open Win32 mask immediately; Shrinking on mouseleave: wait for the CSS morph
+      scheduleWidgetShapeUpdate(isNotchHovered ? 0 : geom.getMorphMs(s) + 20, s);
       refreshNotchDormantTimer(s);
       return;
     }

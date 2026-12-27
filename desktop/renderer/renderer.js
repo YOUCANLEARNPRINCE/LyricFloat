@@ -1,6 +1,7 @@
 'use strict';
 
 const { findActiveIndex, PlaybackClock } = window.LyricSync;
+const { paintAmbient } = window.LyricAmbient;
 
 const widgetEl = document.getElementById('widget');
 const ambientArtEl = document.getElementById('ambient-art');
@@ -80,22 +81,6 @@ let islandToastTimer = null;
 let lastNotchTrackKey = '';
 let lastNotchVolBucket = -1;
 
-function springAnimate(el, keyframes, options = {}) {
-  if (!el || !window.Motion || typeof window.Motion.animate !== 'function') return null;
-  const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced) return null;
-  try {
-    return window.Motion.animate(el, keyframes, {
-      type: 'spring',
-      stiffness: options.stiffness || 420,
-      damping: options.damping || 32,
-      mass: options.mass || 0.85
-    });
-  } catch {
-    return null;
-  }
-}
-
 function setToastIcon(iconType = 'note') {
   islandToastIconEl.textContent = '';
   const NS = 'http://www.w3.org/2000/svg';
@@ -140,23 +125,31 @@ function showIslandToast({ iconType = 'note', label = '', progressRatio = null, 
   islandToastLabelEl.textContent = label;
   if (typeof progressRatio === 'number') {
     islandToastBarEl.hidden = false;
-    islandToastFillEl.style.width = `${Math.max(0, Math.min(100, Math.round(progressRatio * 100)))}%`;
+    setBarFill(islandToastFillEl, progressRatio);
   } else {
     islandToastBarEl.hidden = true;
   }
   islandToastValEl.textContent = valueText || '';
   islandToastEl.hidden = false;
   widgetEl.classList.add('has-toast');
-  springAnimate(islandToastEl, {
-    opacity: [0, 1],
-    transform: ['translateY(-5px) scale(0.95)', 'translateY(0px) scale(1)']
-  }, { stiffness: 460, damping: 30 });
-
   islandToastTimer = setTimeout(() => {
     islandToastTimer = null;
     widgetEl.classList.remove('has-toast');
     islandToastEl.hidden = true;
   }, durationMs);
+}
+
+// Skips repeat writes: even an unchanged value makes the browser recheck styles
+const lastStyles = new WeakMap();
+function setStyle(el, prop, value) {
+  if (lastStyles.get(el) === value) return;
+  lastStyles.set(el, value);
+  el.style[prop] = value;
+}
+
+// Bars scale instead of changing width, so moving them never triggers layout
+function setBarFill(el, ratio) {
+  setStyle(el, 'transform', `scaleX(${Math.max(0, Math.min(1, ratio)).toFixed(3)})`);
 }
 
 let isScrubbingVol = false;
@@ -185,7 +178,7 @@ function applyVolumeUI(ratio, muted) {
   currentVolumeRatio = safeRatio;
   currentMuted = isMuted;
   const displayPct = isZero ? '0.0%' : `${(safeRatio * 100).toFixed(1)}%`;
-  volBarFillEl.style.width = displayPct;
+  setBarFill(volBarFillEl, safeRatio);
   volBarThumbEl.style.left = displayPct;
   volBarFillEl.style.opacity = isMuted ? '0.35' : '1';
   if (volPctEl) volPctEl.textContent = isZero ? '0%' : `${Math.round(safeRatio * 100)}%`;
@@ -200,7 +193,7 @@ let currentSettings = null;
 let syncMode = 'word'; // 'word' | 'line' | 'spotify'
 let showPrevLine = false;
 let showNextLine = true;
-let rafId = null;
+let syncTimer = null;
 let isExpanded = false;
 let isHudEdit = false;
 let isStealthHidden = false;
@@ -226,19 +219,6 @@ function formatMs(ms) {
   const m = Math.floor(totalSec / 60);
   const s = totalSec % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-function spawnButtonRipple(btn, clientX, clientY) {
-  const rect = btn.getBoundingClientRect();
-  const size = Math.max(rect.width, rect.height);
-  const ripple = document.createElement('span');
-  ripple.className = 'click-ripple';
-  ripple.style.width = `${size}px`;
-  ripple.style.height = `${size}px`;
-  ripple.style.left = `${clientX - rect.left - size / 2}px`;
-  ripple.style.top = `${clientY - rect.top - size / 2}px`;
-  btn.appendChild(ripple);
-  setTimeout(() => ripple.remove(), 480);
 }
 
 function getEffectiveWords(line) {
@@ -269,19 +249,19 @@ function getEffectiveWords(line) {
   return built;
 }
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 function triggerLineAnimation() {
-  if (typeof currentLineEl.animate === 'function') {
-    currentLineEl.animate(
+  if (reducedMotion.matches) return;
+  for (const el of isExpanded ? [expLyricEl, expLyricNextEl] : [currentLineEl]) {
+    el.animate(
       [
-        { opacity: 0.35, transform: 'translateY(4px)' },
+        { opacity: 0.2, transform: `translateY(${isExpanded ? 14 : 6}px)` },
         { opacity: 1, transform: 'translateY(0)' }
       ],
-      { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
     );
-    return;
   }
-  currentLineEl.classList.remove('line-animate');
-  requestAnimationFrame(() => currentLineEl.classList.add('line-animate'));
 }
 
 function buildLineDom(container, line, words) {
@@ -362,7 +342,7 @@ let lastDurText = '';
 function updateProgressBars(posMs) {
   if (currentTrackMeta.activeOrigin === 'radio' && (!currentTrackMeta.durationMs || currentTrackMeta.durationMs <= 0)) {
     const livePlaying = widgetEl.classList.contains('is-playing');
-    miniProgressFillEl.style.width = livePlaying ? '100%' : '0%';
+    setBarFill(miniProgressFillEl, livePlaying ? 1 : 0);
     const nextPos = livePlaying ? 'LIVE' : 'PAUSED';
     if (nextPos !== lastPosText) {
       lastPosText = nextPos;
@@ -372,8 +352,8 @@ function updateProgressBars(posMs) {
       lastDurText = '24/7';
       expDurEl.textContent = '24/7';
     }
-    expBarFillEl.style.width = livePlaying ? '100%' : '0%';
-    expBarThumbEl.style.left = livePlaying ? '100%' : '0%';
+    setBarFill(expBarFillEl, livePlaying ? 1 : 0);
+    setStyle(expBarThumbEl, 'left', livePlaying ? '100%' : '0%');
     return;
   }
 
@@ -381,7 +361,10 @@ function updateProgressBars(posMs) {
   const clamped = Math.min(dur, Math.max(0, posMs));
   const pct = currentTrackMeta.durationMs > 0 ? (clamped / dur) * 100 : 0;
 
-  miniProgressFillEl.style.width = `${pct.toFixed(2)}%`;
+  if (!isExpanded) {
+    setBarFill(miniProgressFillEl, pct / 100);
+    return;
+  }
 
   if (!isScrubbingSeek) {
     const nextPos = formatMs(clamped);
@@ -395,8 +378,8 @@ function updateProgressBars(posMs) {
       lastDurText = nextDur;
       expDurEl.textContent = nextDur;
     }
-    expBarFillEl.style.width = `${pct.toFixed(2)}%`;
-    expBarThumbEl.style.left = `${pct.toFixed(2)}%`;
+    setBarFill(expBarFillEl, pct / 100);
+    setStyle(expBarThumbEl, 'left', `${pct.toFixed(1)}%`);
   }
 }
 
@@ -446,6 +429,12 @@ function extractAdaptiveAccent(imgEl, artworkUrl) {
   } catch {}
 }
 
+let ambientSource = null;
+function setAmbientSource(img) {
+  ambientSource = img;
+  paintAmbient(ambientArtEl, img, currentSettings ? currentSettings.appearance.frostBlur : undefined);
+}
+
 function syncArtworkElements(artworkUrl, isPlaying) {
   expArtCardEl.classList.toggle('is-paused', !isPlaying);
   miniArtWrapEl.classList.toggle('is-paused', !isPlaying);
@@ -459,25 +448,31 @@ function syncArtworkElements(artworkUrl, isPlaying) {
   if (artworkUrl) {
     if (expArtEl.src !== artworkUrl) {
       expArtEl.crossOrigin = 'anonymous';
-      expArtEl.onload = () => extractAdaptiveAccent(expArtEl, artworkUrl);
+      expArtEl.onload = () => {
+        extractAdaptiveAccent(expArtEl, artworkUrl);
+        setAmbientSource(expArtEl);
+      };
+      // Covers served without CORS still load in the mini player's plain <img>
+      expArtEl.onerror = () => {
+        if (miniArtEl.complete && miniArtEl.naturalWidth > 0) setAmbientSource(miniArtEl);
+        else miniArtEl.addEventListener('load', () => setAmbientSource(miniArtEl), { once: true });
+      };
       expArtEl.src = artworkUrl;
     } else if (expArtEl.complete && expArtEl.naturalWidth > 0) {
       extractAdaptiveAccent(expArtEl, artworkUrl);
     }
     if (miniArtEl.src !== artworkUrl) miniArtEl.src = artworkUrl;
-    if (ambientArtEl.src !== artworkUrl) ambientArtEl.src = artworkUrl;
     expArtEl.hidden = false;
     expArtFallbackEl.hidden = true;
     miniArtEl.hidden = false;
     miniArtFallbackEl.hidden = true;
-    ambientArtEl.hidden = false;
   } else {
     lastAccentUrl = '';
     expArtEl.hidden = true;
     expArtFallbackEl.hidden = false;
     miniArtEl.hidden = true;
     miniArtFallbackEl.hidden = false;
-    ambientArtEl.hidden = true;
+    if (ambientSource) setAmbientSource(null);
   }
 }
 
@@ -510,9 +505,9 @@ function renderPlaceholderLyrics() {
   expLyricNextEl.textContent = '';
   expPosEl.textContent = '0:00';
   expDurEl.textContent = '0:00';
-  expBarFillEl.style.width = '0%';
-  expBarThumbEl.style.left = '0%';
-  miniProgressFillEl.style.width = '0%';
+  setBarFill(expBarFillEl, 0);
+  setStyle(expBarThumbEl, 'left', '0%');
+  setBarFill(miniProgressFillEl, 0);
   syncArtworkElements('', false);
   eqBarsEl.hidden = true;
 }
@@ -716,29 +711,25 @@ function renderLyricsAtPosition(posMs, forceRender = false) {
   }
 }
 
-let lastTickDrawMs = 0;
-
+// A timer rather than requestAnimationFrame: lyrics and progress need about 30
+// updates a second, and an idle frame callback would redraw at the screen's rate.
 function startSyncLoop() {
-  if (rafId !== null) return;
-  const tick = (nowPerfMs) => {
+  if (syncTimer !== null) return;
+  const tick = () => {
     if (!clock.isPlaying) {
-      rafId = null;
+      syncTimer = null;
       return;
     }
-    const minInterval = activeWordTimings ? 16 : 80;
-    if (nowPerfMs - lastTickDrawMs >= minInterval) {
-      lastTickDrawMs = nowPerfMs;
-      renderLyricsAtPosition(clock.getPositionMs(nowPerfMs), false);
-    }
-    rafId = requestAnimationFrame(tick);
+    renderLyricsAtPosition(clock.getPositionMs(performance.now()), false);
+    syncTimer = setTimeout(tick, activeWordTimings ? 33 : 100);
   };
-  rafId = requestAnimationFrame(tick);
+  syncTimer = setTimeout(tick, 0);
 }
 
 function stopSyncLoop() {
-  if (rafId !== null) {
-    cancelAnimationFrame(rafId);
-    rafId = null;
+  if (syncTimer !== null) {
+    clearTimeout(syncTimer);
+    syncTimer = null;
   }
 }
 
@@ -852,15 +843,14 @@ function applySettings(settings, meta = null) {
   const align = app.textAlign || 'left';
   const flexAlign = align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start';
 
-  // Exact Aceternity lens tint: white optical glass vs dark smoked glass
-  const useDarkTint = app.darkGlassTint !== false;
-  const lensBg = useDarkTint
-    ? `rgba(12, 15, 24, ${app.backgroundOpacity})`
-    : `rgba(255, 255, 255, ${app.backgroundOpacity})`;
+  // White lyrics stay readable only on a light veil, so the bright tint is capped
+  const lensBg = app.darkGlassTint !== false
+    ? `rgba(12, 14, 24, ${app.backgroundOpacity})`
+    : `rgba(255, 255, 255, ${Math.min(0.16, app.backgroundOpacity)})`;
 
   root.style.setProperty('--lens-bg', lensBg);
   root.style.setProperty('--ambient-opacity', String(app.ambientCoverOpacity ?? 0.45));
-  root.style.setProperty('--frost-blur', `${app.frostBlur ?? 14}px`);
+  if (!prevSettings || prevSettings.appearance.frostBlur !== app.frostBlur) setAmbientSource(ambientSource);
   root.style.setProperty('--font-size', `${app.fontSize}px`);
   root.style.setProperty('--font-family', app.fontFamily);
   root.style.setProperty('--font-weight', String(app.fontWeight ?? 600));
@@ -934,8 +924,8 @@ function applySettings(settings, meta = null) {
   const pillHoverW = m ? m.pillHoverW : Math.min(680, pillPlayW + 58);
   const pillH = m ? m.pillH : Math.max(40, Math.min(92, Math.round(44 + (userH - 104) * 0.28)));
   const pillPlayH = m ? m.pillPlayH : Math.min(96, pillH + 2);
-  const expW = m ? m.expW : Math.max(420, Math.min(700, Math.round(Math.max(452, userW + 72))));
-  const expH = m ? m.expH : Math.max(206, Math.min(320, Math.round(216 + (userH - 104) * 0.65)));
+  const expW = m ? m.expW : Math.max(480, Math.min(700, Math.round(userW + 100)));
+  const expH = m ? m.expH : Math.max(288, Math.min(340, Math.round(300 + (userH - 104) * 0.3)));
   const rootStyle = document.documentElement.style;
   rootStyle.setProperty('--island-w-idle', `${pillIdleW}px`);
   rootStyle.setProperty('--island-w-idle-hover', `${pillIdleHoverW}px`);
@@ -971,8 +961,8 @@ function setupSeekSlider() {
   const previewScrub = (ratio) => {
     const dur = currentTrackMeta.durationMs || 0;
     expPosEl.textContent = formatMs(dur * ratio);
-    expBarFillEl.style.width = `${(ratio * 100).toFixed(2)}%`;
-    expBarThumbEl.style.left = `${(ratio * 100).toFixed(2)}%`;
+    setBarFill(expBarFillEl, ratio);
+    setStyle(expBarThumbEl, 'left', `${(ratio * 100).toFixed(1)}%`);
   };
 
   expSliderEl.addEventListener('pointerdown', (e) => {
@@ -1075,7 +1065,6 @@ function setupVolumeController() {
   btnMute.addEventListener('click', (e) => {
     e.stopPropagation();
     lastManualVolSetAt = performance.now();
-    spawnButtonRipple(btnMute, e.clientX, e.clientY);
     applyVolumeUI(currentVolumeRatio, !currentMuted);
     window.lyricFloatAPI.sendMediaCommand('TOGGLE_MUTE');
   });
@@ -1318,7 +1307,6 @@ function setupInteractions() {
   const bindControlBtn = (btn, cmd) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      spawnButtonRipple(btn, e.clientX, e.clientY);
       window.lyricFloatAPI.sendMediaCommand(cmd);
     });
   };
@@ -1326,7 +1314,6 @@ function setupInteractions() {
   playPauseBtn.addEventListener('click', async (e) => {
     e.stopPropagation();
     if (playPauseBtn.disabled) return;
-    try { spawnButtonRipple(playPauseBtn, e.clientX, e.clientY); } catch {}
     const targetPlaying = playPauseBtn.dataset.playing !== 'true';
     playPauseBtn.disabled = true;
     lockedPlayingState = targetPlaying;
@@ -1566,35 +1553,6 @@ async function init() {
         });
       }
     });
-  }
-
-  for (const btn of document.querySelectorAll('.exp-btn')) {
-    btn.addEventListener('pointerdown', () => {
-      springAnimate(btn, { transform: ['scale(1)', 'scale(0.91)'] }, { stiffness: 560, damping: 28 });
-    });
-    const releaseBtn = () => {
-      springAnimate(btn, { transform: ['scale(0.91)', 'scale(1)'] }, { stiffness: 460, damping: 26 });
-    };
-    btn.addEventListener('pointerup', releaseBtn);
-    btn.addEventListener('pointercancel', releaseBtn);
-  }
-
-  const glassLensEl = document.getElementById('glass-lens');
-  if (glassLensEl && window.LiquidGlass) {
-    let lastGlassExpanded = widgetEl.classList.contains('is-expanded');
-    const syncGlassMode = () => {
-      return lastGlassExpanded
-        ? { refraction: 70, bezel: 40, blur: 1.5, saturation: 1.5, aberration: 0.1 }
-        : { refraction: 64, bezel: 20, blur: 1.5, saturation: 1.5, aberration: 0.1 };
-    };
-    window.__lfLiquidGlass = window.LiquidGlass.apply(glassLensEl, syncGlassMode());
-    const glassMo = new MutationObserver(() => {
-      const nextExpanded = widgetEl.classList.contains('is-expanded');
-      if (nextExpanded === lastGlassExpanded) return;
-      lastGlassExpanded = nextExpanded;
-      window.__lfLiquidGlass.update(syncGlassMode());
-    });
-    glassMo.observe(widgetEl, { attributes: true, attributeFilter: ['class'] });
   }
 }
 

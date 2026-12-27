@@ -11,32 +11,14 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <svg class="svg-defs" aria-hidden="true">
-    <defs>
-      <!-- Static Radial Normal-Map Refraction (replaces noisy feTurbulence) -->
-      <filter id="lf-refract" x="-15%" y="-15%" width="130%" height="130%">
-        <feImage x="0" y="0" width="100%" height="100%" result="normalMap"
-          href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><radialGradient id='g' cx='50%25' cy='50%25' r='70%25'><stop offset='0%25' stop-color='rgb(128,128,255)'/><stop offset='100%25' stop-color='rgb(255,255,255)'/></radialGradient><rect width='100%25' height='100%25' fill='url(%23g)'/></svg>" />
-        <feDisplacementMap in="SourceGraphic" in2="normalMap" scale="18" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-
-      <!-- Mini Liquid Lens for Droplet Slider Thumbs -->
-      <filter id="mini-liquid-lens" x="-50%" y="-50%" width="200%" height="200%">
-        <feImage x="0" y="0" width="100%" height="100%" result="thumbMap"
-          href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><radialGradient id='invmap' cx='50%25' cy='50%25' r='75%25'><stop offset='0%25' stop-color='rgb(128,128,255)'/><stop offset='90%25' stop-color='rgb(255,255,255)'/></radialGradient><rect width='100%25' height='100%25' fill='url(%23invmap)'/></svg>" />
-        <feDisplacementMap in="SourceGraphic" in2="thumbMap" scale="-24" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  </svg>
   <main id="widget" class="widget">
-    <!-- Layer 0: Dynamic Song Cover Ambient Backdrop -->
-    <div id="ambient-backdrop" class="ambient-backdrop" aria-hidden="true">
-      <div class="ambient-aurora"></div>
-      <img id="ambient-art" class="ambient-art" alt="" hidden />
+    <!-- Layer 0: blurred artwork, painted once per song -->
+    <div class="ambient-backdrop" aria-hidden="true">
+      <canvas id="ambient-art" class="ambient-art" width="64" height="40"></canvas>
     </div>
 
-    <!-- Layer 1: Clean Frosted Glass + Cursor Specular Sheen -->
-    <div id="glass-lens" class="glass-lens" aria-hidden="true"></div>
+    <!-- Layer 1: glass tint, bevel light and cursor sheen -->
+    <div class="glass-lens" aria-hidden="true"></div>
     <div id="glass-spotlight" class="glass-spotlight" aria-hidden="true"></div>
 
     <!-- Click-Through Unlock Badge -->
@@ -103,7 +85,7 @@
         </div>
       </section>
 
-      <!-- EXPANDED FULL PLAYER VIEW (V2 Beta Clean V1-Style) -->
+      <!-- EXPANDED PLAYER -->
       <section id="expanded-view" class="expanded-view">
         <div class="expanded-top">
           <div id="exp-art-card" class="art-wrap is-paused">
@@ -115,93 +97,24 @@
           <div class="exp-meta">
             <div class="exp-title-row">
               <div id="exp-title" class="exp-title">LyricFloat</div>
-              <div class="exp-title-actions">
-                <div id="eq-bars" class="eq-bars eq-bars-v2" hidden>
-                  <span></span><span></span><span></span><span></span>
-                </div>
-                <button id="btn-quick-search" class="collapse-chip" title="Quick Song Search (Ctrl+Shift+K)" type="button">
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                </button>
-                <button id="btn-watch-video" class="collapse-chip" title="Open Mini Video Player" type="button">
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>
-                </button>
-                <button id="btn-hide-widget" class="collapse-chip" title="Hide Notch (Ctrl+Shift+H) — Music keeps playing" type="button">
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                </button>
-                <button id="btn-collapse-exp" class="collapse-chip" title="Collapse to Mini Player" type="button">
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-              </div>
+              <div id="eq-bars" class="eq-bars" aria-hidden="true" hidden><span></span><span></span><span></span></div>
             </div>
             <div id="exp-artist" class="exp-artist">Play any song on open.spotify.com</div>
+          </div>
 
-            <!-- Interactive Music Seek Slider -->
-            <div class="exp-progress-row">
-              <span id="exp-pos" class="exp-time">0:00</span>
-              <div id="exp-slider" class="exp-bar-hit" title="Click or drag to seek">
-                <div class="exp-bar-track">
-                  <div id="exp-bar-fill" class="exp-bar-fill"></div>
-                </div>
-                <div id="exp-bar-thumb" class="exp-bar-thumb">
-                  <div class="droplet-filter"></div>
-                  <div class="droplet-overlay"></div>
-                  <div class="droplet-specular"></div>
-                </div>
-              </div>
-              <span id="exp-dur" class="exp-time">0:00</span>
-            </div>
-
-            <!-- Transport + Live Volume Controller (No Shuffle, No Dots) -->
-            <div class="exp-controls-row">
-              <div id="exp-controls" class="exp-controls">
-                <button id="btn-prev" class="ctrl-btn" title="Previous Track" type="button">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                    <path d="M6 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm3.4 7.8a1 1 0 0 1 0-1.6l8.5-6A1 1 0 0 1 19.5 6v12a1 1 0 0 1-1.6.8l-8.5-6z"/>
-                  </svg>
+          <div class="exp-title-actions">
+                <button id="btn-quick-search" class="collapse-chip" aria-label="Search for a song" title="Quick Song Search (Ctrl+Shift+K)" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 </button>
-                <button id="play-pause-btn" class="ctrl-btn play-pause-btn" type="button" data-playing="false" aria-label="Play or Pause" title="Play / Pause">
-                  <svg class="glyph-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                    <path d="M8 5.14v14l11-7-11-7z"/>
-                  </svg>
-                  <svg class="glyph-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                    <rect x="6" y="4" width="4" height="16" rx="1.2"/><rect x="14" y="4" width="4" height="16" rx="1.2"/>
-                  </svg>
+                <button id="btn-watch-video" class="collapse-chip" aria-label="Open the mini video player" title="Open Mini Video Player" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg>
                 </button>
-                <button id="btn-next" class="ctrl-btn" title="Next Track" type="button">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                    <path d="M18 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zM5 6a1 1 0 0 1 1.6-.8l8.5 6a1 1 0 0 1 0 1.6l-8.5 6A1 1 0 0 1 5 18V6z"/>
-                  </svg>
+                <button id="btn-hide-widget" class="collapse-chip" aria-label="Hide the player" title="Hide Notch (Ctrl+Shift+H) — Music keeps playing" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
-                <button id="btn-repeat" class="ctrl-btn ctrl-sub" title="Repeat" type="button">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
-                  </svg>
+                <button id="btn-collapse-exp" class="collapse-chip" aria-label="Collapse the player" title="Collapse to Mini Player" type="button">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                 </button>
-              </div>
-
-              <!-- Live-Synced Volume Controller -->
-              <div class="vol-controller" id="vol-controller">
-                <button id="btn-mute" class="ctrl-btn ctrl-sub dock-item" title="Mute / Unmute" type="button">
-                  <svg id="icon-vol-on" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                  </svg>
-                  <svg id="icon-vol-mute" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
-                  </svg>
-                </button>
-                <div id="vol-slider" class="vol-bar-hit" title="Drag to adjust volume">
-                  <div class="vol-bar-track">
-                    <div id="vol-bar-fill" class="vol-bar-fill"></div>
-                  </div>
-                  <div id="vol-bar-thumb" class="vol-bar-thumb">
-                    <div class="droplet-filter"></div>
-                    <div class="droplet-overlay"></div>
-                    <div class="droplet-specular"></div>
-                  </div>
-                </div>
-                <span id="vol-pct" class="vol-pct">100%</span>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -211,6 +124,58 @@
         </div>
 
         <div id="exp-spotify-feed" class="spotify-feed spotify-feed-exp" hidden></div>
+
+        <div class="exp-progress-row">
+          <span id="exp-pos" class="exp-time">0:00</span>
+          <div id="exp-slider" class="exp-bar-hit" title="Click or drag to seek">
+            <div class="exp-bar-track"><div id="exp-bar-fill" class="exp-bar-fill"></div></div>
+            <div id="exp-bar-thumb" class="exp-bar-thumb"></div>
+          </div>
+          <span id="exp-dur" class="exp-time">0:00</span>
+        </div>
+
+        <div class="exp-controls-row">
+                <button id="btn-repeat" class="ctrl-btn ctrl-sub" aria-label="Repeat" title="Repeat" type="button">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+                </svg>
+                </button>
+          <div id="exp-controls" class="exp-controls">
+                <button id="btn-prev" class="ctrl-btn" aria-label="Previous track" title="Previous Track" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M6 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zm3.4 7.8a1 1 0 0 1 0-1.6l8.5-6A1 1 0 0 1 19.5 6v12a1 1 0 0 1-1.6.8l-8.5-6z"/>
+                </svg>
+                </button>
+                <button id="play-pause-btn" class="ctrl-btn play-pause-btn" type="button" data-playing="false" aria-label="Play or Pause" title="Play / Pause">
+                <svg class="glyph-play" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                <path d="M8 5.14v14l11-7-11-7z"/>
+                </svg>
+                <svg class="glyph-pause" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                <rect x="6" y="4.5" width="4.4" height="15" rx="1.6"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.6"/>
+                </svg>
+                </button>
+                <button id="btn-next" class="ctrl-btn" aria-label="Next track" title="Next Track" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M18 5a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1zM5 6a1 1 0 0 1 1.6-.8l8.5 6a1 1 0 0 1 0 1.6l-8.5 6A1 1 0 0 1 5 18V6z"/>
+                </svg>
+                </button>
+          </div>
+          <div class="vol-controller" id="vol-controller">
+                <button id="btn-mute" class="ctrl-btn ctrl-sub" aria-label="Mute" title="Mute / Unmute" type="button">
+                <svg id="icon-vol-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                </svg>
+                <svg id="icon-vol-mute" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+                </svg>
+                </button>
+            <div id="vol-slider" class="vol-bar-hit" title="Drag to adjust volume">
+              <div class="vol-bar-track"><div id="vol-bar-fill" class="vol-bar-fill"></div></div>
+              <div id="vol-bar-thumb" class="vol-bar-thumb"></div>
+            </div>
+            <span id="vol-pct" class="vol-pct">100%</span>
+          </div>
+        </div>
 
         <!-- Inline Quick Song Search Overlay (Ctrl+Shift+K) -->
         <div id="quick-search-bar" class="quick-search-bar" hidden>
@@ -248,8 +213,7 @@
   </main>
 
   <script src="sync-engine.js"></script>
-  <script src="liquid-glass.js"></script>
-  <script src="vendor/motion.min.js"></script>
+  <script src="ambient.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

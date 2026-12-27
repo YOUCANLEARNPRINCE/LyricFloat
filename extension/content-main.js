@@ -46,11 +46,21 @@
   let lastEmittedPosMs = 0;
   let lastEmittedAt = 0;
 
+  // Players announce their own changes, so these are reported at once without polling
+  const MEDIA_EVENTS = ['play', 'pause', 'seeked', 'ratechange', 'volumechange', 'loadedmetadata'];
+  const watchedMediaElements = new WeakSet();
+  function watchMediaElement(el) {
+    if (watchedMediaElements.has(el)) return;
+    watchedMediaElements.add(el);
+    for (const type of MEDIA_EVENTS) el.addEventListener(type, scheduleSnapshot);
+  }
+
   // Hook HTMLMediaElement.prototype.play early at document_start to track active <audio>/<video>
   try {
     const origPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function wrappedPlay(...args) {
       trackedMediaElements.add(this);
+      watchMediaElement(this);
       return origPlay.apply(this, args);
     };
   } catch {}
@@ -309,7 +319,7 @@
 
     if (!force && !trackChanged && !artChanged && !playChanged && !volChanged && !seeked) {
       if (!snap.payload.isPlaying) return;
-      if (now - lastEmittedAt < 400) return;
+      if (now - lastEmittedAt < 900) return;
     }
 
     lastTrackKey = snap.trackKey;
@@ -500,26 +510,29 @@
     executeCommand(event.data);
   });
 
-  let mutationTimer = null;
+  let snapshotTimer = null;
+  function scheduleSnapshot() {
+    if (snapshotTimer) return;
+    snapshotTimer = setTimeout(() => {
+      snapshotTimer = null;
+      emitSnapshot(false);
+    }, 180);
+  }
+
   function attachDomObserver() {
     if (!document.body) {
       window.addEventListener('DOMContentLoaded', attachDomObserver, { once: true });
       return;
     }
-    const observer = new MutationObserver(() => {
-      if (mutationTimer) return;
-      mutationTimer = setTimeout(() => {
-        mutationTimer = null;
-        emitSnapshot(false);
-      }, 180);
-    });
+    const observer = new MutationObserver(scheduleSnapshot);
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   attachDomObserver();
 
+  // Keeps the desktop clock honest between changes; it interpolates in the meantime
   setInterval(() => {
     emitSnapshot(false);
-  }, 320);
+  }, 1000);
 
   window.addEventListener('pagehide', () => {
     window.postMessage(

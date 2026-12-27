@@ -5,153 +5,170 @@
   <title>LyricFloat</title>
   <link rel="stylesheet" href="tokens.css" />
   <style>
+    :root { --spring: linear(0, 0.071, 0.229, 0.415, 0.593, 0.742, 0.858, 0.939, 0.992, 1.022, 1.035, 1.038, 1.035, 1.029, 1.021, 1.015, 1.009, 1.005, 1.002, 1); }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
     body {
-      width: 286px;
-      padding: 14px;
-      background: var(--lf-bg);
-      color: var(--lf-text);
+      position: relative;
+      width: 320px;
+      padding: 18px 16px 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #1d2335;
+      color: #fff;
       font-family: var(--lf-font-text);
-      font-size: 12.5px;
+      font-size: 14px;
       -webkit-font-smoothing: antialiased;
     }
-    .header {
+
+    /* The cover, blurred once into a 64 x 80 canvas and scaled up */
+    .light {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+    .light-tint {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: rgba(12, 14, 24, 0.46);
+    }
+
+    .header, .track, .step { display: flex; align-items: center; }
+    .header { justify-content: space-between; }
+    h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .status { font-size: 13px; font-weight: 600; }
+
+    .track { gap: 14px; }
+    .cover {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      flex-shrink: 0;
+      object-fit: cover;
+      background: rgba(255, 255, 255, 0.16);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    }
+    .names { min-width: 0; }
+    .names div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .title { font-size: 16px; font-weight: 700; }
+    .artist { margin-top: 2px; color: rgba(255, 255, 255, 0.86); }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+      transition: transform 380ms var(--spring), background 180ms ease;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.2); }
+    button:active { transform: scale(0.88); background: rgba(255, 255, 255, 0.34); }
+    button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+    button:disabled { opacity: 0.45; pointer-events: none; }
+
+    .transport {
+      position: relative;
+      height: 64px;
+      border-radius: 32px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
+      justify-content: space-around;
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.24),
+        inset 0 0 20px rgba(255, 255, 255, 0.16),
+        inset 0 12px 16px -12px rgba(255, 255, 255, 0.6),
+        inset 0 -12px 16px -13px rgba(255, 255, 255, 0.5);
     }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      font-size: 13.5px;
-      letter-spacing: -0.01em;
+    .transport::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(140deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.16) 32%, rgba(255, 255, 255, 0.1) 62%, rgba(255, 255, 255, 0.72));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
     }
-    .brand-icon {
+    .transport button { width: 48px; height: 48px; display: grid; place-items: center; }
+
+    .steps { border-radius: 20px; background: rgba(255, 255, 255, 0.12); padding: 6px 14px; }
+    .step { gap: 12px; min-height: 48px; }
+    .step-info { flex: 1; min-width: 0; }
+    .label { font-weight: 600; }
+    .val { margin-top: 1px; font-size: 13px; color: rgba(255, 255, 255, 0.84); }
+    .dot {
       width: 22px;
       height: 22px;
-      border-radius: 5px;
-      display: block;
+      border-radius: 50%;
       flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.24);
+      color: transparent;
+      transform: scale(0.6);
+      transition: transform 520ms var(--spring), background 240ms ease;
     }
-    .pill {
-      padding: 2px 9px;
-      border-radius: var(--lf-radius-pill);
-      font-size: 10.5px;
-      font-weight: 600;
-      background: var(--lf-surface);
-      border: 1px solid var(--lf-border);
-      color: var(--lf-text-muted);
-    }
-    .pill.ok {
-      background: rgba(52, 211, 153, 0.14);
-      border-color: rgba(52, 211, 153, 0.3);
-      color: var(--lf-green);
-    }
-    .pill.warn {
-      background: rgba(245, 158, 11, 0.14);
-      border-color: rgba(245, 158, 11, 0.3);
-      color: var(--lf-amber);
-    }
-    .steps {
-      background: var(--lf-bg-elevated);
-      border: 1px solid var(--lf-border);
-      border-radius: var(--lf-radius-panel);
-      padding: 2px 12px;
-      margin-bottom: 12px;
-    }
-    .step {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .step:last-child { border-bottom: none; }
-    .step-info { min-width: 0; flex: 1; }
-    .label {
-      font-family: var(--lf-font-mono);
-      font-size: 10px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--lf-text-dim);
-    }
-    .val {
-      font-weight: 600;
-      font-size: 12px;
-      color: var(--lf-text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 99px;
-      background: var(--lf-text-dim);
-      flex-shrink: 0;
-    }
-    .dot.ok { background: var(--lf-green); box-shadow: 0 0 8px rgba(52, 211, 153, 0.65); }
-    .dot.warn { background: var(--lf-amber); }
-    button {
-      width: 100%;
-      padding: 8px 12px;
-      border-radius: var(--lf-radius-ctrl);
-      border: 1px solid var(--lf-border-strong);
-      background: var(--lf-surface);
-      color: var(--lf-text);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 140ms ease, border-color 140ms ease;
-    }
-    button:hover { background: var(--lf-surface-hover); border-color: rgba(255, 255, 255, 0.28); }
-    .foot {
-      margin-top: 10px;
-      font-family: var(--lf-font-mono);
-      font-size: 10px;
-      color: var(--lf-text-dim);
-      text-align: center;
+    .dot.ok { background: #8ff0bf; color: #10251c; transform: none; }
+
+    .reconnect { height: 44px; font-size: 15px; font-weight: 600; background: rgba(255, 255, 255, 0.18); }
+    .reconnect:active { transform: scale(0.97); }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body>
+  <canvas id="light" class="light" width="64" height="80" aria-hidden="true"></canvas>
+  <div class="light-tint" aria-hidden="true"></div>
+
   <div class="header">
-    <span class="brand">
-      <img class="brand-icon" src="icons/icon48.png" width="22" height="22" alt="" aria-hidden="true" />
-      <span class="title">LyricFloat v2.3</span>
-    </span>
-    <span id="statusPill" class="pill">Checking...</span>
+    <h1>LyricFloat</h1>
+    <span id="statusText" class="status" role="status">Checking</span>
   </div>
+
+  <div class="track">
+    <img id="cover" class="cover" alt="" hidden />
+    <div id="coverFallback" class="cover" aria-hidden="true">♪</div>
+    <div class="names">
+      <div id="title" class="title">Nothing playing</div>
+      <div id="artist" class="artist">Open Spotify, YouTube or Music</div>
+    </div>
+  </div>
+
+  <div class="transport">
+    <button type="button" data-command="PREV" aria-label="Previous song"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 6.2v11.6L3.5 12zM21 6.2v11.6L12.5 12z"/></svg></button>
+    <button type="button" id="playBtn" data-command="TOGGLE_PLAY" aria-label="Play">
+      <svg id="playIcon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 4.8v14.4a.8.8 0 0 0 1.2.7l11-7.2a.8.8 0 0 0 0-1.4l-11-7.2A.8.8 0 0 0 8 4.8z"/></svg>
+      <svg id="pauseIcon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" hidden><rect x="6" y="4.5" width="4.4" height="15" rx="1.6"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.6"/></svg>
+    </button>
+    <button type="button" data-command="NEXT" aria-label="Next song"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 6.2v11.6l8.5-5.8zM3 6.2v11.6L11.5 12z"/></svg></button>
+  </div>
+
   <div class="steps">
     <div class="step">
-      <div class="step-info">
-        <div class="label">1. Browser Media Tab</div>
-        <div id="trackState" class="val">No active track</div>
-      </div>
-      <span id="dotSpotify" class="dot"></span>
+      <div class="step-info"><div class="label">Music tab</div><div id="tabState" class="val">Checking</div></div>
+      <span id="dotTab" class="dot"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
     </div>
     <div class="step">
-      <div class="step-info">
-        <div class="label">2. Desktop Bridge</div>
-        <div id="hostState" class="val">Checking...</div>
-      </div>
-      <span id="dotHost" class="dot"></span>
-    </div>
-    <div class="step">
-      <div class="step-info">
-        <div class="label">3. Desktop Widget</div>
-        <div id="desktopState" class="val">—</div>
-      </div>
-      <span id="dotDesktop" class="dot"></span>
+      <div class="step-info"><div class="label">Desktop app</div><div id="desktopState" class="val">Checking</div></div>
+      <span id="dotDesktop" class="dot"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
     </div>
   </div>
-  <button id="reconnectBtn" type="button">Reconnect LyricFloat</button>
-  <div class="foot">Local-only &bull; &copy; 2026 PrinceVadukul</div>
+
+  <button id="reconnectBtn" class="reconnect" type="button">Reconnect</button>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -88,10 +88,10 @@ test('window-geometry buildRoundedRectShape, getEffectiveRadii, and isFixedIslan
   const card = geom.getIslandCardBounds({ window: { notchStyle: 'island' } }, { isExpandedMode: true });
   assert.equal(card.x, 24);
   assert.equal(card.y, 6);
-  assert.equal(card.width, 452);
-  assert.equal(card.height, 214);
+  assert.equal(card.width, 480);
+  assert.equal(card.height, 300);
   const clipped = geom.buildOffsetRoundedRectShape(card.x, card.y, card.width, card.height, card.topRadius, card.bottomRadius);
-  assert.ok(clipped.every((r) => r.y >= 6 && r.x >= 24 && r.x + r.width <= 476));
+  assert.ok(clipped.every((r) => r.y >= 6 && r.x >= 24 && r.x + r.width <= 504));
 });
 
 test('all welcome.js getElementById targets exist in welcome.html', () => {
@@ -104,13 +104,22 @@ test('all welcome.js getElementById targets exist in welcome.html', () => {
   assert.deepEqual(missing, []);
 });
 
-test('Hybrid Glass SVG refraction filter and prefers-reduced-motion support are present', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../desktop/renderer/index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(__dirname, '../desktop/renderer/styles.css'), 'utf8');
-  assert.ok(html.includes('id="lf-refract"'));
-  assert.ok(html.includes('id="mini-liquid-lens"'));
-  assert.ok(html.includes('<feImage') && html.includes('<feDisplacementMap'));
+test('artwork glass is painted once per song and reduced motion is respected', () => {
+  const read = (rel) => fs.readFileSync(path.join(__dirname, '../desktop/renderer', rel), 'utf8');
+  const css = read('styles.css');
+  assert.ok(read('index.html').includes('<canvas id="ambient-art"'));
+  assert.ok(!/(backdrop-filter|filter): *(url|blur)/.test(css), 'live filters are recomputed on every frame of a morph');
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
+  assert.ok(read('settings.html').includes('@media (prefers-reduced-motion: reduce)'));
+});
+
+test('island morph length in main matches the CSS', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../desktop/renderer/styles.css'), 'utf8');
+  assert.ok(css.includes(`--morph-ms: ${geom.getMorphMs({ appearance: { animPreset: 'crisp' } })}ms;`));
+  for (const preset of ['spring', 'cinema']) {
+    const ms = geom.getMorphMs({ appearance: { animPreset: preset } });
+    assert.ok(css.includes(`[data-anim-preset="${preset}"] { --morph-ms: ${ms}ms; }`), `${preset} is out of step`);
+  }
 });
 
 test('fresh-PC portability defaults and anti-overlap CSS guards are enforced', () => {

@@ -10,6 +10,8 @@ const SUPPORTED_URLS = [
   'https://music.apple.com/*'
 ];
 
+const POPUP_COMMANDS = ['PREV', 'TOGGLE_PLAY', 'NEXT'];
+
 let ws = null;
 let wsConnected = false;
 let wsKeepaliveTimer = null;
@@ -19,6 +21,11 @@ let reconnectDelayMs = 1000;
 let activeMediaTabId = null;
 let nativeElectronConnected = false;
 let lastTrackSummary = null;
+
+// Web pages reach this worker through the content script, so check who is asking
+function isOwnPage(sender) {
+  return typeof sender.url === 'string' && sender.url.startsWith(chrome.runtime.getURL(''));
+}
 
 function forwardCommandToActiveTab(msg) {
   if (msg && msg.type === 'MEDIA_COMMAND' && activeMediaTabId !== null) {
@@ -180,6 +187,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return;
   }
 
+  if (message && message.type === 'POPUP_COMMAND' && isOwnPage(sender) && POPUP_COMMANDS.includes(message.command)) {
+    forwardCommandToActiveTab({ type: 'MEDIA_COMMAND', command: message.command });
+    sendResponse({ ok: activeMediaTabId !== null });
+    return;
+  }
+
   if (!message || message.v !== 1 || !sender.tab) return;
 
   const tabId = sender.tab.id;
@@ -197,6 +210,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       lastTrackSummary = {
         title: message.payload.title,
         artist: message.payload.artist,
+        artworkUrl: message.payload.artworkUrl || '',
         isPlaying: message.payload.isPlaying
       };
     }
