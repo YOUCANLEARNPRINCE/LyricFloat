@@ -1,0 +1,47 @@
+name: Publish LyricFloat experiment
+
+# Experiments use their own tags, so release.yml and the "Latest" release stay untouched
+on:
+  push:
+    tags:
+      - 'experiment-*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install desktop dependencies
+        run: npm --prefix desktop ci
+
+      - name: Run unit tests
+        run: npm --prefix desktop test
+
+      - name: Build installer and portable EXE
+        working-directory: desktop
+        run: npx electron-builder --win --publish never --config electron-builder.experiment.js
+
+      - name: Publish as a pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: LyricFloat Experiment 1 (live liquid glass)
+          prerelease: true
+          make_latest: false
+          body_path: docs/EXPERIMENT_1.md
+          fail_on_unmatched_files: true
+          files: |
+            release/dist/LyricFloat-Experiment-*-Setup.exe
+            release/dist/LyricFloat-Experiment-*-Portable.exe

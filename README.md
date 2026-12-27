@@ -63,6 +63,7 @@ LyricFloat is a lightweight, local-first desktop lyrics overlay and media HUD th
 ```powershell
 C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /optimize /target:exe /out:desktop\bin\lyricfloat-winmedia.exe `
   /r:"C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2\Facades\System.Runtime.dll" `
+  /r:"C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2\Facades\System.Runtime.InteropServices.WindowsRuntime.dll" `
   /r:"C:\Windows\System32\WinMetadata\Windows.Foundation.winmd" `
   /r:"C:\Windows\System32\WinMetadata\Windows.Media.winmd" `
   /r:"C:\Windows\System32\WinMetadata\Windows.Storage.winmd" `

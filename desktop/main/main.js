@@ -23,7 +23,7 @@ const { parseLrc, serializeLinesToLrc } = require('./lrc-parser');
 const { WinMediaBridge } = require('./win-media-bridge');
 const { buildContextMenu: buildTrayContextMenu } = require('./tray-manager');
 const { RadioService } = require('./radio-service');
-const { createUpdaterService } = require('./updater');
+const { createUpdaterService, isExperiment } = require('./updater');
 const { getBundledExtensionDir, detectInstalledBrowsers, openExtensionInstallHelper } = require('./extension-helper');
 const diagnostics = require('./diagnostics');
 const geom = require('./window-geometry');
@@ -735,6 +735,7 @@ function setupIpc() {
   ipcMain.handle('app:open-logs', () => diagnostics.openLogsFolder(app.getPath('userData'), shell));
 
   ipcMain.handle('app:check-updates', async () => {
+    if (isExperiment) return { ok: true, experiment: true, updateAvailable: false };
     if (updaterService && app.isPackaged && !process.windowsStore) {
       await updaterService.checkForUpdates({ manual: true });
     }

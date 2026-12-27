@@ -174,6 +174,7 @@ function renderHealth(health) {
 
 function renderUpdateState(state) {
   if (!state) return;
+  $('appVersion').textContent = `Version ${state.currentVersion}`;
   $('desc-update-state').textContent = state.message || `You have version ${state.currentVersion}.`;
   $('rowInstallUpdate').hidden = state.status !== 'downloaded';
   if (state.status === 'downloaded') $('lblUpdateReady').textContent = `Version ${state.latestVersion} is ready`;
@@ -185,7 +186,8 @@ function setupAppButtons() {
   $('btnCheckUpdates').addEventListener('click', async () => {
     setStatus('Checking for updates');
     const res = await api.checkForUpdates();
-    if (!res || res.ok === false) setStatus('Could not check for updates. Check your internet connection.');
+    if (res && res.experiment) setStatus('This experiment does not update itself. New ones appear on GitHub.');
+    else if (!res || res.ok === false) setStatus('Could not check for updates. Check your internet connection.');
     else setStatus(res.updateAvailable ? `Version ${res.latestVersion} is available.` : 'You have the latest version.');
   });
   $('clearCacheBtn').addEventListener('click', async () => {

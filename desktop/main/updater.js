@@ -9,6 +9,9 @@ try {
   autoUpdater = null;
 }
 
+// Experiments are separate apps; the normal releases must not replace them
+const isExperiment = app.getVersion().includes('-experiment');
+
 function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog = () => {} }) {
   let state = {
     status: 'idle', // idle | checking | available | downloading | downloaded | up-to-date | error | disabled
@@ -30,7 +33,7 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
 
   function isDisabledEnvironment() {
     // Microsoft Store (MSIX) builds update natively via Windows Store; unpackaged dev builds skip self-update
-    return Boolean(process.windowsStore || !app.isPackaged || !autoUpdater);
+    return Boolean(process.windowsStore || !app.isPackaged || !autoUpdater || isExperiment);
   }
 
   function getMode() {
@@ -46,7 +49,9 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
     if (isDisabledEnvironment()) {
       setState({
         status: 'disabled',
-        message: process.windowsStore ? 'Managed by Microsoft Store' : 'Packaged release required for delta updates'
+        message: isExperiment
+          ? 'This experiment does not update itself.'
+          : process.windowsStore ? 'Updates come from the Microsoft Store.' : 'Updates work in the installed app.'
       });
       return;
     }
@@ -195,5 +200,6 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
 }
 
 module.exports = {
-  createUpdaterService
+  createUpdaterService,
+  isExperiment
 };
