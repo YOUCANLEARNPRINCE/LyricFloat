@@ -241,3 +241,54 @@ test('LyricsEngine cascades to Lyrics.ovh plain lyrics when LRCLIB and NetEase h
   assert.equal(res.syncType, 'none');
   assert.equal(res.plainLyrics, 'Plain line one\nPlain line two');
 });
+
+function hangUntilAborted(signal) {
+  return new Promise((_resolve, reject) => {
+    signal.addEventListener('abort', () => {
+      const err = new Error('Aborted');
+      err.name = 'AbortError';
+      reject(err);
+    }, { once: true });
+  });
+}
+
+test('LyricsEngine falls back to other providers when LRCLIB times out, without caching unsynced lyrics', async () => {
+  const mockFetch = async (url, opts) => {
+    if (url.includes('lrclib.net')) return hangUntilAborted(opts.signal);
+    if (url.includes('api.lyrics.ovh')) {
+      return { ok: true, status: 200, json: async () => ({ lyrics: 'Plain line one' }) };
+    }
+    return { ok: false, status: 404 };
+  };
+  const cached = [];
+  const cacheStore = { get: () => null, set: (...args) => cached.push(args) };
+
+  const engine = new LyricsEngine({ fetchImpl: mockFetch, timeoutMs: 20, cacheStore });
+  const res = await engine.lookupTrack({ title: 'Slow Song', artist: 'Artist', durationMs: 180000 });
+  assert.equal(res.status, 'found');
+  assert.equal(res.source, 'lyricsovh');
+  assert.equal(cached.length, 0);
+});
+
+test('LyricsEngine reports an error, not aborted, when every provider times out', async () => {
+  const engine = new LyricsEngine({ fetchImpl: (_url, opts) => hangUntilAborted(opts.signal), timeoutMs: 20 });
+  const res = await engine.lookupTrack({ title: 'Slow Song', artist: 'Artist', durationMs: 180000 });
+  assert.equal(res.status, 'error');
+});
+
+test('LyricsEngine restarts a lookup when the listener skips away and straight back', async () => {
+  const body = { id: 1, syncedLyrics: '[00:01.00] Hello there' };
+  const mockFetch = (_url, opts) => Promise.race([
+    hangUntilAborted(opts.signal),
+    new Promise((resolve) => setTimeout(() => resolve({ ok: true, status: 200, json: async () => body }), 20))
+  ]);
+  const engine = new LyricsEngine({ fetchImpl: mockFetch });
+  const songA = { title: 'A', artist: 'Artist', durationMs: 180000 };
+  const first = engine.lookupTrack(songA);
+  const skipped = engine.lookupTrack({ ...songA, title: 'B' });
+  const back = engine.lookupTrack(songA);
+
+  assert.equal((await first).status, 'aborted');
+  assert.equal((await skipped).status, 'aborted');
+  assert.equal((await back).status, 'found');
+});

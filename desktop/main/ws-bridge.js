@@ -175,7 +175,7 @@ class WsBridge extends EventEmitter {
               const parsed = JSON.parse(text);
               const result = validateIncomingMessage(parsed);
               if (result.ok) {
-                this.emit('message', result.value);
+                this.emit('message', result.value, socket);
               }
             } catch {
               // Ignore malformed JSON

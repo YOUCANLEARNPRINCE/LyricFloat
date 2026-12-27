@@ -30,6 +30,7 @@ const { getBundledExtensionDir, detectInstalledBrowsers, openExtensionInstallHel
 const diagnostics = require('./diagnostics');
 const geom = require('./window-geometry');
 const { routeMediaCommand } = require('./playback-router');
+const { isBrowserStateLive, pickActiveMedia } = require('./media-source');
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -97,6 +98,7 @@ let latestPlayback = null;
 let latestLyrics = null;
 let latestChromePayload = null;
 let latestChromeAt = 0;
+let latestChromeClient = null;
 let latestSmtcPayload = null;
 let latestSystemAudio = { volume: 1, muted: false };
 let activeMediaOrigin = 'none';
@@ -1055,7 +1057,7 @@ function collectHealthStatus() {
       audioVolume: latestSystemAudio.volume,
       audioMuted: latestSystemAudio.muted
     },
-    chromeConnected: Boolean(latestChromePayload && (Date.now() - latestChromeAt) < 10000),
+    chromeConnected: isBrowserLive(),
     wsBridgeClients: wsBridge ? wsBridge.clients.size : 0,
     activeOrigin: activeMediaOrigin
   };
@@ -1561,60 +1563,36 @@ async function fetchAndBroadcastTrackLyrics({ baseKey, title, artist, album, dur
   }
 }
 
+function isBrowserClientConnected() {
+  return Boolean(latestChromeClient && !latestChromeClient.destroyed);
+}
+
+function isBrowserLive() {
+  return isBrowserStateLive({
+    payload: latestChromePayload,
+    ageMs: Date.now() - latestChromeAt,
+    clientConnected: isBrowserClientConnected()
+  });
+}
+
+function pickCurrentMedia() {
+  const s = settingsStore.get();
+  return pickActiveMedia({
+    sourcePref: (s.lyrics && s.lyrics.mediaSource) || 'auto',
+    browserPayload: latestChromePayload,
+    browserAgeMs: Date.now() - latestChromeAt,
+    smtcPayload: latestSmtcPayload,
+    radioState: radioService ? radioService.getState() : null
+  });
+}
+
 async function evaluateActiveMedia() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const s = settingsStore.get();
-  const sourcePref = (s.lyrics && s.lyrics.mediaSource) || 'auto';
   const soundTarget = (s.window && s.window.soundTarget) || 'system';
 
-  const chromeFresh = Boolean(latestChromePayload && (Date.now() - latestChromeAt) < 8000);
-  const chromePlaying = Boolean(chromeFresh && latestChromePayload.isPlaying);
-  const smtcAppLower = (latestSmtcPayload && latestSmtcPayload.sourceApp ? latestSmtcPayload.sourceApp : '').toLowerCase();
-  const smtcIsSelf = smtcAppLower.includes('lyricfloat') || smtcAppLower.includes('electron');
-  const smtcIsBrowser = smtcAppLower.includes('chrome') || smtcAppLower.includes('msedge') || smtcAppLower.includes('brave');
-  const smtcActive = Boolean(!smtcIsSelf && latestSmtcPayload && latestSmtcPayload.active && latestSmtcPayload.title);
   const radioState = radioService ? radioService.getState() : null;
-
-  let chosen = null;
-  let origin = 'none';
-
-  if (sourcePref === 'chrome') {
-    if (latestChromePayload) {
-      chosen = latestChromePayload;
-      origin = 'chrome';
-    } else if (smtcActive) {
-      chosen = latestSmtcPayload;
-      origin = 'smtc';
-    } else if (radioState && radioState.active) {
-      chosen = radioState;
-      origin = 'radio';
-    }
-  } else if (sourcePref === 'smtc') {
-    if (smtcActive) {
-      chosen = latestSmtcPayload;
-      origin = 'smtc';
-    }
-  } else if (sourcePref === 'radio') {
-    if (radioState && radioState.active) {
-      chosen = radioState;
-      origin = 'radio';
-    }
-  } else {
-    // Auto: Prefer Chrome Spotify Web -> external Windows SMTC -> 24/7 Radio
-    if (chromePlaying || (chromeFresh && (!smtcActive || smtcIsBrowser))) {
-      chosen = latestChromePayload;
-      origin = 'chrome';
-    } else if (smtcActive && latestSmtcPayload.isPlaying) {
-      chosen = latestSmtcPayload;
-      origin = 'smtc';
-    } else if (radioState && radioState.active) {
-      chosen = radioState;
-      origin = 'radio';
-    } else if (smtcActive) {
-      chosen = latestSmtcPayload;
-      origin = 'smtc';
-    }
-  }
+  const { origin, payload: chosen } = pickCurrentMedia();
 
   // Keep renderer <audio> stream synced to radio state when radio is the active origin
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -1709,12 +1687,13 @@ async function evaluateActiveMedia() {
   await fetchAndBroadcastTrackLyrics({ baseKey, title, artist, album, durationMs });
 }
 
-async function handlePipeMessage(msg) {
+async function handlePipeMessage(msg, client) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
 
   if (msg.type === 'PLAYER_DISCONNECTED') {
     latestChromePayload = null;
     latestChromeAt = 0;
+    latestChromeClient = null;
     await evaluateActiveMedia();
     return;
   }
@@ -1722,6 +1701,7 @@ async function handlePipeMessage(msg) {
   if (msg.type === 'PLAYBACK_STATE' && msg.payload) {
     latestChromePayload = msg.payload;
     latestChromeAt = Date.now();
+    latestChromeClient = client || null;
     await evaluateActiveMedia();
   }
 }
@@ -1836,9 +1816,13 @@ app.whenReady().then(() => {
 
   // Stale Chrome heartbeat guard + Windows always-on-top Z-order re-assertion
   setInterval(() => {
-    if (latestChromePayload && Date.now() - latestChromeAt > 10000) {
+    if (latestChromePayload && !isBrowserLive()) {
       latestChromePayload = null;
       latestChromeAt = 0;
+      latestChromeClient = null;
+      evaluateActiveMedia();
+    } else if (latestChromePayload && pickCurrentMedia().origin !== activeMediaOrigin) {
+      // A long-paused browser song hands over to whatever is playing now
       evaluateActiveMedia();
     }
     if (mainWindow && !mainWindow.isDestroyed()) {
