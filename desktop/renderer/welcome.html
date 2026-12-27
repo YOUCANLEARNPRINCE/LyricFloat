@@ -84,13 +84,7 @@
       background: #fff;
     }
     .screen.is-flush::after { top: 0; border-radius: 0 0 6px 6px; }
-    .screen.is-hud::after { top: 23px; left: 8px; height: 12px; border-radius: 4px; }
-    .cover { width: 42px; height: 42px; background: #fff; }
-    .cover.is-disc {
-      border-radius: 50%;
-      background: radial-gradient(circle, #1c2230 0 5px, #fff 5.5px);
-    }
-    .cover.is-square { border-radius: 11px; }
+    .screen.is-free::after { top: 23px; left: 8px; height: 12px; border-radius: 4px; }
     .ext {
       padding: 14px 14px 14px 18px;
       border-radius: 22px;
@@ -116,43 +110,41 @@
       <img src="../assets/logo-lf.svg" width="44" height="44" alt="" />
       <div>
         <h1>Welcome to LyricFloat</h1>
-        <div class="h-sub">Pick a look. You can change it later in Studio.</div>
+        <div class="h-sub">Pick a look. You can change it later in Settings.</div>
       </div>
     </div>
 
     <section>
       <h2 id="shellLabel">Where lyrics appear</h2>
       <div class="choices" id="shellGroup" role="group" aria-labelledby="shellLabel">
-        <button class="opt-card active" data-shell="island" type="button">
+        <button class="opt-card" data-shell="island" type="button">
           <span class="screen" aria-hidden="true"></span>
-          <span class="opt-name">Floating Island</span>
+          <span class="opt-name">Floating</span>
           <span class="opt-desc">Just below the top edge</span>
         </button>
         <button class="opt-card" data-shell="flush" type="button">
           <span class="screen is-flush" aria-hidden="true"></span>
-          <span class="opt-name">Flush Top</span>
+          <span class="opt-name">Attached</span>
           <span class="opt-desc">Attached to the top edge</span>
         </button>
-        <button class="opt-card" data-shell="hud" type="button">
-          <span class="screen is-hud" aria-hidden="true"></span>
-          <span class="opt-name">Floating HUD</span>
-          <span class="opt-desc">Drag it anywhere</span>
+        <button class="opt-card" data-shell="free" type="button">
+          <span class="screen is-free" aria-hidden="true"></span>
+          <span class="opt-name">Anywhere</span>
+          <span class="opt-desc">Drag it where you like</span>
         </button>
       </div>
     </section>
 
     <section>
-      <h2 id="artLabel">Album cover shape</h2>
-      <div class="choices" id="artGroup" role="group" aria-labelledby="artLabel">
-        <button class="opt-card active" data-art="vinyl" type="button">
-          <span class="cover is-disc" aria-hidden="true"></span>
-          <span class="opt-name">Vinyl Disc</span>
-          <span class="opt-desc">Spins while music plays</span>
+      <h2 id="glassLabel">Glass</h2>
+      <div class="choices" id="glassGroup" role="group" aria-labelledby="glassLabel">
+        <button class="opt-card" data-live="true" type="button">
+          <span class="opt-name">Live</span>
+          <span class="opt-desc">Bends what is behind it. Stays out of screenshots and screen sharing.</span>
         </button>
-        <button class="opt-card" data-art="squircle" type="button">
-          <span class="cover is-square" aria-hidden="true"></span>
-          <span class="opt-name">Rounded Square</span>
-          <span class="opt-desc">Shows the full cover</span>
+        <button class="opt-card" data-live="false" type="button">
+          <span class="opt-name">Song colours</span>
+          <span class="opt-desc">Coloured by the album cover. Shows in screenshots.</span>
         </button>
       </div>
     </section>
@@ -163,7 +155,6 @@
         <div class="ext-sub" id="hostStatus" role="status">Checking your browser</div>
       </div>
       <div class="ext-btns">
-        <button class="pill-btn" id="btnDetect" type="button">Check again</button>
         <button class="pill-btn" id="btnInstallExt" type="button">Install</button>
       </div>
     </section>

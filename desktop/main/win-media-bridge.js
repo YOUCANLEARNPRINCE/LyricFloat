@@ -13,7 +13,7 @@ class WinMediaBridge extends EventEmitter {
     this.buffer = '';
     this.stopped = false;
     this.restartTimer = null;
-    this.available = fs.existsSync(this.exePath);
+    this.available = process.platform === 'win32' && fs.existsSync(this.exePath);
   }
 
   resolveBinary({ appDir, isPackaged, resourcesPath }) {
@@ -30,7 +30,7 @@ class WinMediaBridge extends EventEmitter {
 
   start() {
     this.stopped = false;
-    this.available = fs.existsSync(this.exePath);
+    this.available = process.platform === 'win32' && fs.existsSync(this.exePath);
     if (!this.available || this.proc) return this.available;
 
     try {
@@ -67,6 +67,8 @@ class WinMediaBridge extends EventEmitter {
               volume: typeof msg.volume === 'number' ? msg.volume : 1,
               muted: Boolean(msg.muted)
             });
+          } else if (msg && msg.type === 'BACKDROP') {
+            this.emit('backdrop', Buffer.from(msg.jpeg, 'base64'));
           } else if (msg && msg.type === 'SMTC_STATE') {
             this.emit('smtc', msg);
           }
@@ -89,6 +91,7 @@ class WinMediaBridge extends EventEmitter {
       this.proc = null;
     });
 
+    this.emit('started');
     return true;
   }
 
@@ -129,6 +132,16 @@ class WinMediaBridge extends EventEmitter {
 
   toggleMute() {
     return this.writeLine('TOGGLE_MUTE');
+  }
+
+  /** region: physical screen pixels. size: how large the pictures sent back should be. */
+  startBackdrop(region, size) {
+    const n = [region.x, region.y, region.width, region.height, size.width, size.height].map(Math.round);
+    return this.writeLine(`BACKDROP ${n.join(' ')}`);
+  }
+
+  stopBackdrop() {
+    return this.writeLine('BACKDROP OFF');
   }
 
   disableDwmNc(hwndBuffer) {

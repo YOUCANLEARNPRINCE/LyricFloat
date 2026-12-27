@@ -62,11 +62,11 @@ function refreshStatus() {
     showPlaying(Boolean(track && track.isPlaying));
     for (const btn of controlBtns) btn.disabled = !res.hasMediaTab;
 
-    $('statusText').textContent = res.electronConnected ? 'Connected' : 'Not connected';
+    $('statusText').textContent = res.wsConnected ? 'Connected' : 'Not connected';
     $('tabState').textContent = res.hasMediaTab ? 'Ready' : 'No music tab found';
     $('dotTab').classList.toggle('ok', res.hasMediaTab);
-    $('desktopState').textContent = res.electronConnected ? 'LyricFloat is running' : 'Open LyricFloat on this PC';
-    $('dotDesktop').classList.toggle('ok', res.electronConnected);
+    $('desktopState').textContent = res.wsConnected ? 'LyricFloat is running' : 'Open LyricFloat on this PC';
+    $('dotDesktop').classList.toggle('ok', res.wsConnected);
   });
 }
 
@@ -81,7 +81,7 @@ for (const btn of controlBtns) {
 
 $('reconnectBtn').addEventListener('click', () => {
   $('statusText').textContent = 'Connecting';
-  chrome.runtime.sendMessage({ type: 'RECONNECT_NATIVE' }, () => {
+  chrome.runtime.sendMessage({ type: 'RECONNECT' }, () => {
     void chrome.runtime.lastError;
     setTimeout(refreshStatus, 400);
   });

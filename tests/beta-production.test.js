@@ -3,54 +3,97 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
-const { discoverExtensionIds } = require('../desktop/main/native-host-setup');
-const { DEFAULT_SETTINGS } = require('../desktop/main/settings-store');
+const { DEFAULT_SETTINGS, validateSettings } = require('../desktop/main/settings-store');
 const geom = require('../desktop/main/window-geometry');
 
-test('discoverExtensionIds finds LyricFloat extension IDs in Chrome Preferences', () => {
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-ext-test-'));
-  try {
-    const profDir = path.join(tmpRoot, 'Google', 'Chrome', 'User Data', 'Default');
-    fs.mkdirSync(profDir, { recursive: true });
-    const fakeId = 'abcdefghijklmnopabcdefghijklmnop';
-    const otherId = 'ponmlkjihgfedcbaponmlkjihgfedcba';
-    fs.writeFileSync(
-      path.join(profDir, 'Preferences'),
-      JSON.stringify({
-        extensions: {
-          settings: {
-            [fakeId]: { manifest: { name: 'LyricFloat Spotify Connector' } },
-            [otherId]: { manifest: { name: 'Some Other Extension' } }
+const readUi = (rel) => fs.readFileSync(path.join(__dirname, '../desktop/renderer', rel), 'utf8');
+
+test('player and Settings pages hold every id their scripts use', () => {
+  for (const [page, script] of [['index.html', 'renderer.js'], ['settings.html', 'settings.js']]) {
+    const html = readUi(page);
+    for (const m of readUi(script).matchAll(/\$\('([^']+)'\)/g)) {
+      assert.ok(html.includes(`id="${m[1]}"`), `${page} missing id="${m[1]}"`);
+    }
+  }
+});
+
+test('every control in Settings changes a real setting to a value it accepts', () => {
+  const html = readUi('settings.html');
+  const paths = [...html.matchAll(/data-setting="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(paths.length > 15);
+  for (const p of paths) {
+    const [section, key] = p.split('.');
+    assert.ok(key in DEFAULT_SETTINGS[section], `${p} is not a setting`);
+  }
+  for (const group of html.matchAll(/class="seg-group" data-setting="([^"]+)">([\s\S]*?)<\/div>/g)) {
+    const [section, key] = group[1].split('.');
+    for (const v of group[2].matchAll(/data-value="([^"]+)"/g)) {
+      assert.equal(validateSettings({ [section]: { [key]: v[1] } })[section][key], v[1], `${group[1]} refuses ${v[1]}`);
+    }
+  }
+});
+
+test('a fresh PC starts pinned, on top, with live glass and its page set up for it', () => {
+  assert.equal(DEFAULT_SETTINGS.window.dynamicIsland, true);
+  assert.equal(DEFAULT_SETTINGS.window.alwaysOnTop, true);
+  assert.equal(DEFAULT_SETTINGS.window.hideStyle, 'disc');
+  assert.equal(DEFAULT_SETTINGS.appearance.liveGlass, true);
+  const css = readUi('styles.css');
+  assert.ok(css.includes('.view:not(.is-active) { display: none; }'), 'closed views must not be laid out');
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
+  assert.ok(!/(backdrop-filter|filter): *(url|blur)/.test(css), 'live filters are recomputed on every frame');
+});
+
+const allStates = [
+  { hidden: true }, { expanded: true }, { playing: true }, { playing: true, hovered: true }, { hovered: true }, { dormant: true }, {}
+];
+
+test('the glass always fits inside its window', () => {
+  for (const size of ['small', 'medium', 'large']) {
+    for (const syncMode of ['word', 'spotify']) {
+      for (const hideStyle of ['disc', 'pill']) {
+        for (const state of allStates) {
+          const { stage, main, drop } = geom.getLayout({ window: { size, hideStyle }, lyrics: { syncMode } }, state);
+          for (const box of [main, drop].filter(Boolean)) {
+            const at = JSON.stringify({ size, syncMode, state, box });
+            assert.ok(box.x >= 12 && box.x + box.w + 12 <= stage.w, `too wide: ${at}`);
+            assert.ok(box.y >= 0 && box.y + box.h + 12 <= stage.h, `too tall: ${at}`);
           }
         }
-      }),
-      'utf8'
-    );
-    const ids = discoverExtensionIds(tmpRoot);
-    assert.deepEqual(ids, [fakeId]);
-  } finally {
-    fs.rmSync(tmpRoot, { recursive: true, force: true });
+      }
+    }
   }
 });
 
-test('all renderer.js getElementById targets exist in index.html', () => {
-  const html = fs.readFileSync(path.join(__dirname, '../desktop/renderer/index.html'), 'utf8');
-  const js = fs.readFileSync(path.join(__dirname, '../desktop/renderer/renderer.js'), 'utf8');
-  const missing = [];
-  for (const m of js.matchAll(/getElementById\('([^']+)'\)/g)) {
-    if (!html.includes(`id="${m[1]}"`)) missing.push(m[1]);
-  }
-  assert.deepEqual(missing, []);
+test('the window shape covers the glass and lets clicks through elsewhere', () => {
+  const layout = geom.getLayout({ window: {} }, { playing: true });
+  const rects = geom.getWindowShape([layout]);
+  const covers = (x, y) => rects.some((r) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height);
+  const { main, stage } = layout;
+  assert.ok(covers(main.x + main.w / 2, main.y + main.h / 2));
+  assert.ok(covers(main.x + 1, main.y + main.h / 2));
+  assert.ok(!covers(stage.w / 2, stage.h - 20));
+  assert.ok(rects.every((r) => r.x >= 0 && r.y >= 0 && r.x + r.width <= stage.w && r.y + r.height <= stage.h));
 });
 
-test('V2 Beta settings defaults match approved configuration', () => {
-  assert.equal(DEFAULT_SETTINGS.hud.miniArtShape, 'vinyl');
-  assert.equal(DEFAULT_SETTINGS.hud.showMiniArt, true);
-  assert.equal(DEFAULT_SETTINGS.window.notchStyle, 'island');
-  assert.equal(DEFAULT_SETTINGS.appearance.glassTheme, 'obsidian');
+test('the player lands where each mode wants it', () => {
+  const display = { workArea: { x: 0, y: 0, width: 1920, height: 1040 } };
+  const place = (window, state) => {
+    const settings = { window };
+    const origin = geom.getStageOrigin(settings, state, display);
+    const { main } = geom.getLayout(settings, state);
+    return { x: origin.x + main.x, y: origin.y + main.y, w: main.w, h: main.h };
+  };
+  const island = place({ dynamicIsland: true }, { playing: true });
+  assert.equal(island.x + island.w / 2, 960);
+  assert.equal(place({ dynamicIsland: true, notchStyle: 'flush' }, { playing: true }).y, 0);
+  assert.deepEqual(place({ hideStyle: 'disc' }, { hidden: true }), { x: 12, y: 12, w: 56, h: 56 });
+
+  // A free player opened in the bottom corner stays on the screen
+  const open = place({ dynamicIsland: false, x: 1900, y: 1030 }, { expanded: true });
+  assert.ok(open.x + open.w <= 1920 && open.y + open.h <= 1040);
 });
 
 test('extension manifest version matches desktop package.json and declares valid 16/48/128 icon files', () => {
@@ -63,35 +106,6 @@ test('extension manifest version matches desktop package.json and declares valid
     const abs = path.join(__dirname, '../extension', rel);
     assert.ok(fs.existsSync(abs) && fs.statSync(abs).size > 0, `Missing icon file: ${rel}`);
   }
-});
-
-test('window-geometry buildRoundedRectShape, getEffectiveRadii, and isFixedIslandStage behave as expected', () => {
-  const rect = geom.buildRoundedRectShape(100, 40, 0, 0);
-  assert.deepEqual(rect, [{ x: 0, y: 0, width: 100, height: 40 }]);
-
-  const pill = geom.buildRoundedRectShape(200, 40, 20, 20);
-  assert.ok(pill.length > 1);
-  assert.ok(pill[0].x > 0 && pill[0].width < 200);
-
-  const flushRadii = geom.getEffectiveRadii(42, { window: { dynamicIsland: true, notchStyle: 'flush' }, lyrics: { syncMode: 'lyrics' } }, false);
-  assert.equal(flushRadii.topRadius, 0);
-  assert.equal(flushRadii.bottomRadius, 20);
-
-  const islandRadii = geom.getEffectiveRadii(42, { window: { dynamicIsland: true, notchStyle: 'island' }, lyrics: { syncMode: 'lyrics' } }, false);
-  assert.equal(islandRadii.topRadius, 21);
-  assert.equal(islandRadii.bottomRadius, 21);
-
-  assert.equal(geom.isFixedIslandStage({ window: { dynamicIsland: true }, lyrics: { syncMode: 'lyrics' } }, false), true);
-  assert.equal(geom.isFixedIslandStage({ window: { dynamicIsland: true }, lyrics: { syncMode: 'lyrics' } }, true), false);
-  assert.equal(geom.isFixedIslandStage({ window: { dynamicIsland: true }, lyrics: { syncMode: 'spotify' } }, false), false);
-
-  const card = geom.getIslandCardBounds({ window: { notchStyle: 'island' } }, { isExpandedMode: true });
-  assert.equal(card.x, 24);
-  assert.equal(card.y, 6);
-  assert.equal(card.width, 480);
-  assert.equal(card.height, 300);
-  const clipped = geom.buildOffsetRoundedRectShape(card.x, card.y, card.width, card.height, card.topRadius, card.bottomRadius);
-  assert.ok(clipped.every((r) => r.y >= 6 && r.x >= 24 && r.x + r.width <= 504));
 });
 
 test('small windows load the shared glass files and every id their scripts use', () => {
@@ -114,63 +128,6 @@ test('all welcome.js getElementById targets exist in welcome.html', () => {
     if (!html.includes(`id="${m[1]}"`)) missing.push(m[1]);
   }
   assert.deepEqual(missing, []);
-});
-
-test('artwork glass is painted once per song and reduced motion is respected', () => {
-  const read = (rel) => fs.readFileSync(path.join(__dirname, '../desktop/renderer', rel), 'utf8');
-  const css = read('styles.css');
-  assert.ok(read('index.html').includes('<canvas id="ambient-art"'));
-  assert.ok(!/(backdrop-filter|filter): *(url|blur)/.test(css), 'live filters are recomputed on every frame of a morph');
-  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
-  assert.ok(read('settings.html').includes('@media (prefers-reduced-motion: reduce)'));
-});
-
-test('island morph length in main matches the CSS', () => {
-  const css = fs.readFileSync(path.join(__dirname, '../desktop/renderer/styles.css'), 'utf8');
-  assert.ok(css.includes(`--morph-ms: ${geom.getMorphMs({ appearance: { animPreset: 'crisp' } })}ms;`));
-  for (const preset of ['spring', 'cinema']) {
-    const ms = geom.getMorphMs({ appearance: { animPreset: preset } });
-    assert.ok(css.includes(`[data-anim-preset="${preset}"] { --morph-ms: ${ms}ms; }`), `${preset} is out of step`);
-  }
-});
-
-test('fresh-PC portability defaults and anti-overlap CSS guards are enforced', () => {
-  assert.equal(DEFAULT_SETTINGS.window.dynamicIsland, true);
-  assert.equal(DEFAULT_SETTINGS.window.alwaysOnTop, true);
-  assert.equal(DEFAULT_SETTINGS.system.extensionId, '');
-
-  const css = fs.readFileSync(path.join(__dirname, '../desktop/renderer/styles.css'), 'utf8');
-  const welcomeHtml = fs.readFileSync(path.join(__dirname, '../desktop/renderer/welcome.html'), 'utf8');
-  assert.ok(css.includes('.widget.island-mode:not(.is-expanded) .lyric-next,'), 'collapsed island pill must hide secondary lyric line');
-  assert.ok(css.includes('.compact-view:not(.is-active),\n.expanded-view:not(.is-active)') || css.includes('.compact-view:not(.is-active),\r\n.expanded-view:not(.is-active)'), 'inactive view must be display:none to prevent Motion inline opacity bleed-through');
-  assert.ok(css.includes('overflow-y: auto') || welcomeHtml.includes('overflow-y: auto'), 'welcome wizard must allow vertical scroll on high-DPI displays');
-  assert.ok(css.includes('.exp-controls-row') && css.includes('width: 48px'), 'expanded controls + volume bar must fit within 311px meta column');
-});
-
-test('getIslandMetrics guarantees stage always contains pill, hover, and expanded card', () => {
-  for (const [width, height] of [[220, 44], [380, 104], [540, 160], [700, 260]]) {
-    const m = geom.getIslandMetrics({ window: { width, height, dynamicIsland: true } });
-    assert.ok(m.stageW >= m.pillHoverW, `stageW ${m.stageW} < pillHoverW ${m.pillHoverW} for ${width}x${height}`);
-    assert.ok(m.stageW >= m.expW, `stageW ${m.stageW} < expW ${m.expW} for ${width}x${height}`);
-    assert.ok(m.stageH >= m.expH + 20, `stageH ${m.stageH} < expH+20 ${m.expH + 20} for ${width}x${height}`);
-  }
-});
-
-test('getStealthBounds docks Mini Song Disc top-left and iPhone Small Notch top-center', () => {
-  const disp = { workArea: { x: 0, y: 0, width: 1920, height: 1040 } };
-  const disc = geom.getStealthBounds({ window: { hideStyle: 'disc' } }, disp);
-  assert.equal(disc.x, 12);
-  assert.equal(disc.y, 12);
-  assert.equal(disc.width, 54);
-  assert.equal(disc.height, 54);
-  assert.equal(disc.topRadius, 27);
-
-  const pill = geom.getStealthBounds({ window: { hideStyle: 'pill', notchStyle: 'island' } }, disp);
-  assert.equal(pill.width, 136);
-  assert.equal(pill.height, 32);
-  assert.equal(pill.x, Math.round((1920 - 136) / 2));
-  assert.equal(pill.y, 6);
-  assert.equal(DEFAULT_SETTINGS.window.hideStyle, 'disc');
 });
 
 test('Early Access v2.3 defaults, NSIS bitmaps, and zero-innerHTML renderer guard are enforced', () => {

@@ -44,7 +44,6 @@ async function run() {
     const settings = JSON.parse(fs.readFileSync(foundPath, 'utf8'));
     assert.equal(settings.window.dynamicIsland, true, 'Fresh PC must default to dynamicIsland: true');
     assert.equal(settings.window.alwaysOnTop, true, 'Fresh PC must default to alwaysOnTop: true');
-    assert.equal(settings.system.extensionId, '', 'Fresh PC must have empty extensionId (no hardcoded ID)');
     console.log('E2E Smoke Test PASSED: Electron booted cleanly on fresh userData with valid standalone defaults.');
   } finally {
     try { fs.rmSync(tmpUserData, { recursive: true, force: true }); } catch {}

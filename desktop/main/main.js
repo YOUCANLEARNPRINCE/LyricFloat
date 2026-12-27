@@ -16,13 +16,11 @@ const {
   shell
 } = require('electron');
 const { SettingsStore } = require('./settings-store');
-const { PipeServer } = require('./pipe-server');
 const { WsBridge } = require('./ws-bridge');
 const { CacheStore } = require('./cache-store');
 const { LyricsEngine } = require('./lyrics-engine');
 const { parseLrc, serializeLinesToLrc } = require('./lrc-parser');
 const { WinMediaBridge } = require('./win-media-bridge');
-const { ensureNativeHostRegistered, getNativeHostStatus, discoverExtensionIds } = require('./native-host-setup');
 const { buildContextMenu: buildTrayContextMenu } = require('./tray-manager');
 const { RadioService } = require('./radio-service');
 const { createUpdaterService } = require('./updater');
@@ -46,7 +44,7 @@ app.on('second-instance', () => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.showInactive();
   }
-  openSettingsWindow('vibe');
+  openSettingsWindow();
 });
 
 function writeDiagLog(message) {
@@ -67,32 +65,27 @@ let videoSessionConfigured = false;
 const videoIdCache = new Map();
 let tray = null;
 let settingsStore = null;
-let pipeServer = null;
 let wsBridge = null;
 let cacheStore = null;
 let lyricsEngine = null;
 let winMediaBridge = null;
 let radioService = null;
 let updaterService = null;
-let isCursorInsideIslandWidget = false;
 
 let currentTrackBaseKey = '';
 let currentTrackHadDuration = false;
 let lastIsPlaying = false;
 let isExpandedMode = false;
-let isHudEditMode = false;
 let isUserHidden = false;
-let hoveringUnlockBadge = false;
 let isNotchHovered = false;
 let isNotchDormant = false;
 let notchDormantTimer = null;
-let lastEffectiveIgnoreMouse = null;
-let hasCustomWindowShape = false;
+let currentLayout = null;
+let backdropView = null;
+let launchAtLoginSet = null;
+let shapeTimer = null;
 
-let morphAnimTimer = null;
-let moveSaveTimer = null;
 let dragAnchor = null;
-let resizeAnchor = null;
 
 let latestPlayback = null;
 let latestLyrics = null;
@@ -161,425 +154,158 @@ app.on('child-process-gone', (_event, details) => {
   writeDiagLog(`child-process-gone: ${JSON.stringify(details)}`);
 });
 
-function getDefaultPosition(width, height) {
-  return geom.getDefaultPosition(screen.getPrimaryDisplay(), width, height);
-}
-
-function isPointOnAnyDisplay(x, y, width, height) {
-  return geom.isPointOnAnyDisplay(screen.getAllDisplays(), x, y, width, height);
-}
-
-function getTargetDisplay(settings, fallbackBounds = null) {
-  const mode = settings && settings.window && settings.window.targetDisplayMode;
-  if (mode === 'active') {
-    try {
-      const pt = screen.getCursorScreenPoint();
-      return screen.getDisplayNearestPoint(pt) || screen.getPrimaryDisplay();
-    } catch {}
-  }
-  if (fallbackBounds) {
-    return screen.getDisplayMatching(fallbackBounds) || screen.getPrimaryDisplay();
-  }
-  return screen.getPrimaryDisplay();
-}
-
-function resolveWindowBounds(settings) {
-  const { targetW, targetH } = getTargetDimensions(settings);
+function getTargetDisplay(settings) {
   if (settings.window.dynamicIsland) {
-    const targetDisp = getTargetDisplay(settings);
-    const wa = targetDisp.workArea;
-    return {
-      x: wa.x + Math.round((wa.width - targetW) / 2),
-      y: wa.y + 6,
-      width: targetW,
-      height: targetH
-    };
+    return settings.window.targetDisplayMode === 'active'
+      ? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+      : screen.getPrimaryDisplay();
   }
-  const { x, y } = settings.window;
-  if (isPointOnAnyDisplay(x, y, targetW, targetH)) {
-    return { x, y, width: targetW, height: targetH };
-  }
-  const fallback = getDefaultPosition(targetW, targetH);
-  settingsStore.update({ window: { x: fallback.x, y: fallback.y, displayId: fallback.displayId } });
-  return { x: fallback.x, y: fallback.y, width: targetW, height: targetH };
+  return geom.findDisplayAt(screen.getAllDisplays(), settings.window.x, settings.window.y) || screen.getPrimaryDisplay();
 }
 
-function stopMorphAnimation() {
-  if (morphAnimTimer) {
-    clearInterval(morphAnimTimer);
-    morphAnimTimer = null;
-  }
+function getWidgetState() {
+  return {
+    expanded: isExpandedMode,
+    hidden: isUserHidden,
+    hovered: isNotchHovered,
+    dormant: isNotchDormant,
+    playing: lastIsPlaying
+  };
 }
 
-function isFixedIslandStage(settings) {
-  const s = settings || (settingsStore ? settingsStore.get() : null);
-  return geom.isFixedIslandStage(s, isHudEditMode, isUserHidden);
-}
+const SHAPE_SETTLE_MS = 700;
 
-function computeClampedTargetBounds(fromBounds, targetW, targetH, anchorCenter = false, settings = null) {
-  const activeSettings = settings || (settingsStore ? settingsStore.get() : null);
-  const display = getTargetDisplay(activeSettings, fromBounds);
-  return geom.computeClampedTargetBounds(display, fromBounds, targetW, targetH, anchorCenter, activeSettings, isHudEditMode, isUserHidden);
-}
+// Extra screen around the stage, so the rim can bend in what lies just outside it
+const BACKDROP_MARGIN = 48;
 
-function getEffectiveRadii(height, settings) {
-  const s = settings || (settingsStore ? settingsStore.get() : null);
-  return geom.getEffectiveRadii(height, s, isExpandedMode, isUserHidden);
-}
-
-function getEffectiveCornerRadius(height, settings) {
-  return getEffectiveRadii(height, settings).bottomRadius;
-}
-
-let deferredShapeTimer = null;
-
-function cancelDeferredShapeUpdate() {
-  if (deferredShapeTimer) {
-    clearTimeout(deferredShapeTimer);
-    deferredShapeTimer = null;
-  }
-}
-
-function scheduleWidgetShapeUpdate(delayMs, settings = null) {
-  cancelDeferredShapeUpdate();
-  if (!delayMs || delayMs <= 0) {
-    applyWidgetShape(0, 0, settings);
+/** Asks the Windows helper for the part of the screen behind the stage, or stops it. */
+function updateBackdrop(settings = settingsStore.get()) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const live = settings.appearance.liveGlass && Boolean(winMediaBridge && winMediaBridge.available);
+  // Leaves the player out of screen captures, so the glass never films itself
+  mainWindow.setContentProtection(live);
+  if (!live || !mainWindow.isVisible()) {
+    if (winMediaBridge) winMediaBridge.stopBackdrop();
+    if (!live && backdropView) {
+      backdropView = null;
+      mainWindow.webContents.send('glass:backdrop', null);
+    }
     return;
   }
-  deferredShapeTimer = setTimeout(() => {
-    deferredShapeTimer = null;
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    const s = settings || (settingsStore ? settingsStore.get() : null);
-    const b = mainWindow.getBounds();
-    applyWidgetShape(b.width, b.height, s);
-  }, delayMs);
+  const b = mainWindow.getBounds();
+  const d = screen.getDisplayMatching(b).bounds;
+  const x = Math.max(d.x, b.x - BACKDROP_MARGIN);
+  const y = Math.max(d.y, b.y - BACKDROP_MARGIN);
+  const w = Math.min(d.x + d.width, b.x + b.width + BACKDROP_MARGIN) - x;
+  const h = Math.min(d.y + d.height, b.y + b.height + BACKDROP_MARGIN) - y;
+  if (w <= 0 || h <= 0) return;
+  // Where the stage sits inside the captured picture, as fractions of it
+  backdropView = { x: (b.x - x) / w, y: (b.y - y) / h, w: b.width / w, h: b.height / h };
+  winMediaBridge.startBackdrop(screen.dipToScreenRect(mainWindow, { x, y, width: w, height: h }), { width: w, height: h });
 }
 
-function applyWidgetShape(width, height, settings = null) {
-  cancelDeferredShapeUpdate();
-  if (!mainWindow || mainWindow.isDestroyed() || typeof mainWindow.setShape !== 'function') return;
-  try {
-    const s = settings || (settingsStore ? settingsStore.get() : null);
-    if (isFixedIslandStage(s)) {
-      const card = geom.getIslandCardBounds(s, {
-        isExpandedMode,
-        isNotchDormant,
-        isNotchHovered,
-        lastIsPlaying
-      });
-      mainWindow.setShape(
-        geom.buildOffsetRoundedRectShape(card.x, card.y, card.width, card.height, card.topRadius, card.bottomRadius)
-      );
-      hasCustomWindowShape = true;
-      return;
-    }
-    const { topRadius, bottomRadius } = getEffectiveRadii(height, s);
-    mainWindow.setShape(geom.buildRoundedRectShape(width, height, topRadius, bottomRadius));
-    hasCustomWindowShape = true;
-  } catch {}
-}
-
-/**
- * Immediate resize (used during interactive slider scrubbing / corner dragging).
- */
-function resizeWidgetWindowImmediate(targetW, targetH, settings = null) {
+/** Recomputes the glass boxes, moves the stage if needed and lets the renderer spring there. */
+function applyLayout(settings = settingsStore.get()) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  stopMorphAnimation();
-  const bounds = mainWindow.getBounds();
-  const target = computeClampedTargetBounds(bounds, targetW, targetH, false, settings);
-  if (
-    bounds.x === target.x &&
-    bounds.y === target.y &&
-    bounds.width === target.width &&
-    bounds.height === target.height
-  ) {
-    applyWidgetShape(target.width, target.height, settings);
-    return;
-  }
-  // Never toggle setResizable() on Windows 11 (that causes Win32 DWM to repaint a ghost caption bar!)
-  mainWindow.setBounds(target);
-  applyWidgetShape(target.width, target.height, settings);
-  if (winMediaBridge && winMediaBridge.available) {
-    winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
-  }
-}
+  const state = getWidgetState();
+  const next = geom.getLayout(settings, state);
+  const origin = geom.getStageOrigin(settings, state, getTargetDisplay(settings));
+  const b = mainWindow.getBounds();
+  const moved = b.x !== origin.x || b.y !== origin.y || b.width !== next.stage.w || b.height !== next.stage.h;
 
-function appleSpringEase(t) {
-  if (t <= 0) return 0;
-  if (t >= 1) return 1;
-  // Critically damped cubic-quintic ease: zero overshoot so Win32 DWM never jitters
-  return 1 - Math.pow(1 - t, 3.5);
-}
+  // While the glass travels, the window shape covers both where it was and where it goes
+  const previous = currentLayout && !moved ? currentLayout : next;
+  currentLayout = next;
+  if (moved) mainWindow.setBounds({ ...origin, width: next.stage.w, height: next.stage.h });
+  mainWindow.setShape(geom.getWindowShape([previous, next]));
+  if (shapeTimer) clearTimeout(shapeTimer);
+  shapeTimer = setTimeout(() => {
+    shapeTimer = null;
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setShape(geom.getWindowShape([currentLayout]));
+  }, SHAPE_SETTLE_MS);
 
-/**
- * Apple Dynamic-Island style smooth window bounds morph between Mini <-> Full Player.
- */
-function animateWidgetMorph(targetW, targetH, durationMs = 240, settings = null) {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  stopMorphAnimation();
-
-  const startBounds = mainWindow.getBounds();
-  const endBounds = computeClampedTargetBounds(startBounds, targetW, targetH, true, settings);
-
-  if (
-    startBounds.x === endBounds.x &&
-    startBounds.y === endBounds.y &&
-    startBounds.width === endBounds.width &&
-    startBounds.height === endBounds.height
-  ) {
-    applyWidgetShape(endBounds.width, endBounds.height, settings);
-    return;
-  }
-
-  const startTime = Date.now();
-  let frame = 0;
-
-  morphAnimTimer = setInterval(() => {
-    if (!mainWindow || mainWindow.isDestroyed()) {
-      stopMorphAnimation();
-      return;
-    }
-
-    const elapsed = Date.now() - startTime;
-    const t = Math.min(1, elapsed / durationMs);
-    const ease = t >= 1 ? 1 : appleSpringEase(t);
-
-    const curX = Math.round(startBounds.x + (endBounds.x - startBounds.x) * ease);
-    const curY = Math.round(startBounds.y + (endBounds.y - startBounds.y) * ease);
-    const curW = Math.max(120, Math.round(startBounds.width + (endBounds.width - startBounds.width) * ease));
-    const curH = Math.max(32, Math.round(startBounds.height + (endBounds.height - startBounds.height) * ease));
-
-    mainWindow.setBounds({ x: curX, y: curY, width: curW, height: curH });
-    if (frame % 2 === 0 || t >= 1) {
-      applyWidgetShape(curW, curH, settings);
-    }
-    frame += 1;
-
-    if (t >= 1) {
-      stopMorphAnimation();
-    }
-  }, 16);
-}
-
-function getTargetDimensions(settings) {
-  const disp = (mainWindow && !mainWindow.isDestroyed() ? screen.getDisplayMatching(mainWindow.getBounds()) : null) || screen.getPrimaryDisplay();
-  return geom.getTargetDimensions(settings, disp, {
-    isExpandedMode,
-    isHudEditMode,
-    isUserHidden,
-    isNotchDormant,
-    isNotchHovered,
-    lastIsPlaying
-  });
-}
-
-function syncIgnoreMouseEvents(clickThrough) {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  const s = settingsStore ? settingsStore.get() : null;
-  const fixedStage = isFixedIslandStage(s);
-  // When Win32 setShape() clips the window strictly to the pill/card, OS hit-testing
-  // already passes clicks through the transparent margins with 0ms latency (no double-click drops).
-  const shouldIgnore =
-    (Boolean(clickThrough) && !hoveringUnlockBadge && !isHudEditMode) ||
-    (fixedStage && !hasCustomWindowShape && !isCursorInsideIslandWidget);
-  if (shouldIgnore === lastEffectiveIgnoreMouse) return;
-  lastEffectiveIgnoreMouse = shouldIgnore;
-
-  if (shouldIgnore) {
-    mainWindow.setIgnoreMouseEvents(true, { forward: true });
-  } else {
-    mainWindow.setIgnoreMouseEvents(false);
+  mainWindow.webContents.send('widget:layout', { ...next, jump: moved });
+  if (moved) {
+    updateBackdrop(settings);
+    if (winMediaBridge && winMediaBridge.available) winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
   }
 }
 
-function refreshNotchDormantTimer(settings) {
+function refreshNotchDormantTimer() {
   if (notchDormantTimer) {
     clearTimeout(notchDormantTimer);
     notchDormantTimer = null;
   }
-  const s = settings || (settingsStore ? settingsStore.get() : null);
-  const isIsland = Boolean(s && s.window && s.window.dynamicIsland);
-  if (!isIsland || isExpandedMode || lastIsPlaying || isNotchHovered) {
+  if (isExpandedMode || lastIsPlaying || isNotchHovered) {
     if (isNotchDormant) {
       isNotchDormant = false;
-      if (s) applyWindowSettings(s, { animateMorph: true });
+      applyLayout();
     }
     return;
   }
+  if (isNotchDormant) return;
   notchDormantTimer = setTimeout(() => {
     notchDormantTimer = null;
-    const cur = settingsStore ? settingsStore.get() : null;
-    if (cur && cur.window && cur.window.dynamicIsland && !isExpandedMode && !lastIsPlaying && !isNotchHovered) {
-      isNotchDormant = true;
-      applyWindowSettings(cur, { animateMorph: true });
-    }
+    isNotchDormant = true;
+    applyLayout();
   }, 20000);
-  if (notchDormantTimer.unref) notchDormantTimer.unref();
+  notchDormantTimer.unref();
 }
 
 function syncVisibility(settings) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  if (isUserHidden) {
-    // Stealth Hide Mode keeps the compact Song Disc or iPhone Small Notch visible on screen
-    if (!mainWindow.isVisible()) mainWindow.showInactive();
-    return;
-  }
-  const isSettingsOpen = Boolean(settingsWindow && !settingsWindow.isDestroyed());
-  if (isSettingsOpen || isHudEditMode) {
-    if (!mainWindow.isVisible()) mainWindow.showInactive();
-    return;
-  }
-
-  // Dynamic Island remains visible in dormant pill state instead of vanishing on pause (LF-005)
-  if (!settings.window.dynamicIsland && settings.window.hideWhenPaused && !lastIsPlaying && currentTrackBaseKey !== '') {
-    if (mainWindow.isVisible()) mainWindow.hide();
-  } else if (!mainWindow.isVisible()) {
-    mainWindow.showInactive();
-  }
+  const settingsOpen = Boolean(settingsWindow && !settingsWindow.isDestroyed());
+  const hide = settings.window.hideWhenPaused && !lastIsPlaying && !isExpandedMode && !settingsOpen && currentTrackBaseKey !== '';
+  if (hide === !mainWindow.isVisible()) return;
+  if (hide) mainWindow.hide();
+  else mainWindow.showInactive();
+  updateBackdrop(settings);
 }
 
-function applyWindowSettings(settings, { animateMorph = false, meta = null, liveScrub = false, prevSettings = null } = {}) {
+function applyWindowSettings(settings) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
+  applyLayout(settings);
 
-  const geomChanged =
-    !prevSettings ||
-    animateMorph ||
-    settings.window.width !== prevSettings.window.width ||
-    settings.window.height !== prevSettings.window.height ||
-    settings.window.dynamicIsland !== prevSettings.window.dynamicIsland ||
-    settings.window.notchStyle !== prevSettings.window.notchStyle ||
-    settings.window.hideStyle !== prevSettings.window.hideStyle ||
-    settings.window.shapePreset !== prevSettings.window.shapePreset ||
-    settings.window.targetDisplayMode !== prevSettings.window.targetDisplayMode ||
-    settings.appearance.borderRadius !== prevSettings.appearance.borderRadius ||
-    settings.lyrics.syncMode !== prevSettings.lyrics.syncMode;
+  const pinOnTop = settings.window.alwaysOnTop;
+  mainWindow.setAlwaysOnTop(pinOnTop, 'screen-saver', 1);
+  try {
+    mainWindow.setVisibleOnAllWorkspaces(pinOnTop, { visibleOnFullScreen: pinOnTop });
+  } catch {}
+  mainWindow.setIgnoreMouseEvents(settings.window.clickThrough);
+  updateBackdrop(settings);
+  syncVisibility(settings);
 
-  if (geomChanged) {
-    const { targetW, targetH } = getTargetDimensions(settings);
-    if (animateMorph) {
-      animateWidgetMorph(targetW, targetH, 320, settings);
-    } else {
-      resizeWidgetWindowImmediate(targetW, targetH, settings);
-    }
-  }
-
-  if (!liveScrub) {
-    const pinOnTop = Boolean(settings.window.alwaysOnTop);
-    mainWindow.setAlwaysOnTop(pinOnTop, 'screen-saver', 1);
+  if (app.isPackaged && settings.window.launchAtLogin !== launchAtLoginSet) {
+    launchAtLoginSet = settings.window.launchAtLogin;
     try {
-      mainWindow.setVisibleOnAllWorkspaces(pinOnTop, { visibleOnFullScreen: pinOnTop });
+      app.setLoginItemSettings({ openAtLogin: settings.window.launchAtLogin });
     } catch {}
-    if (pinOnTop && mainWindow.isVisible()) {
-      try { mainWindow.moveTop(); } catch {}
-    }
-    syncIgnoreMouseEvents(settings.window.clickThrough);
-    syncVisibility(settings);
-    if (winMediaBridge && winMediaBridge.available) {
-      winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
-    }
-
-    if (app.isPackaged) {
-      try {
-        app.setLoginItemSettings({ openAtLogin: Boolean(settings.window.launchAtLogin) });
-      } catch {}
-    }
   }
+  sendToUi('settings:updated', settings);
+  refreshTrayMenu();
+}
 
-  const outMeta = {
-    ...(meta || {}),
-    islandMetrics: geom.getIslandMetrics(settings)
-  };
-  mainWindow.webContents.send('settings:updated', settings, outMeta);
-  if (!liveScrub && settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.webContents.send('settings:updated', settings, outMeta);
-  }
-  if (!liveScrub) {
-    refreshTrayMenu();
+/** Sends to the player and, when it is open, Studio. */
+function sendToUi(channel, ...args) {
+  for (const win of [mainWindow, settingsWindow]) {
+    if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
   }
 }
 
 function setExpandedMode(expanded) {
-  const next = Boolean(expanded);
-  if (next === isExpandedMode) return;
-  isExpandedMode = next;
-  if (isExpandedMode && isHudEditMode) {
-    isHudEditMode = false;
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('widget:hud-edit-changed', false);
-    if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.webContents.send('widget:hud-edit-changed', false);
+  if (expanded === isExpandedMode) return;
+  isExpandedMode = expanded;
+  if (expanded && isUserHidden) {
+    isUserHidden = false;
+    sendToUi('widget:hidden-changed', false);
   }
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('widget:expanded-changed', isExpandedMode);
-  }
-  if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.webContents.send('widget:expanded-changed', isExpandedMode);
-  }
-  const curSettings = settingsStore.get();
-  if (isFixedIslandStage(curSettings) && mainWindow && !mainWindow.isDestroyed()) {
-    const b = mainWindow.getBounds();
-    const { targetW, targetH } = getTargetDimensions(curSettings);
-    if (b.width === targetW && b.height === targetH) {
-      if (isExpandedMode) {
-        // Opening: expand Win32 hit-mask immediately so CSS grows into it without clipping
-        applyWidgetShape(b.width, b.height, curSettings);
-      } else {
-        // Collapsing: let CSS shrink animation finish cleanly before tightening Win32 hit-mask
-        scheduleWidgetShapeUpdate(geom.getMorphMs(curSettings) + 20, curSettings);
-      }
-      refreshTrayMenu();
-      return;
-    }
-  }
-  applyWindowSettings(curSettings, { animateMorph: true });
+  sendToUi('widget:expanded-changed', expanded);
+  applyLayout();
+  refreshNotchDormantTimer();
+  refreshTrayMenu();
 }
 
-function setHudEditMode(active) {
-  isHudEditMode = Boolean(active);
-  if (isHudEditMode && isExpandedMode) {
-    setExpandedMode(false);
-  }
-  syncIgnoreMouseEvents(settingsStore.get().window.clickThrough);
-  syncVisibility(settingsStore.get());
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('widget:hud-edit-changed', isHudEditMode);
-  }
-  if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.webContents.send('widget:hud-edit-changed', isHudEditMode);
-  }
-  const curSettings = settingsStore.get();
-  if (isFixedIslandStage(curSettings) && mainWindow && !mainWindow.isDestroyed()) {
-    const b = mainWindow.getBounds();
-    const { targetW, targetH } = getTargetDimensions(curSettings);
-    if (b.width === targetW && b.height === targetH) {
-      applyWindowSettings(curSettings, { animateMorph: false });
-      return;
-    }
-  }
-  applyWindowSettings(curSettings, { animateMorph: true });
-}
-
-function snapWidgetToPreset(preset) {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  stopMorphAnimation();
-  const bounds = mainWindow.getBounds();
-  const display = screen.getDisplayMatching(bounds) || screen.getPrimaryDisplay();
-  const wa = display.workArea;
-  const pad = 24;
-
-  let x = bounds.x;
-  let y = bounds.y;
-
-  if (preset.includes('left')) x = wa.x + pad;
-  else if (preset.includes('center')) x = wa.x + Math.round((wa.width - bounds.width) / 2);
-  else if (preset.includes('right')) x = wa.x + wa.width - bounds.width - pad;
-
-  if (preset.includes('top')) y = wa.y + pad;
-  else if (preset.includes('bottom')) y = wa.y + wa.height - bounds.height - pad;
-
-  mainWindow.setPosition(x, y);
-  settingsStore.update({ window: { x, y, displayId: display.id } });
-}
-
-function openSettingsWindow(initialTab = 'vibe') {
+function openSettingsWindow(initialTab = 'player') {
   if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
     mainWindow.showInactive();
   }
@@ -820,55 +546,19 @@ function toggleVideoPlayerWindow() {
 
 function toggleClickThrough() {
   const current = settingsStore.get();
-  hoveringUnlockBadge = false;
-  const updated = settingsStore.update({
-    window: { clickThrough: !current.window.clickThrough }
-  });
-  applyWindowSettings(updated);
+  applyWindowSettings(settingsStore.update({ window: { clickThrough: !current.window.clickThrough } }));
 }
 
 function toggleWidgetVisibility(forceHidden = null) {
   const nextHidden = typeof forceHidden === 'boolean' ? forceHidden : !isUserHidden;
   if (nextHidden === isUserHidden) return;
   isUserHidden = nextHidden;
-
   if (isUserHidden && isExpandedMode) {
     isExpandedMode = false;
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('widget:expanded-changed', false);
-    }
-    if (settingsWindow && !settingsWindow.isDestroyed()) {
-      settingsWindow.webContents.send('widget:expanded-changed', false);
-    }
+    sendToUi('widget:expanded-changed', false);
   }
-  if (isUserHidden && isHudEditMode) {
-    isHudEditMode = false;
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('widget:hud-edit-changed', false);
-    }
-    if (settingsWindow && !settingsWindow.isDestroyed()) {
-      settingsWindow.webContents.send('widget:hud-edit-changed', false);
-    }
-  }
-
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('widget:hidden-changed', isUserHidden);
-  }
-  if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.webContents.send('widget:hidden-changed', isUserHidden);
-  }
-
-  const s = settingsStore ? settingsStore.get() : null;
-  if (s) {
-    applyWindowSettings(s, { animateMorph: false });
-  }
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    if (!mainWindow.isVisible()) mainWindow.showInactive();
-    if (s && s.window && s.window.alwaysOnTop) {
-      mainWindow.setAlwaysOnTop(true, 'screen-saver', 1);
-      try { mainWindow.moveTop(); } catch {}
-    }
-  }
+  sendToUi('widget:hidden-changed', isUserHidden);
+  applyLayout();
   refreshTrayMenu();
 }
 
@@ -888,26 +578,11 @@ function toggleSyncMode() {
   const updated = settingsStore.update({
     lyrics: { syncMode: nextMode }
   });
-  applyWindowSettings(updated, { animateMorph: true });
+  applyWindowSettings(updated);
 }
 
 function resetPosition() {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  stopMorphAnimation();
-  const s = settingsStore.get();
-  const [curW, curH] = mainWindow.getSize();
-  const primary = screen.getPrimaryDisplay();
-  const wa = primary.workArea;
-  if (s.window.dynamicIsland) {
-    const x = wa.x + Math.round((wa.width - curW) / 2);
-    const y = wa.y + 6;
-    mainWindow.setPosition(x, y);
-    return;
-  }
-  const x = Math.max(wa.x + 12, wa.x + wa.width - curW - 24);
-  const y = Math.max(wa.y + 12, wa.y + wa.height - curH - 24);
-  mainWindow.setPosition(x, y);
-  settingsStore.update({ window: { x, y, displayId: primary.id } });
+  applyWindowSettings(settingsStore.update({ window: { x: null, y: null } }));
 }
 
 function buildContextMenu() {
@@ -915,14 +590,12 @@ function buildContextMenu() {
   return buildTrayContextMenu({
     settings: s,
     isExpandedMode,
-    isHudEditMode,
     isUserHidden,
     onToggleExpand: () => setExpandedMode(!isExpandedMode),
     onToggleDynamicIsland: () => {
       const updated = settingsStore.update({ window: { dynamicIsland: !s.window.dynamicIsland } });
-      applyWindowSettings(updated, { animateMorph: true });
+      applyWindowSettings(updated);
     },
-    onToggleHudEdit: () => setHudEditMode(!isHudEditMode),
     onToggleSyncMode: toggleSyncMode,
     onOpenSettings: (tab) => openSettingsWindow(tab),
     onOpenWelcome: () => openWelcomeWindow(),
@@ -952,13 +625,14 @@ function broadcastLyricsLoaded(payload) {
 
 function createWindow() {
   const settings = settingsStore.get();
-  const bounds = resolveWindowBounds(settings);
+  const layout = geom.getLayout(settings, getWidgetState());
+  const origin = geom.getStageOrigin(settings, getWidgetState(), getTargetDisplay(settings));
 
   mainWindow = new BrowserWindow({
-    x: bounds.x,
-    y: bounds.y,
-    width: bounds.width,
-    height: bounds.height,
+    x: origin.x,
+    y: origin.y,
+    width: layout.stage.w,
+    height: layout.stage.h,
     frame: false,
     transparent: true,
     hasShadow: false,
@@ -997,25 +671,11 @@ function createWindow() {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     applyWindowSettings(settingsStore.get());
     mainWindow.showInactive();
+    updateBackdrop();
     if (winMediaBridge && winMediaBridge.available) {
       winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
     }
-  });
-
-  mainWindow.on('moved', () => {
-    if (morphAnimTimer) return;
-    if (settingsStore && settingsStore.get().window.dynamicIsland) return;
-    if (moveSaveTimer) clearTimeout(moveSaveTimer);
-    moveSaveTimer = setTimeout(() => {
-      if (!mainWindow || mainWindow.isDestroyed()) return;
-      if (settingsStore && settingsStore.get().window.dynamicIsland) return;
-      const [x, y] = mainWindow.getPosition();
-      const display = screen.getDisplayMatching(mainWindow.getBounds());
-      settingsStore.update(
-        { window: { x, y, displayId: display ? display.id : null } },
-        { debounce: true }
-      );
-    }, 250);
+    refreshNotchDormantTimer();
   });
 
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
@@ -1039,34 +699,15 @@ function createWindow() {
 }
 
 function collectHealthStatus() {
-  const s = settingsStore ? settingsStore.get() : null;
-  const extensionId = s && s.system ? s.system.extensionId : '';
-  const nativeHost = getNativeHostStatus({
-    extensionId,
-    localAppDataDir: process.env.LOCALAPPDATA,
-    appDir: __dirname,
-    isPackaged: app.isPackaged,
-    resourcesPath: process.resourcesPath
-  });
   return {
-    nativeHost,
-    winMedia: {
-      available: Boolean(winMediaBridge && winMediaBridge.available),
-      running: Boolean(winMediaBridge && winMediaBridge.proc),
-      smtcActive: Boolean(latestSmtcPayload && latestSmtcPayload.active),
-      smtcApp: latestSmtcPayload && latestSmtcPayload.sourceApp ? latestSmtcPayload.sourceApp : null,
-      audioVolume: latestSystemAudio.volume,
-      audioMuted: latestSystemAudio.muted
-    },
-    chromeConnected: isBrowserLive(),
-    wsBridgeClients: wsBridge ? wsBridge.clients.size : 0,
-    activeOrigin: activeMediaOrigin
+    extensionConnected: Boolean(wsBridge && wsBridge.clients.size > 0),
+    windowsMedia: Boolean(winMediaBridge && winMediaBridge.proc)
   };
 }
 
 function broadcastHealthUpdated() {
-  if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.webContents.send('health:updated', collectHealthStatus());
+  for (const win of [settingsWindow, welcomeWindow]) {
+    if (win && !win.isDestroyed()) win.webContents.send('health:updated', collectHealthStatus());
   }
 }
 
@@ -1077,36 +718,6 @@ function setupIpc() {
 
   ipcMain.handle('health:get', () => {
     return collectHealthStatus();
-  });
-
-  ipcMain.handle('health:discover-ext', () => {
-    const ids = discoverExtensionIds(process.env.LOCALAPPDATA);
-    if (ids.length > 0) {
-      const updated = settingsStore.update({ system: { extensionId: ids[0] } });
-      ensureNativeHostRegistered({
-        extensionId: updated.system.extensionId,
-        localAppDataDir: process.env.LOCALAPPDATA,
-        appDir: __dirname,
-        isPackaged: app.isPackaged,
-        resourcesPath: process.resourcesPath
-      });
-      broadcastHealthUpdated();
-    }
-    return { ids, health: collectHealthStatus() };
-  });
-
-  ipcMain.handle('ext:get-info', () => {
-    const extDir = getBundledExtensionDir({
-      isPackaged: app.isPackaged,
-      resourcesPath: process.resourcesPath,
-      appDir: __dirname
-    });
-    const browsers = detectInstalledBrowsers();
-    return {
-      extDir,
-      exists: fs.existsSync(path.join(extDir, 'manifest.json')),
-      browsers: Object.keys(browsers).filter((k) => Boolean(browsers[k]))
-    };
   });
 
   ipcMain.handle('ext:open-install-helper', (_event, browser) => {
@@ -1138,71 +749,20 @@ function setupIpc() {
     if (updaterService) updaterService.quitAndInstall();
   });
 
-  ipcMain.handle('health:repair-host', (_event, extIdInput) => {
-    const extId = typeof extIdInput === 'string' && extIdInput.trim()
-      ? extIdInput.trim()
-      : settingsStore.get().system.extensionId;
-    const updated = settingsStore.update({ system: { extensionId: extId } });
-    const res = ensureNativeHostRegistered({
-      extensionId: updated.system.extensionId,
-      localAppDataDir: process.env.LOCALAPPDATA,
-      appDir: __dirname,
-      isPackaged: app.isPackaged,
-      resourcesPath: process.resourcesPath
-    });
-    broadcastHealthUpdated();
-    return { ...res, health: collectHealthStatus() };
-  });
-
-  ipcMain.handle('settings:update', (event, patch) => {
+  const patchSettings = (patch) => {
     if (!patch || typeof patch !== 'object') return settingsStore.get();
-    if (patch.window && typeof patch.window.clickThrough === 'boolean') {
-      hoveringUnlockBadge = false;
-    }
-    const prev = settingsStore.get();
     const updated = settingsStore.update(patch, { debounce: true });
-    const needsMorph =
-      updated.window.dynamicIsland !== prev.window.dynamicIsland ||
-      (updated.lyrics.syncMode !== prev.lyrics.syncMode &&
-        (updated.lyrics.syncMode === 'spotify' || prev.lyrics.syncMode === 'spotify'));
-    applyWindowSettings(updated, { animateMorph: needsMorph, meta: { senderId: event.sender.id } });
-    if (patch.lyrics && typeof patch.lyrics.mediaSource === 'string') {
-      evaluateActiveMedia();
-    }
-    if (patch.window && typeof patch.window.soundTarget === 'string') {
-      evaluateActiveMedia();
-    }
+    applyWindowSettings(updated);
+    if (patch.lyrics || patch.window) evaluateActiveMedia();
     return updated;
-  });
+  };
+  ipcMain.handle('settings:update', (_event, patch) => patchSettings(patch));
+  // Same, without a reply: sliders send many of these
+  ipcMain.on('settings:patch', (_event, patch) => patchSettings(patch));
 
-  // Zero-latency synchronous fire-and-forget live patch channel
-  ipcMain.on('settings:patch-live', (event, patch, clientSeq) => {
-    if (!patch || typeof patch !== 'object') return;
-    if (patch.window && typeof patch.window.clickThrough === 'boolean') {
-      hoveringUnlockBadge = false;
-    }
-    const prev = settingsStore.get();
-    const updated = settingsStore.update(patch, { debounce: true });
-    const needsMorph =
-      updated.window.dynamicIsland !== prev.window.dynamicIsland ||
-      (updated.lyrics.syncMode !== prev.lyrics.syncMode &&
-        (updated.lyrics.syncMode === 'spotify' || prev.lyrics.syncMode === 'spotify'));
-    const hasHeavyWindowToggle =
-      updated.window.alwaysOnTop !== prev.window.alwaysOnTop ||
-      updated.window.clickThrough !== prev.window.clickThrough ||
-      updated.window.dynamicIsland !== prev.window.dynamicIsland ||
-      updated.window.notchStyle !== prev.window.notchStyle ||
-      updated.window.hideWhenPaused !== prev.window.hideWhenPaused ||
-      updated.window.launchAtLogin !== prev.window.launchAtLogin;
-    applyWindowSettings(updated, {
-      animateMorph: needsMorph,
-      liveScrub: !hasHeavyWindowToggle && !needsMorph,
-      prevSettings: prev,
-      meta: { senderId: event.sender.id, clientSeq }
-    });
-    if ((patch.lyrics && typeof patch.lyrics.mediaSource === 'string') || (patch.window && typeof patch.window.soundTarget === 'string')) {
-      evaluateActiveMedia();
-    }
+  ipcMain.on('widget:ready', () => {
+    if (currentLayout) mainWindow.webContents.send('widget:layout', { ...currentLayout, jump: true });
+    updateBackdrop();
   });
 
   ipcMain.handle('cache:clear', () => {
@@ -1218,7 +778,6 @@ function setupIpc() {
       lyrics: latestLyrics,
       audio: latestSystemAudio,
       expanded: isExpandedMode,
-      hudEdit: isHudEditMode,
       hidden: isUserHidden
     };
   });
@@ -1289,54 +848,16 @@ function setupIpc() {
     resetPosition();
   });
 
-  ipcMain.on('widget:snap-preset', (_event, preset) => {
-    if (typeof preset === 'string') {
-      snapWidgetToPreset(preset);
-    }
-  });
-
-  ipcMain.on('widget:hover-unlock', (_event, hovering) => {
-    hoveringUnlockBadge = Boolean(hovering);
-    if (settingsStore) {
-      syncIgnoreMouseEvents(settingsStore.get().window.clickThrough);
-    }
-  });
-
-  ipcMain.on('widget:island-pointer', (_event, inside) => {
-    const next = Boolean(inside);
-    if (next === isCursorInsideIslandWidget) return;
-    isCursorInsideIslandWidget = next;
-    if (settingsStore) {
-      syncIgnoreMouseEvents(settingsStore.get().window.clickThrough);
-    }
-  });
-
-  ipcMain.on('widget:notch-hover', (_event, hovering) => {
-    const next = Boolean(hovering);
-    if (next === isNotchHovered) return;
-    isNotchHovered = next;
-    const s = settingsStore ? settingsStore.get() : null;
-    if (!s || !s.window || !s.window.dynamicIsland || isExpandedMode) return;
-    if (isFixedIslandStage(s)) {
-      if (isNotchHovered && isNotchDormant) {
-        isNotchDormant = false;
-      }
-      // Growing on hover: open Win32 mask immediately; Shrinking on mouseleave: wait for the CSS morph
-      scheduleWidgetShapeUpdate(isNotchHovered ? 0 : geom.getMorphMs(s) + 20, s);
-      refreshNotchDormantTimer(s);
-      return;
-    }
-    if (isNotchHovered && isNotchDormant) {
-      isNotchDormant = false;
-    }
-    applyWindowSettings(s, { animateMorph: true });
-    refreshNotchDormantTimer(s);
+  ipcMain.on('widget:hover', (_event, hovering) => {
+    if (Boolean(hovering) === isNotchHovered) return;
+    isNotchHovered = Boolean(hovering);
+    if (!isExpandedMode && !isUserHidden) applyLayout();
+    refreshNotchDormantTimer();
   });
 
   ipcMain.on('widget:drag-start', (_event, screenX, screenY) => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) return;
-    stopMorphAnimation();
     const [winX, winY] = mainWindow.getPosition();
     dragAnchor = { winX, winY, screenX, screenY };
   });
@@ -1344,19 +865,23 @@ function setupIpc() {
   ipcMain.on('widget:drag-move', (_event, screenX, screenY) => {
     if (!dragAnchor || !mainWindow || mainWindow.isDestroyed()) return;
     if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) return;
-    const nextX = Math.round(dragAnchor.winX + (screenX - dragAnchor.screenX));
-    const nextY = Math.round(dragAnchor.winY + (screenY - dragAnchor.screenY));
-    mainWindow.setPosition(nextX, nextY);
+    mainWindow.setPosition(
+      Math.round(dragAnchor.winX + (screenX - dragAnchor.screenX)),
+      Math.round(dragAnchor.winY + (screenY - dragAnchor.screenY))
+    );
+    updateBackdrop();
   });
 
   ipcMain.on('widget:drag-end', () => {
     dragAnchor = null;
-    if (!mainWindow || mainWindow.isDestroyed() || isUserHidden) return;
-    const s = settingsStore ? settingsStore.get() : null;
-    if (s && s.window && s.window.dynamicIsland) {
-      const { targetW, targetH } = getTargetDimensions(s);
-      animateWidgetMorph(targetW, targetH, 280, s);
+    if (!mainWindow || mainWindow.isDestroyed() || !currentLayout) return;
+    if (!isUserHidden && !settingsStore.get().window.dynamicIsland) {
+      const [x, y] = mainWindow.getPosition();
+      const { main } = currentLayout;
+      settingsStore.update({ window: { x: Math.round(x + main.x + main.w / 2), y: y + main.y } }, { debounce: true });
     }
+    // The island and the disc live at fixed places and return to them
+    applyLayout();
   });
 
   ipcMain.on('widget:hide', () => {
@@ -1367,25 +892,6 @@ function setupIpc() {
     toggleWidgetVisibility();
   });
 
-  ipcMain.on('widget:resize-start', (_event, screenX, screenY) => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) return;
-    stopMorphAnimation();
-    const [startW, startH] = mainWindow.getSize();
-    resizeAnchor = { startW, startH, screenX, screenY };
-  });
-
-  ipcMain.on('widget:resize-move', (_event, screenX, screenY) => {
-    if (!resizeAnchor || !mainWindow || mainWindow.isDestroyed()) return;
-    if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) return;
-    const nextW = Math.min(700, Math.max(200, Math.round(resizeAnchor.startW + (screenX - resizeAnchor.screenX))));
-    const nextH = Math.min(260, Math.max(55, Math.round(resizeAnchor.startH + (screenY - resizeAnchor.screenY))));
-    if (!isExpandedMode) {
-      const updated = settingsStore.update({ window: { width: nextW, height: nextH } }, { debounce: true });
-      applyWindowSettings(updated);
-    }
-  });
-
   ipcMain.on('widget:set-expanded', (_event, expanded) => {
     setExpandedMode(Boolean(expanded));
   });
@@ -1394,12 +900,8 @@ function setupIpc() {
     setExpandedMode(!isExpandedMode);
   });
 
-  ipcMain.on('widget:toggle-hud-edit', () => {
-    setHudEditMode(!isHudEditMode);
-  });
-
   ipcMain.on('settings:open', (_event, tab) => {
-    openSettingsWindow(typeof tab === 'string' ? tab : 'vibe');
+    openSettingsWindow(typeof tab === 'string' ? tab : undefined);
   });
 
   ipcMain.on('app:complete-onboarding', () => {
@@ -1420,7 +922,6 @@ function setupIpc() {
     try {
       const s = settingsStore ? settingsStore.get() : null;
       const hasBrowserClient =
-        (pipeServer && pipeServer.clients.size > 0) ||
         (wsBridge && wsBridge.clients.size > 0);
       const hasSmtcSession = Boolean(latestSmtcPayload && latestSmtcPayload.active);
 
@@ -1436,11 +937,7 @@ function setupIpc() {
         radioCategory: (s && s.radio && s.radio.category) || 'english',
         latestDurationMs: (latestPlayback && latestPlayback.durationMs) || 0,
         sendToBrowser: (msg) => {
-          if (wsBridge && wsBridge.clients.size > 0) {
-            wsBridge.broadcast(msg);
-          } else if (pipeServer) {
-            pipeServer.broadcast(msg);
-          }
+          if (wsBridge) wsBridge.broadcast(msg);
         },
         sendToWinMedia: (cmd, val, dur) => {
           if (winMediaBridge && winMediaBridge.available) {
@@ -1621,9 +1118,8 @@ async function evaluateActiveMedia() {
     latestLyrics = null;
     if (lyricsEngine) lyricsEngine.cancelActive();
     syncVisibility(s);
-    if (wasPlaying && s.window && s.window.dynamicIsland && !isExpandedMode) {
-      applyWindowSettings(s, { animateMorph: true });
-    }
+    if (wasPlaying) applyLayout(s);
+    refreshNotchDormantTimer();
     if (wasConnected) {
       const disconnectMsg = { v: 1, type: 'PLAYER_DISCONNECTED' };
       mainWindow.webContents.send('playback:state', disconnectMsg);
@@ -1663,11 +1159,11 @@ async function evaluateActiveMedia() {
   const prevIsPlaying = lastIsPlaying;
   lastIsPlaying = Boolean(isPlaying);
   syncVisibility(s);
-  if (prevIsPlaying !== lastIsPlaying && s.window && s.window.dynamicIsland && !isExpandedMode) {
+  if (prevIsPlaying !== lastIsPlaying) {
     isNotchDormant = false;
-    applyWindowSettings(s, { animateMorph: true });
+    applyLayout(s);
   }
-  refreshNotchDormantTimer(s);
+  refreshNotchDormantTimer();
 
   const baseKey = `${String(artist).toLowerCase().trim()}|${String(title).toLowerCase().trim()}`;
   const hasDur = Number(durationMs) > 1000;
@@ -1688,7 +1184,7 @@ async function evaluateActiveMedia() {
   await fetchAndBroadcastTrackLyrics({ baseKey, title, artist, album, durationMs });
 }
 
-async function handlePipeMessage(msg, client) {
+async function handleBrowserMessage(msg, client) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
 
   if (msg.type === 'PLAYER_DISCONNECTED') {
@@ -1713,26 +1209,6 @@ app.whenReady().then(() => {
   settingsStore = new SettingsStore(userDataDir);
   const loadedSettings = settingsStore.load();
 
-  // Auto-harden Chrome & Edge native messaging registration on startup
-  try {
-    const hostStatus = getNativeHostStatus({
-      extensionId: loadedSettings.system.extensionId,
-      localAppDataDir: process.env.LOCALAPPDATA,
-      appDir: __dirname,
-      isPackaged: app.isPackaged,
-      resourcesPath: process.resourcesPath
-    });
-    if (!hostStatus.ok && hostStatus.hostExeExists) {
-      ensureNativeHostRegistered({
-        extensionId: loadedSettings.system.extensionId,
-        localAppDataDir: process.env.LOCALAPPDATA,
-        appDir: __dirname,
-        isPackaged: app.isPackaged,
-        resourcesPath: process.resourcesPath
-      });
-    }
-  } catch {}
-
   cacheStore = new CacheStore(userDataDir, {
     maxEntries: loadedSettings.lyrics.maxCacheEntries,
     cacheTtlDays: loadedSettings.lyrics.cacheTtlDays,
@@ -1745,15 +1221,8 @@ app.whenReady().then(() => {
   setupIpc();
   createWindow();
 
-  pipeServer = new PipeServer();
-  pipeServer.on('message', handlePipeMessage);
-  pipeServer.on('error', () => {
-    // Handled gracefully by PipeServer retry; prevent uncaughtException popup
-  });
-  pipeServer.start();
-
   wsBridge = new WsBridge();
-  wsBridge.on('message', handlePipeMessage);
+  wsBridge.on('message', handleBrowserMessage);
   wsBridge.on('error', () => {
     // Handled gracefully by WsBridge retry; prevent uncaughtException popup
   });
@@ -1773,6 +1242,11 @@ app.whenReady().then(() => {
       settingsWindow.webContents.send('audio:state', audioState);
     }
   });
+  winMediaBridge.on('backdrop', (jpeg) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('glass:backdrop', { jpeg, view: backdropView });
+  });
+  // The helper forgets what it was capturing when it restarts
+  winMediaBridge.on('started', () => updateBackdrop());
   winMediaBridge.on('smtc', (smtcState) => {
     latestSmtcPayload = smtcState;
     evaluateActiveMedia();
@@ -1843,7 +1317,7 @@ app.whenReady().then(() => {
   try {
     tray = new Tray(getAppIcon());
     tray.setToolTip('LyricFloat — Click for Studio');
-    tray.on('click', () => openSettingsWindow('vibe'));
+    tray.on('click', () => openSettingsWindow());
     refreshTrayMenu();
   } catch {}
 
@@ -1855,17 +1329,8 @@ app.whenReady().then(() => {
     });
   } catch {}
 
-  const ensureOnDisplay = () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    const current = settingsStore.get();
-    const [x, y] = mainWindow.getPosition();
-    if (!isPointOnAnyDisplay(x, y, current.window.width, current.window.height)) {
-      resetPosition();
-    }
-  };
-
-  screen.on('display-removed', ensureOnDisplay);
-  screen.on('display-metrics-changed', ensureOnDisplay);
+  screen.on('display-removed', () => applyLayout());
+  screen.on('display-metrics-changed', () => applyLayout());
 });
 
 let isAppQuitting = false;
@@ -1875,13 +1340,9 @@ app.on('before-quit', () => {
 
 app.on('will-quit', () => {
   isAppQuitting = true;
-  stopMorphAnimation();
   globalShortcut.unregisterAll();
   if (settingsStore) {
     settingsStore.flush();
-  }
-  if (pipeServer) {
-    pipeServer.stop();
   }
   if (wsBridge) {
     wsBridge.stop();
@@ -1897,13 +1358,13 @@ app.on('will-quit', () => {
   }
 });
 
-// Keep tray & named pipe server alive; only quit explicitly via Tray/Context Quit
+// Keep the tray alive; only quit explicitly via Tray/Context Quit
 app.on('window-all-closed', () => {
   if (!isAppQuitting && (!mainWindow || mainWindow.isDestroyed())) {
     writeDiagLog('window-all-closed fired unexpectedly; recreating mainWindow');
     setTimeout(() => {
       if (!isAppQuitting && (!mainWindow || mainWindow.isDestroyed())) {
-        createMainWindow();
+        createWindow();
       }
     }, 300);
   }

@@ -6,7 +6,6 @@ Reports/
 *.log
 .DS_Store
 desktop/bin/*.exe
-native-host/*.exe
 desktop/assets/icon.ico
 mobile/.gradle/
 mobile/app/build/

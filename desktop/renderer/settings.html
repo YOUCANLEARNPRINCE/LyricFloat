@@ -6,7 +6,7 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; connect-src 'none';"
   />
-  <title>LyricFloat Studio</title>
+  <title>LyricFloat Settings</title>
   <link rel="stylesheet" href="tokens.css" />
   <link rel="stylesheet" href="glass.css" />
   <style>
@@ -50,163 +50,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .studio-deck {
-      border-radius:22px;
-      background:var(--bg-surface);
-      overflow:hidden;
-      margin-bottom:22px;
-    }
-
-    .studio-preview-stage {
-      padding:24px 18px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      gap:22px;
-    }
-
-    .studio-preview-pill {
-      width:320px;
-      height:52px;
-      border-radius:999px;
-      padding:0 16px 0 10px;
-      display:flex;
-      align-items:center;
-      gap:12px;
-      background:rgba(255,255,255,0.12);
-      box-shadow:0 8px 22px rgba(0,0,0,0.24),inset 0 0 0 1px rgba(255,255,255,0.26),inset 0 1px 0 rgba(255,255,255,0.6);
-    }
-
-    .studio-preview-art {
-      width:32px;
-      height:32px;
-      border-radius:50%;
-      background:rgba(255,255,255,0.3);
-      flex-shrink:0;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-    }
-
-    .studio-preview-art::after {
-      content: "";
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #0b0d12;
-      border: 1.5px solid rgba(255, 255, 255, 0.55);
-    }
-
-    .studio-preview-art.squircle { border-radius: 8px; }
-    .studio-preview-art.squircle::after { display: none; }
-
-    .studio-hide-preview {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .studio-hide-chip {
-      height: 46px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .studio-hide-disc {
-      width:46px;
-      height:46px;
-      border-radius:50%;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      background:rgba(255,255,255,0.12);
-      box-shadow:0 8px 22px rgba(0,0,0,0.24),inset 0 0 0 1px rgba(255,255,255,0.26),inset 0 1px 0 rgba(255,255,255,0.6);
-    }
-
-    .studio-hide-disc-inner {
-      width:34px;
-      height:34px;
-      border-radius:50%;
-      background:rgba(255,255,255,0.3);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-    }
-
-    .studio-hide-disc-inner::after {
-      content: "";
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #0b0d12;
-      border: 1.5px solid rgba(255, 255, 255, 0.55);
-    }
-
-    .studio-hide-pill {
-      width:96px;
-      height:30px;
-      border-radius:999px;
-      padding:0 9px;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      background:rgba(255,255,255,0.12);
-      box-shadow:0 8px 22px rgba(0,0,0,0.24),inset 0 0 0 1px rgba(255,255,255,0.26),inset 0 1px 0 rgba(255,255,255,0.6);
-    }
-
-    .studio-hide-pill-dot {
-      width:16px;
-      height:16px;
-      border-radius:50%;
-      background:rgba(255,255,255,0.4);
-    }
-
-    .studio-hide-pill-bars {
-      display: flex;
-      align-items: flex-end;
-      gap: 2px;
-      height: 8px;
-    }
-
-    .studio-hide-pill-bars span {
-      width:2px;
-      background:#fff;
-      border-radius:999px;
-    }
-    .studio-hide-pill-bars span:nth-child(1) { height: 5px; }
-    .studio-hide-pill-bars span:nth-child(2) { height: 8px; }
-    .studio-hide-pill-bars span:nth-child(3) { height: 4px; }
-
-    .studio-hide-caption {
-      font-size:12px;
-      color:var(--text-secondary);
-    }
-
-    .bento-grid-4 {
-      display:grid;
-      grid-template-columns:repeat(4, 1fr);
-      padding:0 6px 14px;
-    }
-
-    .bento-kpi {
-      padding:0 14px;
-    }
-
-
-    .bento-kpi-lbl {
-      font-size:12px;
-      color:var(--text-secondary);
-    }
-
-    .bento-kpi-val {
-      font-size:14px;
-      font-weight:600;
-      margin-top:2px;
-    }
-
     .shell {
       position:relative;
       display:grid;
@@ -227,17 +70,6 @@
       padding:16px 10px 10px;
       background:rgba(255,255,255,0.07);
       box-shadow:0 10px 28px rgba(0,0,0,0.25),inset 0 0 0 1px rgba(255,255,255,0.2),inset 0 0 20px rgba(255,255,255,0.1),inset 0 12px 16px -12px rgba(255,255,255,0.5);
-    }
-
-    .nav-group-label {
-      font-size:12px;
-      font-weight:600;
-      color:var(--text-muted);
-      padding:12px 14px 4px;
-    }
-
-    .nav-group-label:first-child {
-      padding-top: 2px;
     }
 
     .brand {
@@ -303,8 +135,6 @@
     .nav-item[data-active="true"] {
       background:transparent;
     }
-
-
 
     .sidebar-now {
       margin-top:auto;
@@ -553,6 +383,8 @@
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 4px 12px rgba(0, 0, 0, 0.25);
     }
 
+    .btn-set { display: flex; gap: 6px; flex-shrink: 0; }
+
     .slider-val {
       width:56px;
       text-align:right;
@@ -605,13 +437,6 @@
       padding:3px;
     }
 
-    .seg-group.full {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: 1fr;
-      width: 100%;
-    }
-
     .seg-btn {
       position:relative;
       height:32px;
@@ -625,73 +450,6 @@
       font-weight:600;
       cursor:pointer;
       white-space:nowrap;
-    }
-
-
-
-    /* ================= Presets Grid ================= */
-    .preset-grid {
-      display:grid;
-      grid-template-columns:repeat(2, 1fr);
-      gap:10px;
-    }
-
-    .preset-card {
-      padding:14px 16px;
-      border:0;
-      border-radius:18px;
-      background:var(--bg-surface);
-      color:#fff;
-      font:inherit;
-      text-align:left;
-      cursor:pointer;
-      transition:transform 380ms var(--spring), background 180ms ease;
-    }
-
-    .preset-card:hover {
-      background:rgba(255,255,255,0.16);
-    }
-
-    .preset-card[data-active="true"] {
-      background:rgba(255,255,255,0.2);
-      box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.8);
-    }
-
-    .preset-name {
-      font-size:14px;
-      font-weight:600;
-    }
-
-    .preset-desc {
-      font-size:12.5px;
-      color:var(--text-secondary);
-      margin-top:2px;
-      line-height:1.4;
-    }
-
-    /* ================= Snap Grid + Color Swatches ================= */
-    .snap-grid {
-      display:grid;
-      grid-template-columns:repeat(3, 1fr);
-      gap:8px;
-      padding:14px;
-    }
-
-    .snap-btn {
-      border:0;
-      border-radius:999px;
-      color:#fff;
-      font:inherit;
-      font-weight:600;
-      cursor:pointer;
-      background:rgba(255,255,255,0.14);
-      transition:transform 380ms var(--spring), background 180ms ease;
-      height:34px;
-      font-size:13px;
-    }
-
-    .snap-btn:hover {
-      background:rgba(255,255,255,0.24);
     }
 
     .swatches {
@@ -735,37 +493,6 @@
     .health-dot.ok { background: var(--green); }
     .health-dot.warn { background: var(--amber); }
     .health-dot.err { background: var(--red); }
-
-    .mono-badge {
-      font-size:12.5px;
-      color:var(--text-secondary);
-    }
-
-    .input-row {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 10px 13px;
-      border-top: 1px solid var(--border);
-    }
-
-    .text-input {
-      flex:1;
-      min-width:0;
-      height:36px;
-      padding:0 16px;
-      border:0;
-      border-radius:999px;
-      background:var(--field);
-      color:#fff;
-      font:inherit;
-      font-size:13px;
-      outline:none;
-    }
-
-    .text-input:focus {
-      box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.7);
-    }
 
     .btn-primary {
       border:0;
@@ -855,8 +582,6 @@
       max-width: 310px;
     }
 
-    #btnItalic[data-active="true"] { background: rgba(255, 255, 255, 0.26); }
-
     /* The cover's light, painted once per song by ambient.js */
     .studio-light {
       position: fixed;
@@ -866,9 +591,7 @@
     }
 
     .btn-ghost:active,
-    .btn-primary:active,
-    .snap-btn:active { transform: scale(0.94); }
-    .preset-card:active { transform: scale(0.98); }
+    .btn-primary:active { transform: scale(0.94); }
 
     :is(button, .switch):focus-visible {
       outline: 2px solid #fff;
@@ -889,55 +612,34 @@
         <img class="brand-mark" src="../assets/logo-lf.svg" width="26" height="26" alt="" />
         <div>
           <div class="brand-name">LyricFloat</div>
-          <div class="brand-ver">Desktop Studio v2.3.1</div>
+          <div class="brand-ver">Version 2.3.1</div>
         </div>
       </div>
 
       <nav class="nav">
-        <div class="nav-group-label">Workspace</div>
-        <button class="nav-item" data-tab="vibe" data-active="true" type="button">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
-          </svg>
-          Presets &amp; Mode
-        </button>
-        <button class="nav-item" data-tab="glass" type="button">
+        <button class="nav-item" data-tab="player" data-active="true" type="button">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
           </svg>
-          Surface &amp; Glass
+          Player
         </button>
-        <button class="nav-item" data-tab="hud" type="button">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
-          </svg>
-          HUD Layout
-        </button>
-        <button class="nav-item" data-tab="style" type="button">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>
-          </svg>
-          Typography
-        </button>
-
-        <div class="nav-group-label">Playback &amp; System</div>
         <button class="nav-item" data-tab="lyrics" type="button">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
           </svg>
-          Lyrics Editor
+          Lyrics
         </button>
-        <button class="nav-item" data-tab="behavior" type="button">
+        <button class="nav-item" data-tab="music" type="button">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
           </svg>
-          System &amp; Health
+          Music
         </button>
-        <button class="nav-item" data-tab="legal" type="button">
+        <button class="nav-item" data-tab="about" type="button">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
-          About &amp; Legal
+          About
         </button>
       </nav>
 
@@ -949,22 +651,20 @@
           </svg>
         </div>
         <div class="sb-meta">
-          <div id="sb-song" class="sb-song">No Active Track</div>
-          <div id="sb-artist" class="sb-artist">Waiting for playback</div>
-          <div id="sb-source" class="sb-source">Nothing playing</div>
+          <div id="sb-song" class="sb-song">No song playing</div>
+          <div id="sb-artist" class="sb-artist"></div>
+          <div id="sb-source" class="sb-source"></div>
         </div>
       </div>
     </aside>
 
-    <!-- Main Content Column -->
     <main class="main">
       <header class="topbar">
-        <h1 class="page-title" id="pageTitle">Presets &amp; Mode</h1>
+        <h1 class="page-title" id="pageTitle">Player</h1>
         <div class="top-actions">
-          <button id="btnToggleHide" class="btn-ghost" title="Toggle Hide Mode (Ctrl+Shift+H)" type="button">Hide Mode</button>
-          <button id="btnToggleHudEdit" class="btn-ghost" type="button">Edit HUD</button>
-          <button id="btnToggleExpand" class="btn-ghost" type="button">Expand Player</button>
-          <button id="closeBtn" class="btn-ghost btn-icon" title="Close" type="button">
+          <button id="btnToggleHide" class="btn-ghost" type="button">Hide player</button>
+          <button id="btnToggleExpand" class="btn-ghost" type="button">Open player</button>
+          <button id="closeBtn" class="btn-ghost btn-icon" title="Close" aria-label="Close" type="button">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
@@ -973,605 +673,311 @@
       </header>
 
       <div class="scroll-pane">
-        <!-- TAB: PRESETS & MODE -->
-        <section id="tab-vibe" class="tab-pane">
-          <div class="studio-deck">
-            <div class="studio-preview-stage">
-              <div class="studio-preview-pill">
-                <div id="studio-preview-art" class="studio-preview-art"></div>
-                <div style="flex:1; min-width:0;">
-                  <div style="font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">And I can't get enough of this feeling</div>
-                  <div id="studio-preview-next" style="font-size:12px; color:rgba(255,255,255,0.78); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Waiting for the night to begin again</div>
-                </div>
-              </div>
-              <div class="studio-hide-preview">
-                <div class="studio-hide-chip">
-                  <div id="preview-hide-disc" class="studio-hide-disc">
-                    <div class="studio-hide-disc-inner"></div>
-                  </div>
-                  <div id="preview-hide-pill" class="studio-hide-pill" hidden>
-                    <div class="studio-hide-pill-dot"></div>
-                    <div class="studio-hide-pill-bars"><span></span><span></span><span></span></div>
-                  </div>
-                </div>
-                <span id="preview-hide-caption" class="studio-hide-caption">Hide: Song Disc</span>
-              </div>
-            </div>
-            <div class="bento-grid-4">
-              <div class="bento-kpi">
-                <div class="bento-kpi-lbl">Notch Shell</div>
-                <div id="bento-shell-val" class="bento-kpi-val">Island</div>
-              </div>
-              <div class="bento-kpi">
-                <div class="bento-kpi-lbl">Liquid Glass</div>
-                <div id="bento-theme-val" class="bento-kpi-val">Obsidian</div>
-              </div>
-              <div class="bento-kpi">
-                <div class="bento-kpi-lbl">Hide Style</div>
-                <div id="bento-hide-val" class="bento-kpi-val">Song Disc</div>
-              </div>
-              <div class="bento-kpi">
-                <div class="bento-kpi-lbl">Accent</div>
-                <div id="bento-accent-val" class="bento-kpi-val">Adaptive</div>
-              </div>
-            </div>
-          </div>
-
+        <section id="tab-player" class="tab-pane">
           <div class="section">
-            <div class="section-head">Display Shell &amp; Hide Mode</div>
+            <div class="section-head">Glass</div>
             <div class="card-group">
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">Dynamic Island Mode</div>
-                  <div class="row-desc">Pin compact notch pill to top-center and expand downward on double-click</div>
+                  <div class="row-title">Style</div>
+                  <div class="row-desc">Clear shows the most of what is behind it. Dark is the easiest to read.</div>
                 </div>
-                <div class="switch" id="sw-island" data-on="false"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Notch Shell Style</div>
-                  <div class="row-desc">Choose Floating Island capsule or Flush Top Notch hugging the top bezel</div>
-                </div>
-                <div class="seg-group" id="notchStyleGroup">
-                  <button class="seg-btn" data-notch-style="island" type="button">Floating Island</button>
-                  <button class="seg-btn" data-notch-style="flush" type="button">Flush Top</button>
+                <div class="seg-group" data-setting="appearance.glassStyle">
+                  <button class="seg-btn" data-value="clear" type="button">Clear</button>
+                  <button class="seg-btn" data-value="frosted" type="button">Frosted</button>
+                  <button class="seg-btn" data-value="dark" type="button">Dark</button>
                 </div>
               </div>
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">Notch Shape Preset</div>
-                  <div class="row-desc">Choose Pill Capsule, Squircle, Studio Sharp, or Custom Corner Radius</div>
+                  <div class="row-title">Live glass</div>
+                  <div class="row-desc">Bends what is really behind the player. While on, the player stays out of screenshots, recordings and screen sharing. Turn it off to colour the glass from the song's cover instead.</div>
                 </div>
-                <div class="seg-group" id="shapePresetGroup">
-                  <button class="seg-btn" data-shape-preset="capsule" type="button">Capsule</button>
-                  <button class="seg-btn" data-shape-preset="squircle" type="button">Squircle</button>
-                  <button class="seg-btn" data-shape-preset="sharp" type="button">Sharp</button>
-                  <button class="seg-btn" data-shape-preset="custom" type="button">Custom</button>
-                </div>
+                <button class="switch" data-setting="appearance.liveGlass" role="switch" aria-label="Live glass" type="button"></button>
               </div>
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">Min / Max Animation Feel</div>
-                  <div class="row-desc">Customize expand, collapse, and hover morph speed across the Notch</div>
+                  <div class="row-title">Size</div>
                 </div>
-                <div class="seg-group" id="animPresetGroup">
-                  <button class="seg-btn" data-anim-preset="crisp" type="button">Crisp</button>
-                  <button class="seg-btn" data-anim-preset="spring" type="button">Spring</button>
-                  <button class="seg-btn" data-anim-preset="cinema" type="button">Cinema</button>
-                  <button class="seg-btn" data-anim-preset="instant" type="button">Instant</button>
+                <div class="seg-group" data-setting="window.size">
+                  <button class="seg-btn" data-value="small" type="button">Small</button>
+                  <button class="seg-btn" data-value="medium" type="button">Medium</button>
+                  <button class="seg-btn" data-value="large" type="button">Large</button>
                 </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Hide Mode Style (Ctrl+Shift+H)</div>
-                  <div class="row-desc">Mini spinning song disc at top-left or compact iPhone notch — double-click to restore</div>
-                </div>
-                <div class="seg-group" id="hideStyleGroup">
-                  <button class="seg-btn" data-hide-style="disc" type="button">Mini Song Disc</button>
-                  <button class="seg-btn" data-hide-style="pill" type="button">iPhone Notch</button>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Liquid Glass Theme</div>
-                  <div class="row-desc">Switch surface tint &amp; specular rim palette across compact and expanded notch</div>
-                </div>
-                <div class="seg-group" id="glassThemeGroup">
-                  <button class="seg-btn" data-glass-theme="obsidian" type="button">Obsidian</button>
-                  <button class="seg-btn" data-glass-theme="crystal" type="button">Crystal</button>
-                  <button class="seg-btn" data-glass-theme="emerald" type="button">Emerald</button>
-                  <button class="seg-btn" data-glass-theme="sunset" type="button">Sunset</button>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Adaptive Album Accent</div>
-                  <div class="row-desc">Tint progress bar and waveform dynamically from current album cover</div>
-                </div>
-                <div class="switch" id="sw-adaptive-accent" data-on="true"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Owl Peekaboo Pet</div>
-                  <div class="row-desc">Minimal Owl hiding behind the top notch edge that periodically peeks out</div>
-                </div>
-                <div class="switch" id="sw-mini-pet" data-on="true"></div>
               </div>
             </div>
           </div>
-
           <div class="section">
-            <div class="section-head">Media Routing &amp; Audio</div>
+            <div class="section-head">Position</div>
             <div class="card-group">
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">Media Source</div>
-                  <div class="row-desc">Auto prefers Spotify Web when active, otherwise captures any Windows SMTC app</div>
+                  <div class="row-title">Keep at the top of the screen</div>
+                  <div class="row-desc">Off lets you drag the player anywhere.</div>
                 </div>
-                <div class="seg-group" id="mediaSourceGroup">
-                  <button class="seg-btn" data-media="auto" type="button">Auto</button>
-                  <button class="seg-btn" data-media="chrome" type="button">Spotify Web</button>
-                  <button class="seg-btn" data-media="smtc" type="button">Win Media</button>
-                  <button class="seg-btn" data-media="radio" type="button">24/7 Radio</button>
+                <button class="switch" data-setting="window.dynamicIsland" role="switch" aria-label="Keep at the top of the screen" type="button"></button>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Top edge</div>
+                  <div class="row-desc">Floating leaves a small gap. Attached grows out of the edge.</div>
+                </div>
+                <div class="seg-group" data-setting="window.notchStyle">
+                  <button class="seg-btn" data-value="island" type="button">Floating</button>
+                  <button class="seg-btn" data-value="flush" type="button">Attached</button>
                 </div>
               </div>
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">24/7 Auto-Play Radio</div>
-                  <div class="row-desc">Automatically stream live music on startup without Spotify or browser open</div>
+                  <div class="row-title">Screen</div>
+                  <div class="row-desc">Which screen the player uses when you have more than one.</div>
                 </div>
-                <div class="switch" id="sw-radio-247" data-on="false"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Radio Language Category</div>
-                  <div class="row-desc">Choose 24/7 station language</div>
-                </div>
-                <div class="seg-group" id="radioCategoryGroup">
-                  <button class="seg-btn" data-cat="english" type="button">English</button>
-                  <button class="seg-btn" data-cat="hindi" type="button">Hindi</button>
-                  <button class="seg-btn" data-cat="gujarati" type="button">Gujarati</button>
+                <div class="seg-group" data-setting="window.targetDisplayMode">
+                  <button class="seg-btn" data-value="primary" type="button">Main</button>
+                  <button class="seg-btn" data-value="active" type="button">Where the mouse is</button>
                 </div>
               </div>
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">Volume Slider Target</div>
-                  <div class="row-desc">Control Windows master output reliably everywhere, or Spotify Web tab volume</div>
+                  <div class="row-title">When hidden, show</div>
+                  <div class="row-desc">Ctrl+Shift+H hides the player and brings it back.</div>
                 </div>
-                <div class="seg-group" id="soundTargetGroup">
-                  <button class="seg-btn" data-target="system" type="button">System Volume</button>
-                  <button class="seg-btn" data-target="spotify" type="button">Spotify Tab</button>
+                <div class="seg-group" data-setting="window.hideStyle">
+                  <button class="seg-btn" data-value="disc" type="button">Song cover</button>
+                  <button class="seg-btn" data-value="pill" type="button">Small pill</button>
                 </div>
               </div>
             </div>
           </div>
-
           <div class="section">
-            <div class="section-head">Lyrics Sync Mode</div>
-            <div class="card-group" style="padding: 8px;">
-              <div class="seg-group full" id="vibeSyncGroup">
-                <button class="seg-btn" data-mode="word" type="button">Word-by-Word</button>
-                <button class="seg-btn" data-mode="line" type="button">Line-by-Line</button>
-                <button class="seg-btn" data-mode="spotify" type="button">Spotify Scroll</button>
+            <div class="section-head">Behaviour</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Stay above other windows</div>
+                </div>
+                <button class="switch" data-setting="window.alwaysOnTop" role="switch" aria-label="Stay above other windows" type="button"></button>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Let clicks pass through</div>
+                  <div class="row-desc">Ctrl+Shift+L turns this on and off.</div>
+                </div>
+                <button class="switch" data-setting="window.clickThrough" role="switch" aria-label="Let clicks pass through" type="button"></button>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Hide while paused</div>
+                </div>
+                <button class="switch" data-setting="window.hideWhenPaused" role="switch" aria-label="Hide while paused" type="button"></button>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Start with Windows</div>
+                </div>
+                <button class="switch" data-setting="window.launchAtLogin" role="switch" aria-label="Start with Windows" type="button"></button>
               </div>
             </div>
-          </div>
 
-          <div class="section">
-            <div class="section-head">Quick Appearance Presets</div>
-            <div class="preset-grid" id="vibeGrid">
-              <button class="preset-card" data-preset="pill" type="button">
-                <div class="preset-name">Floating Pill</div>
-                <div class="preset-desc">Balanced frosted glass pill with clean single-line sweep</div>
-              </button>
-              <button class="preset-card" data-preset="player" type="button">
-                <div class="preset-name">Full Player Card</div>
-                <div class="preset-desc">Expanded media bar with cover art, seek scrubber, and volume</div>
-              </button>
-              <button class="preset-card" data-preset="vinyl" type="button">
-                <div class="preset-name">Spinning Vinyl HUD</div>
-                <div class="preset-desc">Circular album disc, inline track metadata, and cyan highlight</div>
-              </button>
-              <button class="preset-card" data-preset="smoked" type="button">
-                <div class="preset-name">Smoked Graphite</div>
-                <div class="preset-desc">High-contrast dark surface for bright wallpapers and browsers</div>
-              </button>
-              <button class="preset-card" data-preset="lens" type="button">
-                <div class="preset-name">Minimal Clear Lens</div>
-                <div class="preset-desc">Low-opacity centered subtitle lens with distraction-free glass</div>
-              </button>
+            <div class="action-row">
+              <button id="resetBtn" class="btn-ghost" type="button">Reset player settings</button>
             </div>
           </div>
         </section>
 
-        <!-- TAB: SURFACE & GLASS -->
-        <section id="tab-glass" class="tab-pane" hidden>
-          <div class="section">
-            <div class="section-head">Material & Blur</div>
-            <div class="card-group">
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Dark Smoked Surface</div>
-                  <div class="row-desc">Use dark obsidian glass tint instead of bright translucent frost</div>
-                </div>
-                <div class="switch" id="sw-dark-tint" data-on="true"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Backdrop Frost Blur</div>
-                  <div class="row-desc">Softens artwork and background detail behind the widget</div>
-                </div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="frost" data-min="0" data-max="24" data-step="1">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-frost"></div></div>
-                    <div class="hairline-thumb" id="thumb-frost"></div>
-                  </div>
-                  <span class="slider-val" id="val-frost">14 px</span>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Surface Tint Opacity</div>
-                  <div class="row-desc">Controls dark/light fill density behind text</div>
-                </div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="tint" data-min="0" data-max="0.9" data-step="0.02">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-tint"></div></div>
-                    <div class="hairline-thumb" id="thumb-tint"></div>
-                  </div>
-                  <span class="slider-val" id="val-tint">62%</span>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Ambient Artwork Wash</div>
-                  <div class="row-desc">Blends dominant album cover hues softly inside the capsule</div>
-                </div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="ambient" data-min="0" data-max="1" data-step="0.02">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-ambient"></div></div>
-                    <div class="hairline-thumb" id="thumb-ambient"></div>
-                  </div>
-                  <span class="slider-val" id="val-ambient">45%</span>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Specular Edge Rim</div>
-                  <div class="row-desc">Top & perimeter glass edge highlight intensity</div>
-                </div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="rim" data-min="0" data-max="1" data-step="0.02">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-rim"></div></div>
-                    <div class="hairline-thumb" id="thumb-rim"></div>
-                  </div>
-                  <span class="slider-val" id="val-rim">72%</span>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Corner Radius</div>
-                  <div class="row-desc">From crisp card corners to full capsule rounding</div>
-                </div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="radius" data-min="8" data-max="60" data-step="1">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-radius"></div></div>
-                    <div class="hairline-thumb" id="thumb-radius"></div>
-                  </div>
-                  <span class="slider-val" id="val-radius">22 px</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB: HUD LAYOUT -->
-        <section id="tab-hud" class="tab-pane" hidden>
-          <div class="section">
-            <div class="section-head">Dimensions & Padding</div>
-            <div class="card-group">
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Widget Width</div>
-                </div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="width" data-min="220" data-max="680" data-step="2">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-width"></div></div>
-                    <div class="hairline-thumb" id="thumb-width"></div>
-                  </div>
-                  <span class="slider-val" id="val-width">330 px</span>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Widget Height</div>
-                </div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="height" data-min="55" data-max="240" data-step="1">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-height"></div></div>
-                    <div class="hairline-thumb" id="thumb-height"></div>
-                  </div>
-                  <span class="slider-val" id="val-height">90 px</span>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Inner Horizontal Padding</div>
-                </div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="padx" data-min="8" data-max="28" data-step="1">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-padx"></div></div>
-                    <div class="hairline-thumb" id="thumb-padx"></div>
-                  </div>
-                  <span class="slider-val" id="val-padx">16 px</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-head">Mini HUD Blocks</div>
-            <div class="card-group">
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Show Cover Artwork</div></div>
-                <div class="switch" id="sw-mini-art" data-on="false"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Spinning Vinyl Disc Style</div></div>
-                <div class="switch" id="sw-vinyl" data-on="false"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Show Track Title & Artist</div></div>
-                <div class="switch" id="sw-mini-meta" data-on="false"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Show Mini Progress Line</div></div>
-                <div class="switch" id="sw-mini-bar" data-on="true"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-head">Screen Anchor Position</div>
-            <div class="card-group">
-              <div class="snap-grid">
-                <button class="snap-btn" data-snap="top-left" type="button">Top Left</button>
-                <button class="snap-btn" data-snap="top-center" type="button">Top Center</button>
-                <button class="snap-btn" data-snap="top-right" type="button">Top Right</button>
-                <button class="snap-btn" data-snap="bottom-left" type="button">Bottom Left</button>
-                <button class="snap-btn" data-snap="bottom-center" type="button">Bottom Center</button>
-                <button class="snap-btn" data-snap="bottom-right" type="button">Bottom Right</button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB: TYPOGRAPHY -->
-        <section id="tab-style" class="tab-pane" hidden>
-          <div class="section">
-            <div class="section-head">Font & Alignment</div>
-            <div class="card-group">
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Font Family</div></div>
-                <div class="seg-group" id="fontPresetGroup">
-                  <button class="seg-btn" data-font="sans" type="button">Sans</button>
-                  <button class="seg-btn" data-font="rounded" type="button">Round</button>
-                  <button class="seg-btn" data-font="serif" type="button">Serif</button>
-                  <button class="seg-btn" data-font="mono" type="button">Mono</button>
-                  <button class="seg-btn" id="btnItalic" type="button">Italic</button>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Text Alignment</div></div>
-                <div class="seg-group" id="alignGroup">
-                  <button class="seg-btn" data-align="left" type="button">Left</button>
-                  <button class="seg-btn" data-align="center" type="button">Center</button>
-                  <button class="seg-btn" data-align="right" type="button">Right</button>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Active Lyric Highlight</div></div>
-                <div class="swatches" id="colorSwatches">
-                  <button class="swatch" data-color="#FFFFFF" style="background:#FFFFFF" title="White" type="button"></button>
-                  <button class="swatch" data-color="#38BDF8" style="background:#38BDF8" title="Sky Blue" type="button"></button>
-                  <button class="swatch" data-color="#4ADE80" style="background:#4ADE80" title="Spotify Green" type="button"></button>
-                  <button class="swatch" data-color="#FACC15" style="background:#FACC15" title="Warm Gold" type="button"></button>
-                  <button class="swatch" data-color="#F472B6" style="background:#F472B6" title="Rose" type="button"></button>
-                  <input type="color" id="customColor" value="#FFFFFF" title="Custom Color" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-head">Sizing, Glow & Sync</div>
-            <div class="card-group">
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Font Size</div></div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="font" data-min="11" data-max="32" data-step="1">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-font"></div></div>
-                    <div class="hairline-thumb" id="thumb-font"></div>
-                  </div>
-                  <span class="slider-val" id="val-font">16 px</span>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Font Weight</div></div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="weight" data-min="400" data-max="800" data-step="100">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-weight"></div></div>
-                    <div class="hairline-thumb" id="thumb-weight"></div>
-                  </div>
-                  <span class="slider-val" id="val-weight">600</span>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Active Line Glow</div></div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="glow" data-min="0" data-max="1" data-step="0.05">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-glow"></div></div>
-                    <div class="hairline-thumb" id="thumb-glow"></div>
-                  </div>
-                  <span class="slider-val" id="val-glow">30%</span>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Timing Offset</div>
-                  <div class="row-desc">Negative shifts lyrics earlier; positive delays</div>
-                </div>
-                <div class="slider-control">
-                  <div class="hairline-slider" data-slider="offset" data-min="-5000" data-max="5000" data-step="50">
-                    <div class="hairline-track"><div class="hairline-fill" id="fill-offset"></div></div>
-                    <div class="hairline-thumb" id="thumb-offset"></div>
-                  </div>
-                  <span class="slider-val" id="val-offset">0 ms</span>
-                </div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Show Previous Lyric Line</div></div>
-                <div class="switch" id="sw-prev" data-on="false"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Show Next Preview Line</div></div>
-                <div class="switch" id="sw-next" data-on="true"></div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB: LYRICS EDITOR -->
         <section id="tab-lyrics" class="tab-pane" hidden>
-          <div class="editor-bar">
-            <div>
-              <div class="row-title" id="ed-track-title">No track playing</div>
-              <div class="row-desc" id="ed-track-sub">Edit timestamps and lyrics; saves apply live</div>
-            </div>
-          </div>
-          <div class="editor-tools">
-            <button id="stampBtn" class="btn-ghost" type="button">+ [00:00.00]</button>
-            <button id="convertToLineBtn" class="btn-ghost" type="button">Word Tags -> Lines</button>
-            <button id="saveLyricsBtn" class="btn-ghost" type="button">Apply Now</button>
-            <button id="refetchLyricsBtn" class="btn-ghost" type="button">Restore LRCLIB</button>
-          </div>
-          <textarea id="lrcInput" class="lrc-textarea" spellcheck="false" placeholder="[00:12.40] Paste or edit synced LRC lyrics here..."></textarea>
-        </section>
-
-        <!-- TAB: SYSTEM & HEALTH -->
-        <section id="tab-behavior" class="tab-pane" hidden>
           <div class="section">
-            <div class="section-head">1-Click Browser Extension Setup (Bundled · Zero ZIP)</div>
+            <div class="section-head">Display</div>
             <div class="card-group">
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title">Instant Bundled Extension</div>
-                  <div class="row-desc" id="desc-ext-helper">Opens browser extensions page + ready-to-drop extension folder (path copied automatically).</div>
+                  <div class="row-title">Follow the song by</div>
                 </div>
-                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                  <button class="btn-primary ext-helper-btn" data-browser="chrome" type="button">Chrome</button>
+                <div class="seg-group" data-setting="lyrics.syncMode">
+                  <button class="seg-btn" data-value="word" type="button">Word</button>
+                  <button class="seg-btn" data-value="line" type="button">Line</button>
+                  <button class="seg-btn" data-value="spotify" type="button">Scrolling</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Next line</div>
+                  <div class="row-desc">Shows the coming line in the open player.</div>
+                </div>
+                <button class="switch" data-setting="appearance.showNextLine" role="switch" aria-label="Next line" type="button"></button>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Text size</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-setting="appearance.fontSize" data-min="11" data-max="24" data-step="1" aria-label="Text size">
+                    <div class="hairline-track"><div class="hairline-fill"></div></div>
+                    <div class="hairline-thumb"></div>
+                  </div>
+                  <span class="slider-val"></span>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Alignment</div>
+                </div>
+                <div class="seg-group" data-setting="appearance.textAlign">
+                  <button class="seg-btn" data-value="left" type="button">Left</button>
+                  <button class="seg-btn" data-value="center" type="button">Centre</button>
+                  <button class="seg-btn" data-value="right" type="button">Right</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Lyric colour</div>
+                </div>
+                <div class="swatches" id="colorSwatches">
+                  <button class="swatch" data-color="#FFFFFF" style="background:#FFFFFF" title="White" aria-label="White" type="button"></button>
+                  <button class="swatch" data-color="#38BDF8" style="background:#38BDF8" title="Sky blue" aria-label="Sky blue" type="button"></button>
+                  <button class="swatch" data-color="#4ADE80" style="background:#4ADE80" title="Green" aria-label="Green" type="button"></button>
+                  <button class="swatch" data-color="#FACC15" style="background:#FACC15" title="Gold" aria-label="Gold" type="button"></button>
+                  <button class="swatch" data-color="#F472B6" style="background:#F472B6" title="Rose" aria-label="Rose" type="button"></button>
+                  <input id="customColor" type="color" aria-label="Custom colour" />
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Timing</div>
+                  <div class="row-desc">Move lyrics earlier or later when they don't match the song.</div>
+                </div>
+                <div class="slider-control">
+                  <div class="hairline-slider" data-setting="lyrics.timingOffsetMs" data-min="-3000" data-max="3000" data-step="50" aria-label="Timing">
+                    <div class="hairline-track"><div class="hairline-fill"></div></div>
+                    <div class="hairline-thumb"></div>
+                  </div>
+                  <span class="slider-val"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-head">Edit this song</div>
+          <div class="editor-bar">
+              <div>
+                <div class="row-title" id="ed-track-title">No song playing</div>
+                <div class="row-desc" id="ed-track-sub">Changes show in the player as you type</div>
+              </div>
+            </div>
+            <div class="editor-tools">
+              <button id="stampBtn" class="btn-ghost" type="button">+ [00:00.00]</button>
+              <button id="convertToLineBtn" class="btn-ghost" type="button">Remove word times</button>
+              <button id="saveLyricsBtn" class="btn-ghost" type="button">Save</button>
+              <button id="refetchLyricsBtn" class="btn-ghost" type="button">Restore original</button>
+            </div>
+            <textarea id="lrcInput" class="lrc-textarea" spellcheck="false" placeholder="[00:12.40] Paste or edit synced LRC lyrics here..."></textarea>
+          </div>
+        </section>
+
+        <section id="tab-music" class="tab-pane" hidden>
+          <div class="section">
+            <div class="section-head">Music</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Get songs from</div>
+                  <div class="row-desc">Automatic follows whichever is playing.</div>
+                </div>
+                <div class="seg-group" data-setting="lyrics.mediaSource">
+                  <button class="seg-btn" data-value="auto" type="button">Automatic</button>
+                  <button class="seg-btn" data-value="chrome" type="button">Browser</button>
+                  <button class="seg-btn" data-value="smtc" type="button">Windows apps</button>
+                  <button class="seg-btn" data-value="radio" type="button">Radio</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Volume controls</div>
+                  <div class="row-desc">What the player's volume slider changes.</div>
+                </div>
+                <div class="seg-group" data-setting="window.soundTarget">
+                  <button class="seg-btn" data-value="system" type="button">Whole PC</button>
+                  <button class="seg-btn" data-value="spotify" type="button">Song only</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-head">Radio</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Play radio when nothing else is on</div>
+                </div>
+                <button class="switch" data-setting="radio.enabled247" role="switch" aria-label="Play radio when nothing else is on" type="button"></button>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Language</div>
+                </div>
+                <div class="seg-group" data-setting="radio.category">
+                  <button class="seg-btn" data-value="english" type="button">English</button>
+                  <button class="seg-btn" data-value="hindi" type="button">Hindi</button>
+                  <button class="seg-btn" data-value="gujarati" type="button">Gujarati</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-head">Connections</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title"><span class="health-dot" id="dot-ext"></span>Browser extension</div>
+                  <div class="row-desc" id="desc-ext">Checking</div>
+                </div>
+                <div class="btn-set">
+                  <button class="btn-ghost ext-helper-btn" data-browser="chrome" type="button">Chrome</button>
                   <button class="btn-ghost ext-helper-btn" data-browser="edge" type="button">Edge</button>
                   <button class="btn-ghost ext-helper-btn" data-browser="brave" type="button">Brave</button>
                   <button class="btn-ghost ext-helper-btn" data-browser="firefox" type="button">Firefox</button>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-head">Native Pipeline Diagnostics</div>
-            <div class="card-group">
               <div class="setting-row">
                 <div class="row-info">
-                  <div class="row-title"><span class="health-dot" id="dot-host"></span>Chrome / Edge Native Messaging Host</div>
-                  <div class="row-desc" id="desc-host">Checking registry & executable status...</div>
-                </div>
-                <span class="mono-badge" id="badge-host">--</span>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title"><span class="health-dot" id="dot-smtc"></span>Windows Universal Media (SMTC) & CoreAudio</div>
-                  <div class="row-desc" id="desc-smtc">Checking helper process...</div>
-                </div>
-                <span class="mono-badge" id="badge-smtc">--</span>
-              </div>
-              <div class="input-row">
-                <input id="extIdInput" class="text-input" type="text" maxlength="32" spellcheck="false" placeholder="Chrome Extension ID (32 lowercase a-p chars)" />
-                <button id="discoverExtBtn" class="btn-ghost" type="button">Auto-Detect ID</button>
-                <button id="repairHostBtn" class="btn-primary" type="button">Register / Repair Host</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-head">Updates &amp; Display Target</div>
-            <div class="card-group">
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Automatic Delta Updates</div>
-                  <div class="row-desc" id="desc-update-state">Silent background updates on quit, VLC-style prompt, or manual</div>
-                </div>
-                <div class="seg-group" id="autoUpdateGroup">
-                  <button class="seg-btn" data-update-mode="silent" type="button">Silent</button>
-                  <button class="seg-btn" data-update-mode="prompt" type="button">Ask First</button>
-                  <button class="seg-btn" data-update-mode="manual" type="button">Manual</button>
+                  <div class="row-title"><span class="health-dot" id="dot-media"></span>Windows media apps</div>
+                  <div class="row-desc" id="desc-media">Checking</div>
                 </div>
               </div>
-              <div class="setting-row" id="rowInstallUpdate" hidden>
-                <div class="row-info">
-                  <div class="row-title" id="lblUpdateReady">Update Ready to Install</div>
-                  <div class="row-desc">Downloaded &amp; SHA-512 verified — restarts cleanly with your settings kept</div>
-                </div>
-                <button id="btnInstallUpdate" class="btn-primary" type="button">Restart &amp; Update</button>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Notch Target Display</div>
-                  <div class="row-desc">Anchor Dynamic Island &amp; Song Disc to Primary monitor or Active cursor monitor</div>
-                </div>
-                <div class="seg-group" id="targetDisplayGroup">
-                  <button class="seg-btn" data-display-mode="primary" type="button">Primary</button>
-                  <button class="seg-btn" data-display-mode="active" type="button">Active Monitor</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-head">Window Behavior</div>
-            <div class="card-group">
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Always on Top</div></div>
-                <div class="switch" id="sw-top" data-on="true"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info">
-                  <div class="row-title">Lock Click-Through</div>
-                  <div class="row-desc">Let mouse clicks pass through widget (shortcut: Ctrl+Shift+L)</div>
-                </div>
-                <div class="switch" id="sw-click" data-on="false"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Hide When Paused</div></div>
-                <div class="switch" id="sw-hide-paused" data-on="false"></div>
-              </div>
-              <div class="setting-row">
-                <div class="row-info"><div class="row-title">Launch on Windows Startup</div></div>
-                <div class="switch" id="sw-startup" data-on="false"></div>
-              </div>
-            </div>
-
-            <div class="action-row">
-              <button id="btnOpenLogs" class="btn-ghost" type="button">Open Logs</button>
-              <button id="btnCheckUpdates" class="btn-ghost" type="button">Check Updates</button>
-              <button id="resetPosBtn" class="btn-ghost" type="button">Reset Defaults</button>
-              <button id="clearCacheBtn" class="btn-ghost" type="button">Clear Cache</button>
             </div>
           </div>
         </section>
 
-        <!-- TAB: ABOUT & LEGAL -->
-        <section id="tab-legal" class="tab-pane" hidden>
+        <section id="tab-about" class="tab-pane" hidden>
+          <div class="section">
+            <div class="section-head">Updates</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Install updates</div>
+                  <div class="row-desc" id="desc-update-state">Checking</div>
+                </div>
+                <div class="seg-group" data-setting="system.autoUpdateMode">
+                  <button class="seg-btn" data-value="silent" type="button">Automatically</button>
+                  <button class="seg-btn" data-value="prompt" type="button">Ask first</button>
+                  <button class="seg-btn" data-value="manual" type="button">Only when I check</button>
+                </div>
+              </div>
+              <div class="setting-row" id="rowInstallUpdate" hidden>
+                <div class="row-info">
+                  <div class="row-title" id="lblUpdateReady">Update ready</div>
+                  <div class="row-desc">Restarts LyricFloat and keeps your settings.</div>
+                </div>
+                <button id="btnInstallUpdate" class="btn-primary" type="button">Restart and update</button>
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button id="btnCheckUpdates" class="btn-ghost" type="button">Check for updates</button>
+              <button id="btnOpenLogs" class="btn-ghost" type="button">Open logs</button>
+              <button id="clearCacheBtn" class="btn-ghost" type="button">Clear saved lyrics</button>
+            </div>
+          </div>
           <div class="section">
             <div class="section-head">Copyright & Ownership</div>
             <div class="card-group">
@@ -1580,7 +986,6 @@
                   <div class="row-title">LyricFloat v2.3.1</div>
                   <div class="row-desc">Copyright (c) 2026 PrinceVadukul. All Rights Reserved.</div>
                 </div>
-                <span class="mono-badge">PROPRIETARY</span>
               </div>
               <div class="setting-row">
                 <div class="row-info">
@@ -1594,6 +999,12 @@
           <div class="section">
             <div class="section-head">Privacy Policy</div>
             <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Live glass</div>
+                  <div class="row-desc">With live glass on, the player reads the small part of the screen behind it to bend it. Those pictures stay in memory on your PC and are never saved or sent.</div>
+                </div>
+              </div>
               <div class="setting-row">
                 <div class="row-info">
                   <div class="row-title">100% Local Playback & Audio Processing</div>
@@ -1624,8 +1035,7 @@
       </div>
 
       <footer class="footer">
-        <span id="statusMsg">Ready</span>
-        <span>Double-click widget to expand</span>
+        <span id="statusMsg" role="status"></span>
       </footer>
     </main>
   </div>

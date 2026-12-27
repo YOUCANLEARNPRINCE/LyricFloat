@@ -1,6 +1,5 @@
 'use strict';
 
-const HOST_NAME = 'com.lyricfloat.host';
 const WS_URL = 'ws://127.0.0.1:29741';
 const SUPPORTED_URLS = [
   'https://open.spotify.com/*',
@@ -15,11 +14,9 @@ const POPUP_COMMANDS = ['PREV', 'TOGGLE_PLAY', 'NEXT'];
 let ws = null;
 let wsConnected = false;
 let wsKeepaliveTimer = null;
-let nativePort = null;
 let reconnectTimer = null;
 let reconnectDelayMs = 1000;
 let activeMediaTabId = null;
-let nativeElectronConnected = false;
 let lastTrackSummary = null;
 
 // Web pages reach this worker through the content script, so check who is asking
@@ -95,48 +92,13 @@ function connectWebSocket() {
   }
 }
 
-function connectNativeHost() {
-  if (nativePort) return;
-  if (!chrome.runtime || typeof chrome.runtime.connectNative !== 'function') return;
-
-  try {
-    nativePort = chrome.runtime.connectNative(HOST_NAME);
-    reconnectDelayMs = 1000;
-
-    nativePort.onMessage.addListener((msg) => {
-      if (msg && msg.type === 'HOST_STATUS') {
-        nativeElectronConnected = Boolean(msg.electronConnected);
-      } else if (msg && msg.type === 'HOST_ERROR') {
-        console.warn('[LyricFloat] Native host error:', msg.error);
-      } else {
-        forwardCommandToActiveTab(msg);
-      }
-    });
-
-    nativePort.onDisconnect.addListener(() => {
-      const errMsg = chrome.runtime.lastError ? chrome.runtime.lastError.message : 'disconnected';
-      console.warn('[LyricFloat] Native port disconnected:', errMsg);
-      nativePort = null;
-      nativeElectronConnected = false;
-      scheduleReconnect();
-    });
-  } catch (err) {
-    console.error('[LyricFloat] Failed to connect native host:', err);
-    nativePort = null;
-    scheduleReconnect();
-  }
-}
-
 function scheduleReconnect() {
   if (reconnectTimer) return;
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
     reconnectDelayMs = Math.min(5000, reconnectDelayMs * 2);
     chrome.tabs.query({ url: SUPPORTED_URLS }, (tabs) => {
-      if (tabs && tabs.length > 0) {
-        connectWebSocket();
-        if (!wsConnected) connectNativeHost();
-      }
+      if (tabs && tabs.length > 0) connectWebSocket();
     });
   }, reconnectDelayMs);
 }
@@ -153,36 +115,20 @@ function postToDesktop(message) {
       wsConnected = false;
     }
   }
-
-  if (!nativePort) {
-    connectNativeHost();
-  }
-  if (nativePort) {
-    try {
-      nativePort.postMessage(message);
-    } catch {
-      nativePort = null;
-      scheduleReconnect();
-    }
-  }
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message && message.type === 'GET_STATUS') {
     sendResponse({
       wsConnected,
-      nativePortOpen: Boolean(nativePort),
-      electronConnected: wsConnected || nativeElectronConnected,
       hasMediaTab: activeMediaTabId !== null,
       lastTrack: lastTrackSummary
     });
     return;
   }
 
-  if (message && message.type === 'RECONNECT_NATIVE') {
+  if (message && message.type === 'RECONNECT') {
     connectWebSocket();
-    if (!nativePort) connectNativeHost();
-    postToDesktop({ v: 1, type: 'LAUNCH_APP', sentAt: Date.now() });
     sendResponse({ ok: true });
     return;
   }
