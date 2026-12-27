@@ -81,6 +81,7 @@ let isNotchHovered = false;
 let isNotchDormant = false;
 let notchDormantTimer = null;
 let currentLayout = null;
+let glassTrail = [];
 let backdropView = null;
 let launchAtLoginSet = null;
 let shapeTimer = null;
@@ -213,15 +214,17 @@ function applyLayout(settings = settingsStore.get()) {
   const b = mainWindow.getBounds();
   const moved = b.x !== origin.x || b.y !== origin.y || b.width !== next.stage.w || b.height !== next.stage.h;
 
-  // While the glass travels, the window shape covers both where it was and where it goes
-  const previous = currentLayout && !moved ? currentLayout : next;
+  // While the glass travels, the window shape covers everywhere it has been since it last rested
+  if (moved) glassTrail = [];
+  glassTrail.push(next);
   currentLayout = next;
   if (moved) mainWindow.setBounds({ ...origin, width: next.stage.w, height: next.stage.h });
-  mainWindow.setShape(geom.getWindowShape([previous, next]));
+  mainWindow.setShape(geom.getWindowShape(glassTrail));
   if (shapeTimer) clearTimeout(shapeTimer);
   shapeTimer = setTimeout(() => {
     shapeTimer = null;
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setShape(geom.getWindowShape([currentLayout]));
+    glassTrail = [currentLayout];
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setShape(geom.getWindowShape(glassTrail));
   }, SHAPE_SETTLE_MS);
 
   mainWindow.webContents.send('widget:layout', { ...next, jump: moved });
@@ -603,7 +606,10 @@ function buildContextMenu() {
     onToggleClickThrough: toggleClickThrough,
     onToggleAlwaysOnTop: toggleAlwaysOnTop,
     onResetPosition: resetPosition,
-    onQuit: () => app.quit()
+    onQuit: () => {
+      writeDiagLog('quit chosen from the menu');
+      app.quit();
+    }
   });
 }
 
@@ -1336,6 +1342,7 @@ app.whenReady().then(() => {
 
 let isAppQuitting = false;
 app.on('before-quit', () => {
+  writeDiagLog('quitting');
   isAppQuitting = true;
 });
 
