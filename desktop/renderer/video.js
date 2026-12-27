@@ -2,6 +2,7 @@
 
 (function () {
   const titleEl = document.getElementById('vidTitle');
+  const artistEl = document.getElementById('vidArtist');
   const frameEl = document.getElementById('vidFrame');
   const emptyEl = document.getElementById('vidEmpty');
   const emptyTextEl = document.getElementById('emptyText');
@@ -26,9 +27,17 @@
   }
 
   function updateMuteButton() {
-    if (!btnMute) return;
-    btnMute.textContent = isMuted ? '🔇' : '🔊';
-    btnMute.title = isMuted ? 'Unmute Video Audio' : 'Mute Video Audio (avoid echo with Spotify)';
+    document.getElementById('icoMuted').toggleAttribute('hidden', !isMuted);
+    document.getElementById('icoSound').toggleAttribute('hidden', isMuted);
+    btnMute.title = isMuted ? 'Turn on video sound' : 'Mute the video, so it does not echo your music app';
+    btnMute.setAttribute('aria-label', isMuted ? 'Turn on video sound' : 'Mute video');
+  }
+
+  function updatePlayButton(isPlaying) {
+    document.getElementById('icoPlay').toggleAttribute('hidden', isPlaying);
+    document.getElementById('icoPause').toggleAttribute('hidden', !isPlaying);
+    btnPlay.title = isPlaying ? 'Pause' : 'Play';
+    btnPlay.setAttribute('aria-label', btnPlay.title);
   }
 
   function loadVideoEmbed(vidId, startSec) {
@@ -44,8 +53,10 @@
     if (!payload || !payload.title) return;
     activeTrack = payload;
     const key = `${payload.artist || ''}|${payload.title || ''}|${payload.url || ''}`;
-    titleEl.textContent = payload.artist ? `${payload.title} — ${payload.artist}` : payload.title;
-    btnPlay.textContent = payload.isPlaying ? '❚❚' : '▶';
+    titleEl.textContent = payload.title;
+    artistEl.textContent = payload.artist || '';
+    artistEl.hidden = !payload.artist;
+    updatePlayButton(Boolean(payload.isPlaying));
 
     if (key === lastTrackKey) return;
     lastTrackKey = key;
@@ -61,7 +72,7 @@
     frameEl.removeAttribute('src');
     frameEl.hidden = true;
     emptyEl.hidden = false;
-    emptyTextEl.textContent = `Finding music video for ${titleEl.textContent}...`;
+    emptyTextEl.textContent = `Finding the video for ${payload.title}`;
 
     if (window.lyricFloatAPI && window.lyricFloatAPI.resolveVideoTrack) {
       try {
@@ -75,10 +86,11 @@
     }
 
     if (seq !== resolveSeq) return;
-    emptyTextEl.textContent = `Could not auto-embed video for ${titleEl.textContent}. Click below to open on YouTube.`;
+    emptyTextEl.textContent = `No video found for ${payload.title}.`;
   }
 
   updateMuteButton();
+  window.LyricGlass.followArtwork(document.getElementById('vidLight'));
 
   btnPrev.addEventListener('click', () => window.lyricFloatAPI.sendMediaCommand('PREV'));
   btnPlay.addEventListener('click', () => window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY'));

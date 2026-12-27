@@ -8,6 +8,7 @@
   />
   <title>LyricFloat Studio</title>
   <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="glass.css" />
   <style>
     :root {
       --bg-app:#1c2230;
@@ -24,7 +25,6 @@
       --amber:#ffc56b;
       --red:#ff9b93;
       --field:rgba(0,0,0,0.28);
-      --spring:linear(0, 0.071, 0.229, 0.415, 0.593, 0.742, 0.858, 0.939, 0.992, 1.022, 1.035, 1.038, 1.035, 1.029, 1.021, 1.015, 1.009, 1.005, 1.002, 1);
     }
 
     * {
@@ -865,23 +865,6 @@
       height: 100%;
     }
 
-    /* The selected item is one piece of glass that slides between choices */
-    .glass-thumb {
-      position: absolute;
-      top: 0;
-      left: 0;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.2);
-      box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.34),
-        inset 0 1px 0 rgba(255, 255, 255, 0.6),
-        0 3px 10px rgba(0, 0, 0, 0.22);
-      pointer-events: none;
-    }
-    .glass-thumb.is-ready {
-      transition: transform 480ms var(--spring), width 480ms var(--spring);
-    }
-
     .btn-ghost:active,
     .btn-primary:active,
     .snap-btn:active { transform: scale(0.94); }
@@ -1649,6 +1632,7 @@
 
   <script src="sync-engine.js"></script>
   <script src="ambient.js"></script>
+  <script src="glass.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

@@ -8,12 +8,22 @@
   const artCards = document.querySelectorAll('#artGroup .opt-card');
   const hostStatusEl = document.getElementById('hostStatus');
 
+  const selectCard = (cards, isChosen) => {
+    cards.forEach((c) => {
+      const chosen = isChosen(c);
+      c.classList.toggle('active', chosen);
+      c.setAttribute('aria-pressed', String(chosen));
+      if (chosen) window.LyricGlass.slideThumb(c.parentElement, c);
+    });
+  };
   const syncShellCards = () => {
-    shellCards.forEach((c) => c.classList.toggle('active', c.dataset.shell === selectedShell));
+    selectCard(shellCards, (c) => c.dataset.shell === selectedShell);
   };
   const syncArtCards = () => {
-    artCards.forEach((c) => c.classList.toggle('active', c.dataset.art === selectedArt));
+    selectCard(artCards, (c) => c.dataset.art === selectedArt);
   };
+
+  window.LyricGlass.followArtwork(document.getElementById('welcomeLight'));
 
   shellCards.forEach((c) => {
     c.addEventListener('click', () => {
@@ -31,14 +41,14 @@
 
   async function runHostCheck() {
     if (!window.lyricFloatAPI || !window.lyricFloatAPI.discoverExtensionIds) return;
-    hostStatusEl.textContent = 'Detecting Chrome / Edge extension...';
+    hostStatusEl.textContent = 'Checking your browser';
     const res = await window.lyricFloatAPI.discoverExtensionIds();
     if (res && Array.isArray(res.ids) && res.ids.length > 0) {
-      hostStatusEl.textContent = `Auto-detected LyricFloat Extension (${res.ids[0].slice(0, 8)}...) • Ready`;
+      hostStatusEl.textContent = 'Installed and ready';
     } else if (res && res.health && res.health.nativeHost && res.health.nativeHost.ok) {
-      hostStatusEl.textContent = 'WebSocket + Native Host ready (Spotify, YouTube, SoundCloud)';
+      hostStatusEl.textContent = 'Ready for Spotify, YouTube and SoundCloud';
     } else {
-      hostStatusEl.textContent = 'WebSocket Bridge ready • Windows Media & Radio work immediately';
+      hostStatusEl.textContent = 'Not found yet. Install it to use Spotify or YouTube in your browser.';
     }
   }
 
@@ -62,14 +72,14 @@
   const btnInstallExt = document.getElementById('btnInstallExt');
   if (btnInstallExt && window.lyricFloatAPI && window.lyricFloatAPI.openExtensionHelper) {
     btnInstallExt.addEventListener('click', async () => {
-      btnInstallExt.textContent = 'Opening...';
+      btnInstallExt.textContent = 'Opening';
       const res = await window.lyricFloatAPI.openExtensionHelper('auto');
       if (res && res.ok) {
-        btnInstallExt.textContent = 'Folder Opened';
-        hostStatusEl.textContent = `Opened ${res.extensionsUrl} & bundled extension folder (path copied) — drag folder in with Developer mode ON.`;
+        btnInstallExt.textContent = 'Opened';
+        hostStatusEl.textContent = 'Turn on Developer mode in the page that opened, then drag the LyricFloat folder into it.';
       } else {
-        btnInstallExt.textContent = '1-Click Install';
-        hostStatusEl.textContent = (res && res.error) || 'Could not open bundled extension folder.';
+        btnInstallExt.textContent = 'Install';
+        hostStatusEl.textContent = (res && res.error) || 'The extension folder could not be opened.';
       }
     });
   }

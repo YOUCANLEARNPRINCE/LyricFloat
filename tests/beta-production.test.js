@@ -94,6 +94,18 @@ test('window-geometry buildRoundedRectShape, getEffectiveRadii, and isFixedIslan
   assert.ok(clipped.every((r) => r.y >= 6 && r.x >= 24 && r.x + r.width <= 504));
 });
 
+test('small windows load the shared glass files and every id their scripts use', () => {
+  const read = (rel) => fs.readFileSync(path.join(__dirname, '../desktop/renderer', rel), 'utf8');
+  for (const name of ['welcome', 'search', 'video']) {
+    const html = read(`${name}.html`);
+    for (const file of ['glass.css', 'ambient.js', 'glass.js']) assert.ok(html.includes(`"${file}"`), `${name}.html missing ${file}`);
+    assert.ok(html.includes('@media (prefers-reduced-motion: reduce)'));
+    for (const m of read(`${name}.js`).matchAll(/getElementById\('([^']+)'\)/g)) {
+      assert.ok(html.includes(`id="${m[1]}"`), `${name}.html missing id="${m[1]}"`);
+    }
+  }
+});
+
 test('all welcome.js getElementById targets exist in welcome.html', () => {
   const html = fs.readFileSync(path.join(__dirname, '../desktop/renderer/welcome.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '../desktop/renderer/welcome.js'), 'utf8');

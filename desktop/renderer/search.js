@@ -4,13 +4,19 @@
   const inputEl = document.getElementById('qsInput');
   const goBtn = document.getElementById('qsGo');
   const closeBtn = document.getElementById('qsClose');
-  const platBtns = Array.from(document.querySelectorAll('#qsPlatforms .plat'));
+  const platGroupEl = document.getElementById('qsPlatforms');
+  const platBtns = Array.from(platGroupEl.querySelectorAll('.plat'));
 
   let selectedPlatform = 'spotify';
 
   function setPlatform(plat) {
     selectedPlatform = plat || 'spotify';
-    platBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.plat === selectedPlatform));
+    platBtns.forEach((b) => {
+      const isActive = b.dataset.plat === selectedPlatform;
+      b.classList.toggle('is-active', isActive);
+      b.setAttribute('aria-pressed', String(isActive));
+      if (isActive) window.LyricGlass.slideThumb(platGroupEl, b);
+    });
   }
 
   function closeWindow() {
@@ -40,6 +46,9 @@
       inputEl.focus();
     });
   });
+
+  setPlatform(selectedPlatform);
+  window.LyricGlass.followArtwork(document.getElementById('qsLight'));
 
   goBtn.addEventListener('click', submit);
   closeBtn.addEventListener('click', closeWindow);

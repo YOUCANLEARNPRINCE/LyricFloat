@@ -637,13 +637,13 @@ function openWelcomeWindow() {
   }
 
   welcomeWindow = new BrowserWindow({
-    width: 516,
-    height: 456,
+    width: 560,
+    height: 600,
     resizable: false,
     maximizable: false,
     minimizable: true,
     frame: false,
-    backgroundColor: '#090b10',
+    backgroundColor: '#1c2230',
     title: 'Welcome to LyricFloat',
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
@@ -709,10 +709,11 @@ function toggleQuickSearchWindow(forceOpen = null) {
   const current = settingsStore ? settingsStore.get() : null;
   const display = getTargetDisplay(current);
   const wa = display.workArea;
-  const winW = 460;
-  const winH = 114;
+  // Includes the margin the shadow needs
+  const winW = 540;
+  const winH = 162;
   const x = Math.round(wa.x + (wa.width - winW) / 2);
-  const y = Math.round(wa.y + 68);
+  const y = Math.round(wa.y + 60);
 
   searchWindow = new BrowserWindow({
     x,
@@ -768,7 +769,7 @@ function toggleVideoPlayerWindow() {
   const display = getTargetDisplay(current);
   const wa = display.workArea;
   const winW = 420;
-  const winH = 276;
+  const winH = 288;
   const x = Math.max(wa.x + 16, wa.x + wa.width - winW - 20);
   const y = wa.y + 20;
 
@@ -782,7 +783,7 @@ function toggleVideoPlayerWindow() {
     frame: false,
     resizable: true,
     alwaysOnTop: true,
-    backgroundColor: '#0a0c11',
+    backgroundColor: '#1c2230',
     title: 'LyricFloat Mini Video',
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),

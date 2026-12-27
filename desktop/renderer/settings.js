@@ -275,21 +275,7 @@ function selectTab(tabName) {
 function syncGlassThumbs() {
   for (const group of document.querySelectorAll('.nav, .seg-group')) {
     const active = group.querySelector('.nav-item[data-active="true"], .seg-btn[data-active="true"]:not(#btnItalic)');
-    let thumb = group.querySelector('.glass-thumb');
-    if (!active || active.offsetWidth === 0) {
-      if (thumb && !active) thumb.remove();
-      continue;
-    }
-    const isNew = !thumb;
-    if (isNew) {
-      thumb = document.createElement('div');
-      thumb.className = 'glass-thumb';
-      group.prepend(thumb);
-    }
-    thumb.style.width = `${active.offsetWidth}px`;
-    thumb.style.height = `${active.offsetHeight}px`;
-    thumb.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
-    if (isNew) requestAnimationFrame(() => thumb.classList.add('is-ready'));
+    window.LyricGlass.slideThumb(group, active);
   }
 }
 new MutationObserver(syncGlassThumbs).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-active'] });

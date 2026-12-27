@@ -1,0 +1,60 @@
+/* Shared by Studio and the welcome, search and video windows */
+:root {
+  --spring: linear(0, 0.071, 0.229, 0.415, 0.593, 0.742, 0.858, 0.939, 0.992, 1.022, 1.035, 1.038, 1.035, 1.029, 1.021, 1.015, 1.009, 1.005, 1.002, 1);
+}
+
+/* The selected item is one piece of glass that slides between choices */
+.glass-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 3px 10px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+.glass-thumb.is-ready {
+  transition: transform 480ms var(--spring), width 480ms var(--spring);
+}
+
+/* The song's cover, painted small and blurred, lights the whole window */
+.window-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  /* Mixed with the dark window behind it so small white text stays readable */
+  opacity: 0.6;
+}
+
+.round-btn,
+.pill-btn {
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 380ms var(--spring), background 180ms ease;
+}
+.round-btn { display: grid; place-items: center; padding: 0; }
+.pill-btn { height: 34px; padding: 0 15px; }
+.round-btn:hover,
+.pill-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.round-btn:active,
+.pill-btn:active { transform: scale(0.94); }
+.pill-btn.is-primary { background: #fff; color: #12141f; }
+.pill-btn.is-primary:hover { background: rgba(255, 255, 255, 0.86); }
+
+button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
