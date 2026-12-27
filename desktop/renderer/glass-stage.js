@@ -9,7 +9,7 @@
   const DAMPING = 25;
   const KEYS = ['x', 'y', 'w', 'h', 'r'];
   const LOOKS = {
-    clear: { frost: 3.5, tint: 0.75, bend: 40 },
+    clear: { frost: 3.5, tint: 0.9, bend: 40 },
     frosted: { frost: 13, tint: 0.8, bend: 34 },
     dark: { frost: 7, tint: 1.25, bend: 36 }
   };

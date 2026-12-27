@@ -74,7 +74,8 @@ void main() {
   float px = 1. / uScale;
   float cover = smoothstep(px * .5, -px * .5, d);
   float s = shape(p - vec2(0., 5.));
-  float shadow = .3 * exp(-max(s, 0.) * .16) * (1. - cover);
+  // Gone by 11 px out, just before the window's own edge (HALO in window-geometry.js)
+  float shadow = .3 * exp(-max(s, 0.) * .16) * smoothstep(11., 1., d) * (1. - cover);
   if (cover <= 0.) { o = vec4(0., 0., 0., shadow * uFade); return; }
 
   vec2 n = normalize(vec2(shape(p + vec2(.7, 0.)) - shape(p - vec2(.7, 0.)),
@@ -94,7 +95,8 @@ void main() {
   }
 
   float grey = dot(c, vec3(.3, .59, .11));
-  c = mix(vec3(grey), c, 1.35);
+  // Strong colours go below zero here, and pow() of that gives garbage
+  c = max(mix(vec3(grey), c, 1.35), 0.);
   // Bright backdrops get darker glass so white text always reads
   float bright = dot(back(p, 6.), vec3(.3, .59, .11));
   float dim = uTint * mix(.35, 1., smoothstep(.2, .85, bright)) * mix(1., .45, t);
@@ -149,7 +151,7 @@ void main() {
    * onLost and onRestored tell it when the graphics driver resets, as after sleep.
    */
   function createLens(canvas, { onLost, onRestored }) {
-    const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'low-power' });
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias: false });
     if (!gl) return null;
 
     let crop;
