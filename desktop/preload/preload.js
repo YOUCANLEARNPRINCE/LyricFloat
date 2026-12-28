@@ -15,8 +15,6 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   ready: () => ipcRenderer.send('widget:ready'),
   setExpanded: (expanded) => ipcRenderer.send('widget:set-expanded', Boolean(expanded)),
   toggleExpanded: () => ipcRenderer.send('widget:toggle-expanded'),
-  hideWidget: () => ipcRenderer.send('widget:hide'),
-  toggleVisibility: () => ipcRenderer.send('widget:toggle-visibility'),
   openSettings: (tab) => ipcRenderer.send('settings:open', tab || 'player'),
   sendMediaCommand: (command, value) => ipcRenderer.invoke('media:command', command, value),
   quickSearch: (query, platform) => ipcRenderer.invoke('media:quick-search', query, platform),
@@ -70,12 +68,6 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
     const listener = (_event, expanded) => callback(Boolean(expanded));
     ipcRenderer.on('widget:expanded-changed', listener);
     return () => ipcRenderer.removeListener('widget:expanded-changed', listener);
-  },
-  onHiddenChanged: (callback) => {
-    if (typeof callback !== 'function') return () => {};
-    const listener = (_event, hidden) => callback(Boolean(hidden));
-    ipcRenderer.on('widget:hidden-changed', listener);
-    return () => ipcRenderer.removeListener('widget:hidden-changed', listener);
   },
   onSelectSettingsTab: (callback) => {
     if (typeof callback !== 'function') return () => {};

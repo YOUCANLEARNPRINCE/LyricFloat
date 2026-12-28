@@ -57,19 +57,13 @@ body {
 }
 .cover-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-.view-disc { padding: 5px; cursor: pointer; }
-.disc-cover { width: 100%; height: 100%; border-radius: 50%; }
-
-.view-mini,
 .view-pill {
   display: flex;
   align-items: center;
   gap: 11px;
+  padding: 0 17px 0 7px;
   cursor: pointer;
 }
-.view-mini { justify-content: space-between; padding: 0 14px 0 6px; }
-.mini-cover { width: 21px; height: 21px; border-radius: 50%; }
-.view-pill { padding: 0 17px 0 7px; }
 .pill-cover { width: 32px; height: 32px; border-radius: 50%; }
 
 .pill-line {

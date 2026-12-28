@@ -15,8 +15,8 @@ const VALUE_LABELS = {
 
 const PLAYER_DEFAULTS = {
   window: {
-    size: 'medium', dynamicIsland: true, notchStyle: 'island', targetDisplayMode: 'primary', hideStyle: 'disc',
-    alwaysOnTop: true, clickThrough: false, hideWhenPaused: false
+    size: 'medium', dynamicIsland: true, notchStyle: 'island', targetDisplayMode: 'primary',
+    alwaysOnTop: true, clickThrough: false
   },
   appearance: { glassStyle: 'clear', liveGlass: true }
 };
@@ -34,7 +34,6 @@ const edSubEl = $('ed-track-sub');
 const lrcInputEl = $('lrcInput');
 const stampBtnEl = $('stampBtn');
 const btnToggleExpand = $('btnToggleExpand');
-const btnToggleHide = $('btnToggleHide');
 const segGroups = [...document.querySelectorAll('.seg-group[data-setting]')];
 const switchEls = [...document.querySelectorAll('.switch[data-setting]')];
 const sliderEls = [...document.querySelectorAll('.hairline-slider[data-setting]')];
@@ -338,10 +337,6 @@ function showExpanded(expanded) {
   btnToggleExpand.textContent = expanded ? 'Close player' : 'Open player';
 }
 
-function showHidden(hidden) {
-  btnToggleHide.textContent = hidden ? 'Show player' : 'Hide player';
-}
-
 async function init() {
   sbArtEl.addEventListener('load', () => paintAmbient(studioLightEl, sbArtEl));
   paintAmbient(studioLightEl, null);
@@ -351,13 +346,11 @@ async function init() {
   for (const btn of document.querySelectorAll('.nav-item')) btn.addEventListener('click', () => selectTab(btn.dataset.tab));
   $('closeBtn').addEventListener('click', () => api.closeSettings());
   btnToggleExpand.addEventListener('click', () => api.toggleExpanded());
-  btnToggleHide.addEventListener('click', () => api.toggleVisibility());
 
   api.onSettingsUpdated(renderSettings);
   api.onSelectSettingsTab(selectTab);
   api.onHealthUpdated(renderHealth);
   api.onExpandedChanged(showExpanded);
-  api.onHiddenChanged(showHidden);
   api.onUpdateState(renderUpdateState);
   api.onLyricsLoaded(populateLyricsEditor);
   api.onPlaybackState((msg) => {
@@ -371,7 +364,6 @@ async function init() {
   renderUpdateState(await api.getUpdateState());
   const now = await api.getCurrentLyricsState();
   showExpanded(now.expanded);
-  showHidden(now.hidden);
   showPlayback(now.playback);
   populateLyricsEditor(now.lyrics);
 }

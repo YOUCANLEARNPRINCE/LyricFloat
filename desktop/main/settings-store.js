@@ -15,11 +15,9 @@ const DEFAULT_SETTINGS = Object.freeze({
     size: 'medium',
     alwaysOnTop: true,
     clickThrough: false,
-    hideWhenPaused: false,
     launchAtLogin: false,
     dynamicIsland: true,
     notchStyle: 'island',
-    hideStyle: 'disc',
     targetDisplayMode: 'primary',
     soundTarget: 'system'
   },
@@ -54,7 +52,6 @@ const CHOICES = {
   window: {
     size: ['small', 'medium', 'large'],
     notchStyle: ['island', 'flush'],
-    hideStyle: ['disc', 'pill'],
     targetDisplayMode: ['primary', 'active'],
     soundTarget: ['system', 'spotify']
   },

@@ -38,8 +38,9 @@ test('every control in Settings changes a real setting to a value it accepts', (
 test('a fresh PC starts pinned, on top, with live glass and its page set up for it', () => {
   assert.equal(DEFAULT_SETTINGS.window.dynamicIsland, true);
   assert.equal(DEFAULT_SETTINGS.window.alwaysOnTop, true);
-  assert.equal(DEFAULT_SETTINGS.window.hideStyle, 'disc');
   assert.equal(DEFAULT_SETTINGS.appearance.liveGlass, true);
+  assert.equal('hideStyle' in DEFAULT_SETTINGS.window, false);
+  assert.equal('hideWhenPaused' in DEFAULT_SETTINGS.window, false);
   const css = readUi('styles.css');
   assert.ok(css.includes('.view:not(.is-active) { display: none; }'), 'closed views must not be laid out');
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
@@ -47,20 +48,19 @@ test('a fresh PC starts pinned, on top, with live glass and its page set up for 
 });
 
 const allStates = [
-  { hidden: true }, { expanded: true }, { playing: true }, { playing: true, hovered: true }, { hovered: true }, { dormant: true }, {}
+  { expanded: true }, { playing: true }, { playing: true, hovered: true }, { hovered: true }, {}
 ];
 
 test('the glass always fits inside its window', () => {
   for (const size of ['small', 'medium', 'large']) {
     for (const syncMode of ['word', 'spotify']) {
-      for (const hideStyle of ['disc', 'pill']) {
-        for (const state of allStates) {
-          const { stage, main, drop } = geom.getLayout({ window: { size, hideStyle }, lyrics: { syncMode } }, state);
-          for (const box of [main, drop].filter(Boolean)) {
-            const at = JSON.stringify({ size, syncMode, state, box });
-            assert.ok(box.x >= 12 && box.x + box.w + 12 <= stage.w, `too wide: ${at}`);
-            assert.ok(box.y >= 0 && box.y + box.h + 12 <= stage.h, `too tall: ${at}`);
-          }
+      for (const state of allStates) {
+        const { stage, main, drop, view } = geom.getLayout({ window: { size }, lyrics: { syncMode } }, state);
+        assert.ok(view === 'pill' || view === 'card', `unexpected view: ${view}`);
+        for (const box of [main, drop].filter(Boolean)) {
+          const at = JSON.stringify({ size, syncMode, state, box });
+          assert.ok(box.x >= 12 && box.x + box.w + 12 <= stage.w, `too wide: ${at}`);
+          assert.ok(box.y >= 0 && box.y + box.h + 12 <= stage.h, `too tall: ${at}`);
         }
       }
     }
@@ -89,7 +89,6 @@ test('the player lands where each mode wants it', () => {
   const island = place({ dynamicIsland: true }, { playing: true });
   assert.equal(island.x + island.w / 2, 960);
   assert.equal(place({ dynamicIsland: true, notchStyle: 'flush' }, { playing: true }).y, 0);
-  assert.deepEqual(place({ hideStyle: 'disc' }, { hidden: true }), { x: 12, y: 12, w: 56, h: 56 });
 
   // A free player opened in the bottom corner stays on the screen
   const open = place({ dynamicIsland: false, x: 1900, y: 1030 }, { expanded: true });

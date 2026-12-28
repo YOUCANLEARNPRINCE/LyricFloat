@@ -11,7 +11,6 @@ const SIDE = 28;
 const GAP = 10;
 const PILL_H = 46;
 const DROP_H = 48;
-const DISC = 56;
 // Room around the glass for its shadow and for springs that overshoot
 const HALO = 12;
 
@@ -32,7 +31,7 @@ function getMetrics(settings) {
   };
 }
 
-/** state: { expanded, hidden, hovered, dormant, playing } */
+/** state: { expanded, hovered, playing } */
 function getLayout(settings, state = {}) {
   const win = (settings && settings.window) || {};
   const m = getMetrics(settings);
@@ -40,17 +39,10 @@ function getLayout(settings, state = {}) {
   const flush = win.dynamicIsland !== false && win.notchStyle === 'flush';
   const centred = (w, h, r, y = flush ? 0 : TOP) => ({ x: Math.round((m.stageW - w) / 2), y, w, h, r });
 
-  if (state.hidden) {
-    if (win.hideStyle === 'pill') return { stage, flush, view: 'mini', main: centred(136, 32, 16), drop: null };
-    return { stage, flush: false, view: 'disc', main: centred(DISC, DISC, DISC / 2, TOP), drop: null };
-  }
   if (state.expanded) {
     const main = centred(m.cardW, m.cardH, 40);
     const drop = centred(212, DROP_H, DROP_H / 2, main.y + m.cardH + GAP);
     return { stage, flush, view: 'card', main, drop };
-  }
-  if (state.dormant && !state.hovered && !state.playing) {
-    return { stage, flush, view: 'rest', main: centred(120, 12, 6), drop: null };
   }
   const w = state.playing ? m.pillW : Math.round(m.pillW * 0.72);
   const main = centred(w, PILL_H, PILL_H / 2);
@@ -66,9 +58,6 @@ function getStageOrigin(settings, state, display) {
   const wa = display.workArea;
   const win = (settings && settings.window) || {};
   const m = getMetrics(settings);
-  if (state.hidden && win.hideStyle !== 'pill') {
-    return { x: wa.x + 12 - Math.round((m.stageW - DISC) / 2), y: wa.y + 12 - TOP };
-  }
   if (win.dynamicIsland !== false) {
     return { x: wa.x + Math.round((wa.width - m.stageW) / 2), y: wa.y };
   }

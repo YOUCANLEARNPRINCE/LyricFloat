@@ -439,7 +439,7 @@ function runSync() {
   clearTimeout(syncTimer);
   syncTimer = 0;
   renderLyrics();
-  if (!clock.isPlaying || view === 'disc' || view === 'mini') return;
+  if (!clock.isPlaying) return;
   syncTimer = setTimeout(runSync, lineWords ? 33 : 120);
 }
 
@@ -589,41 +589,75 @@ function setupRadio() {
 
 /* ---------- Pointer ---------- */
 
-function openOrShow() {
-  if (view === 'disc' || view === 'mini') api.toggleVisibility();
-  else api.setExpanded(true);
+function doubleTapAction() {
+  if (view === 'card') api.setExpanded(false);
+  else if (view === 'pill') api.setExpanded(true);
 }
 
 function setupPointer() {
   const DRAG_START = 5;
+  const DOUBLE_TAP_MS = 380;
+  const MAX_TAP_DIST = 14;
   let start = null;
   let dragging = false;
+  let captured = false;
+  let lastTapAt = 0;
+  let lastTapX = 0;
+  let lastTapY = 0;
 
   playerEl.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !e.target.closest('.view, .drop') || e.target.closest('button, .slider, .feed')) return;
-    start = { x: e.screenX, y: e.screenY };
+    start = { x: e.screenX, y: e.screenY, pointerId: e.pointerId };
     dragging = false;
-    playerEl.setPointerCapture(e.pointerId);
-    api.startDrag(e.screenX, e.screenY);
+    captured = false;
   });
   playerEl.addEventListener('pointermove', (e) => {
     if (!start) return;
     if (!dragging && Math.hypot(e.screenX - start.x, e.screenY - start.y) < DRAG_START) return;
-    dragging = true;
+    if (!dragging) {
+      dragging = true;
+      lastTapAt = 0;
+      api.startDrag(start.x, start.y);
+      try {
+        playerEl.setPointerCapture(start.pointerId);
+        captured = true;
+      } catch {}
+    }
     api.moveDrag(e.screenX, e.screenY);
   });
   const end = (e) => {
     if (!start) return;
+    const pointerId = start.pointerId;
     start = null;
-    if (dragging) api.endDrag();
-    // One click opens the player; the open player closes with its button or a double click
-    else if (e.type === 'pointerup' && view !== 'card') openOrShow();
+    if (captured) {
+      captured = false;
+      try {
+        if (playerEl.hasPointerCapture(pointerId)) playerEl.releasePointerCapture(pointerId);
+      } catch {}
+    }
+    if (dragging) {
+      dragging = false;
+      lastTapAt = 0;
+      api.endDrag();
+      return;
+    }
+    if (e.type !== 'pointerup') return;
+    const now = performance.now();
+    const isDoubleTap =
+      lastTapAt > 0 &&
+      now - lastTapAt <= DOUBLE_TAP_MS &&
+      Math.hypot(e.screenX - lastTapX, e.screenY - lastTapY) <= MAX_TAP_DIST;
+    if (isDoubleTap) {
+      lastTapAt = 0;
+      doubleTapAction();
+    } else {
+      lastTapAt = now;
+      lastTapX = e.screenX;
+      lastTapY = e.screenY;
+    }
   };
   playerEl.addEventListener('pointerup', end);
   playerEl.addEventListener('pointercancel', end);
-  surfaceEl.addEventListener('dblclick', (e) => {
-    if (view === 'card' && !e.target.closest('button, .slider, .feed')) api.setExpanded(false);
-  });
 
   // The gap between the glass and its drop must not count as leaving
   let leaveTimer = 0;

@@ -20,7 +20,12 @@ uniform sampler2D uSource;
 uniform vec4 uCrop;
 uniform vec2 uSize;
 out vec4 o;
-void main() { o = vec4(texture(uSource, uCrop.xy + gl_FragCoord.xy / uSize * uCrop.zw).rgb, 1.); }`;
+void main() {
+  vec2 uv = uCrop.xy + gl_FragCoord.xy / uSize * uCrop.zw;
+  uv = 1.0 - abs(1.0 - abs(uv));
+  uv = clamp(uv, 0.0, 1.0);
+  o = vec4(texture(uSource, uv).rgb, 1.);
+}`;
 
   const GLASS = `#version 300 es
 precision highp float;
@@ -104,9 +109,11 @@ void main() {
 
   float facing = dot(n, normalize(vec2(-.45, -.9)));
   float lit = .16 + .84 * pow(abs(facing), 2.) * (facing > 0. ? 1. : .7);
-  float line = smoothstep(1.8, .3, depth);
-  float glow = exp(-depth * .16) * .2;
-  c += (line * .8 + glow) * lit * uRim;
+  float line = smoothstep(1.6, .35, depth);
+  float glow = exp(-depth * .24) * .12;
+  // Pull back the additive rim on already-bright edges so the top never blows out flat white
+  float rimHeadroom = 1.0 - smoothstep(.35, .95, dot(c, vec3(.3, .59, .11))) * .72;
+  c += (line * .46 + glow) * lit * uRim * rimHeadroom;
   // Thin dark core just inside the light line gives the rim its thickness
   c *= 1. - .22 * smoothstep(1.5, 3., depth) * smoothstep(8., 3., depth) * (1. - lit);
 

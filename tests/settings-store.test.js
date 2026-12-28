@@ -62,14 +62,13 @@ test('SettingsStore persists and reloads atomically', () => {
 test('migrateSettings carries older settings into version 3', () => {
   const s = validateSettings(migrateSettings({
     schemaVersion: 2,
-    window: { width: 460, x: 900, y: 40, hideStyle: 'pill' },
+    window: { width: 460, x: 900, y: 40 },
     appearance: { fontSize: 20, glassTheme: 'emerald' },
     lyrics: { syncMode: 'line', timingOffsetMs: 200 },
     system: { onboardingDone: true, extensionId: 'a'.repeat(32) }
   }));
   assert.equal(s.window.size, 'large');
   assert.equal(s.window.x, null);
-  assert.equal(s.window.hideStyle, 'pill');
   assert.equal(s.appearance.fontSize, 20);
   assert.equal(s.lyrics.syncMode, 'line');
   assert.equal(s.lyrics.timingOffsetMs, 200);

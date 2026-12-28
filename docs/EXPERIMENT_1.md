@@ -5,6 +5,11 @@ An early test of a new LyricFloat player made of clear glass that bends what is 
 - Live glass: the player bends the real screen behind it.
 - Settings has four short pages. Themes, shape presets, the layout editor and the owl are gone in this version.
 
+**Latest fixes**
+- Double-clicking the pill now reliably opens the full player, and double-clicking empty space on the open player collapses it back to the pill.
+- Fixed the top edge of the glass sometimes blowing out too white near the top of the screen or over bright windows.
+- Permanently removed the flickering hide/dormant modes (`rest` sliver, hide while paused, and manual hide disc/pill).
+
 **Good to know**
 - While live glass is on, Windows leaves the player out of screenshots, recordings and screen sharing. Turn it off in Settings to colour the glass from the album cover instead.
 - The pictures of the screen behind the player stay in memory on your PC. They are never saved or sent.

@@ -5,13 +5,11 @@ const { Menu } = require('electron');
 function buildContextMenu({
   settings,
   isExpandedMode,
-  isUserHidden,
   onToggleExpand,
   onToggleDynamicIsland,
   onToggleSyncMode,
   onOpenSettings,
   onOpenWelcome,
-  onToggleVisibility,
   onToggleClickThrough,
   onToggleAlwaysOnTop,
   onResetPosition,
@@ -53,10 +51,6 @@ function buildContextMenu({
       click: onOpenWelcome
     },
     { type: 'separator' },
-    {
-      label: isUserHidden ? 'Show player (Ctrl+Shift+H)' : 'Hide player (Ctrl+Shift+H)',
-      click: onToggleVisibility
-    },
     {
       label: 'Let clicks pass through (Ctrl+Shift+L)',
       type: 'checkbox',

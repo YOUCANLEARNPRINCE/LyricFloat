@@ -76,10 +76,7 @@ let currentTrackBaseKey = '';
 let currentTrackHadDuration = false;
 let lastIsPlaying = false;
 let isExpandedMode = false;
-let isUserHidden = false;
 let isNotchHovered = false;
-let isNotchDormant = false;
-let notchDormantTimer = null;
 let currentLayout = null;
 let glassTrail = [];
 let backdropView = null;
@@ -167,9 +164,7 @@ function getTargetDisplay(settings) {
 function getWidgetState() {
   return {
     expanded: isExpandedMode,
-    hidden: isUserHidden,
     hovered: isNotchHovered,
-    dormant: isNotchDormant,
     playing: lastIsPlaying
   };
 }
@@ -234,37 +229,6 @@ function applyLayout(settings = settingsStore.get()) {
   }
 }
 
-function refreshNotchDormantTimer() {
-  if (notchDormantTimer) {
-    clearTimeout(notchDormantTimer);
-    notchDormantTimer = null;
-  }
-  if (isExpandedMode || lastIsPlaying || isNotchHovered) {
-    if (isNotchDormant) {
-      isNotchDormant = false;
-      applyLayout();
-    }
-    return;
-  }
-  if (isNotchDormant) return;
-  notchDormantTimer = setTimeout(() => {
-    notchDormantTimer = null;
-    isNotchDormant = true;
-    applyLayout();
-  }, 20000);
-  notchDormantTimer.unref();
-}
-
-function syncVisibility(settings) {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  const settingsOpen = Boolean(settingsWindow && !settingsWindow.isDestroyed());
-  const hide = settings.window.hideWhenPaused && !lastIsPlaying && !isExpandedMode && !settingsOpen && currentTrackBaseKey !== '';
-  if (hide === !mainWindow.isVisible()) return;
-  if (hide) mainWindow.hide();
-  else mainWindow.showInactive();
-  updateBackdrop(settings);
-}
-
 function applyWindowSettings(settings) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   applyLayout(settings);
@@ -276,7 +240,6 @@ function applyWindowSettings(settings) {
   } catch {}
   mainWindow.setIgnoreMouseEvents(settings.window.clickThrough);
   updateBackdrop(settings);
-  syncVisibility(settings);
 
   if (app.isPackaged && settings.window.launchAtLogin !== launchAtLoginSet) {
     launchAtLoginSet = settings.window.launchAtLogin;
@@ -298,13 +261,8 @@ function sendToUi(channel, ...args) {
 function setExpandedMode(expanded) {
   if (expanded === isExpandedMode) return;
   isExpandedMode = expanded;
-  if (expanded && isUserHidden) {
-    isUserHidden = false;
-    sendToUi('widget:hidden-changed', false);
-  }
   sendToUi('widget:expanded-changed', expanded);
   applyLayout();
-  refreshNotchDormantTimer();
   refreshTrayMenu();
 }
 
@@ -353,7 +311,6 @@ function openSettingsWindow(initialTab = 'player') {
   });
   settingsWindow.on('closed', () => {
     settingsWindow = null;
-    syncVisibility(settingsStore.get());
   });
 }
 
@@ -552,19 +509,6 @@ function toggleClickThrough() {
   applyWindowSettings(settingsStore.update({ window: { clickThrough: !current.window.clickThrough } }));
 }
 
-function toggleWidgetVisibility(forceHidden = null) {
-  const nextHidden = typeof forceHidden === 'boolean' ? forceHidden : !isUserHidden;
-  if (nextHidden === isUserHidden) return;
-  isUserHidden = nextHidden;
-  if (isUserHidden && isExpandedMode) {
-    isExpandedMode = false;
-    sendToUi('widget:expanded-changed', false);
-  }
-  sendToUi('widget:hidden-changed', isUserHidden);
-  applyLayout();
-  refreshTrayMenu();
-}
-
 function toggleAlwaysOnTop() {
   const current = settingsStore.get();
   const updated = settingsStore.update({
@@ -593,7 +537,6 @@ function buildContextMenu() {
   return buildTrayContextMenu({
     settings: s,
     isExpandedMode,
-    isUserHidden,
     onToggleExpand: () => setExpandedMode(!isExpandedMode),
     onToggleDynamicIsland: () => {
       const updated = settingsStore.update({ window: { dynamicIsland: !s.window.dynamicIsland } });
@@ -602,7 +545,6 @@ function buildContextMenu() {
     onToggleSyncMode: toggleSyncMode,
     onOpenSettings: (tab) => openSettingsWindow(tab),
     onOpenWelcome: () => openWelcomeWindow(),
-    onToggleVisibility: () => toggleWidgetVisibility(),
     onToggleClickThrough: toggleClickThrough,
     onToggleAlwaysOnTop: toggleAlwaysOnTop,
     onResetPosition: resetPosition,
@@ -681,7 +623,6 @@ function createWindow() {
     if (winMediaBridge && winMediaBridge.available) {
       winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
     }
-    refreshNotchDormantTimer();
   });
 
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
@@ -784,8 +725,7 @@ function setupIpc() {
       playback: latestPlayback,
       lyrics: latestLyrics,
       audio: latestSystemAudio,
-      expanded: isExpandedMode,
-      hidden: isUserHidden
+      expanded: isExpandedMode
     };
   });
 
@@ -858,8 +798,7 @@ function setupIpc() {
   ipcMain.on('widget:hover', (_event, hovering) => {
     if (Boolean(hovering) === isNotchHovered) return;
     isNotchHovered = Boolean(hovering);
-    if (!isExpandedMode && !isUserHidden) applyLayout();
-    refreshNotchDormantTimer();
+    if (!isExpandedMode) applyLayout();
   });
 
   ipcMain.on('widget:drag-start', (_event, screenX, screenY) => {
@@ -882,21 +821,13 @@ function setupIpc() {
   ipcMain.on('widget:drag-end', () => {
     dragAnchor = null;
     if (!mainWindow || mainWindow.isDestroyed() || !currentLayout) return;
-    if (!isUserHidden && !settingsStore.get().window.dynamicIsland) {
+    if (!settingsStore.get().window.dynamicIsland) {
       const [x, y] = mainWindow.getPosition();
       const { main } = currentLayout;
       settingsStore.update({ window: { x: Math.round(x + main.x + main.w / 2), y: y + main.y } }, { debounce: true });
     }
-    // The island and the disc live at fixed places and return to them
+    // The island lives at a fixed place and returns to it
     applyLayout();
-  });
-
-  ipcMain.on('widget:hide', () => {
-    toggleWidgetVisibility(true);
-  });
-
-  ipcMain.on('widget:toggle-visibility', () => {
-    toggleWidgetVisibility();
   });
 
   ipcMain.on('widget:set-expanded', (_event, expanded) => {
@@ -1124,9 +1055,7 @@ async function evaluateActiveMedia() {
     latestPlayback = null;
     latestLyrics = null;
     if (lyricsEngine) lyricsEngine.cancelActive();
-    syncVisibility(s);
     if (wasPlaying) applyLayout(s);
-    refreshNotchDormantTimer();
     if (wasConnected) {
       const disconnectMsg = { v: 1, type: 'PLAYER_DISCONNECTED' };
       mainWindow.webContents.send('playback:state', disconnectMsg);
@@ -1165,12 +1094,9 @@ async function evaluateActiveMedia() {
   const { title, artist, album, durationMs, isPlaying } = effectivePayload;
   const prevIsPlaying = lastIsPlaying;
   lastIsPlaying = Boolean(isPlaying);
-  syncVisibility(s);
   if (prevIsPlaying !== lastIsPlaying) {
-    isNotchDormant = false;
     applyLayout(s);
   }
-  refreshNotchDormantTimer();
 
   const baseKey = `${String(artist).toLowerCase().trim()}|${String(title).toLowerCase().trim()}`;
   const hasDur = Number(durationMs) > 1000;
@@ -1330,7 +1256,6 @@ app.whenReady().then(() => {
 
   try {
     globalShortcut.register('CommandOrControl+Shift+L', toggleClickThrough);
-    globalShortcut.register('CommandOrControl+Shift+H', () => toggleWidgetVisibility());
     globalShortcut.register('CommandOrControl+Shift+K', () => {
       toggleQuickSearchWindow();
     });
