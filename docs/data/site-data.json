@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-24T12:15:00+05:30",
+  "updatedAt": "2026-12-28T12:30:00+05:30",
   "release": {
-    "version": "2.3.1",
+    "version": "2.3.2",
     "statusLabel": "Early Access Production Release",
-    "summary": "Fixed Spotlight Quick Search (focusable palette) & Mini Video Player (auto music video sync + YouTube Error 153 fix), Zero-ZIP Bundled Browser Extension with 1-Click Setup Helper, Firefox XPI package, and live delta auto-updates.",
-    "releaseTagUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/v2.3.1",
-    "checksumsUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.1/SHA256SUMS.txt",
+    "summary": "Added Experiment 1 (Live Liquid Glass) downloads on the website and a one-time in-app popup to keep side-by-side or replace existing installs.",
+    "releaseTagUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/v2.3.2",
+    "checksumsUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.2/SHA256SUMS.txt",
     "downloads": [
       {
         "id": "win-setup",
         "title": "Windows Installer",
         "badge": "Recommended",
         "description": "Branded Obsidian NSIS setup with auto-updates, bundled extension, and 1-click browser setup",
-        "filename": "LyricFloat-Setup-2.3.1.exe",
-        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.1/LyricFloat-Setup-2.3.1.exe",
+        "filename": "LyricFloat-Setup-2.3.2.exe",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.2/LyricFloat-Setup-2.3.2.exe",
         "buttonLabel": "Download EXE",
         "primary": true,
         "enabled": true
@@ -24,8 +24,8 @@
         "title": "Windows Portable",
         "badge": "",
         "description": "Standalone single-file executable with bundled extension, no installation required",
-        "filename": "LyricFloat-Portable-2.3.1.exe",
-        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.1/LyricFloat-Portable-2.3.1.exe",
+        "filename": "LyricFloat-Portable-2.3.2.exe",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.2/LyricFloat-Portable-2.3.2.exe",
         "buttonLabel": "Download Portable",
         "primary": false,
         "enabled": true
@@ -35,9 +35,9 @@
         "title": "Browser Extension (Chrome · Edge · Brave · Firefox)",
         "badge": "MV3 · Bundled in Setup",
         "description": "Already included in LyricFloat Setup (click 1-Click Install inside the app), or download standalone ZIP / Firefox XPI",
-        "filename": "LyricFloat-Extension-v2.3.1.zip",
-        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.1/LyricFloat-Extension-v2.3.1.zip",
-        "xpiUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.1/LyricFloat-Extension-v2.3.1.xpi",
+        "filename": "LyricFloat-Extension-v2.3.2.zip",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.2/LyricFloat-Extension-v2.3.2.zip",
+        "xpiUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v2.3.2/LyricFloat-Extension-v2.3.2.xpi",
         "stores": {
           "edgeStoreUrl": "",
           "firefoxXpiUrl": "",
@@ -62,10 +62,10 @@
   },
   "banner": {
     "enabled": true,
-    "tag": "Early Access v2.3.1",
-    "text": "1-Click Bundled Browser Extension Setup, Zero-Permission Manifest, Firefox XPI & Live Delta Auto-Updates",
-    "secondary": "Experiment 1 (Live Glass) pre-release now available below",
-    "ctaText": "Download v2.3.1",
+    "tag": "Early Access v2.3.2",
+    "text": "Experiment 1 (Live Liquid Glass) updated with double-tap, top-edge rim highlight fix, and hide-mode flicker removal",
+    "secondary": "Download v2.3.2 or try Experiment 1 side-by-side below",
+    "ctaText": "Download v2.3.2",
     "ctaHref": "#downloads"
   },
   "experiment": {
@@ -75,6 +75,7 @@
     "title": "LyricFloat Experiment 1 — Live Liquid Glass",
     "summary": "Early test of a new single-piece morphing glass player that bends the real screen behind it. Installs side-by-side beside normal LyricFloat with its own settings.",
     "notes": [
+      "Latest update: fixed double-tap expand/collapse, fixed top-edge white rim blowout, and removed flickering hide/dormant modes.",
       "Close normal LyricFloat while trying it (both share the browser extension connection).",
       "While live glass is on, Windows excludes the player from screenshots, recordings, and screen sharing.",
       "Does not auto-update. Keep live glass turned on for now — screen captures stay strictly in memory."
