@@ -1,7 +1,0 @@
-{
-  "name": "com.lyricfloat.host",
-  "description": "LyricFloat Native Messaging Host",
-  "path": "lyricfloat-host.exe",
-  "type": "stdio",
-  "allowed_origins": []
-}

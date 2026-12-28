@@ -4,162 +4,165 @@
   <meta charset="UTF-8" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none';"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data:; connect-src 'none';"
   />
   <title>Welcome to LyricFloat</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="glass.css" />
   <style>
-    :root {
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.18);
-    }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    [hidden] { display: none !important; }
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      font-family: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-      color: #ededf0;
-      background:
-        radial-gradient(460px circle at 15% 15%, rgba(56, 189, 248, 0.20), transparent 55%),
-        radial-gradient(420px circle at 85% 85%, rgba(139, 92, 246, 0.20), transparent 55%),
-        #090b10;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
+      background: #1c2230;
+      color: #fff;
+      font-family: var(--lf-font-text);
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
     }
-    .wizard-card {
-      width: 100%;
+    body { position: relative; isolation: isolate; }
+    .wizard {
       height: 100%;
-      border-radius: 22px;
-      padding: 22px;
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(179, 179, 179, 0.03));
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.45),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+      padding: 26px 28px 24px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
+      gap: 20px;
       overflow-y: auto;
+      scrollbar-width: none;
     }
-    .head { display: flex; align-items: center; gap: 12px; -webkit-app-region: drag; }
-    .logo {
-      width: 38px; height: 38px; border-radius: 11px;
-      background: linear-gradient(145deg, rgba(56, 189, 248, 0.35), rgba(99, 102, 241, 0.28));
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      display: flex; flex-direction: column; justify-content: center; gap: 3.5px; padding: 0 8px;
+    .head { display: flex; align-items: center; gap: 14px; -webkit-app-region: drag; }
+    .head img { border-radius: 12px; }
+    h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+    .h-sub { color: rgba(255, 255, 255, 0.8); margin-top: 2px; }
+    h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px 6px; }
+    .choices {
+      position: relative;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      padding: 4px;
+      border-radius: 22px;
+      background: rgba(0, 0, 0, 0.24);
     }
-    .logo span { height: 2.5px; border-radius: 99px; background: #fff; }
-    .logo span:nth-child(1) { width: 19px; background: #7dd3fc; }
-    .logo span:nth-child(2) { width: 14px; }
-    .logo span:nth-child(3) { width: 9px; opacity: 0.65; }
-    .h-title { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; }
-    .h-sub { font-size: 11.5px; color: rgba(255, 255, 255, 0.58); margin-top: 2px; }
-    .sec-lbl {
-      font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em;
-      color: rgba(255, 255, 255, 0.52); margin-bottom: 7px;
-    }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .choices .glass-thumb { border-radius: 18px; }
     .opt-card {
-      padding: 11px 10px; border-radius: 13px;
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      background: rgba(255, 255, 255, 0.04);
-      color: #fff; text-align: left; cursor: pointer;
-      display: flex; flex-direction: column; gap: 3px;
-      transition: all 140ms ease;
+      position: relative;
+      padding: 12px 8px;
+      border: 0;
+      border-radius: 18px;
+      background: transparent;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 380ms var(--spring);
     }
-    .opt-card:hover { background: rgba(255, 255, 255, 0.09); }
-    .opt-card.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    .opt-card:active { transform: scale(0.97); }
+    .opt-name { font-weight: 600; margin-top: 9px; }
+    .opt-desc { font-size: 12px; color: rgba(255, 255, 255, 0.8); margin-top: 1px; }
+    /* Little screen showing where the player sits */
+    .screen {
+      position: relative;
+      width: 68px;
+      height: 42px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
     }
-    .opt-name { font-size: 12px; font-weight: 700; }
-    .opt-desc { font-size: 10px; color: rgba(255, 255, 255, 0.58); }
-    .host-box {
-      padding: 11px 13px; border-radius: 13px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    .screen::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      left: 18px;
+      width: 32px;
+      height: 8px;
+      border-radius: 99px;
+      background: #fff;
     }
-    .host-title { font-size: 12px; font-weight: 700; }
-    .host-sub { font-size: 10.5px; color: #34d399; margin-top: 2px; }
-    .btn-sm {
-      padding: 6px 12px; border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff; font-size: 11px; font-weight: 600; cursor: pointer;
+    .screen.is-flush::after { top: 0; border-radius: 0 0 6px 6px; }
+    .screen.is-free::after { top: 23px; left: 8px; height: 12px; border-radius: 4px; }
+    .ext {
+      padding: 14px 14px 14px 18px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
-    .btn-sm:hover { background: rgba(255, 255, 255, 0.16); }
-    .cta {
-      width: 100%; padding: 10px; border-radius: 999px; border: none;
-      background: #ffffff; color: #090b10; font-size: 13px; font-weight: 700;
-      cursor: pointer; transition: background 140ms ease;
+    .ext-text { flex: 1; min-width: 0; }
+    .ext-title { font-weight: 600; }
+    .ext-sub { font-size: 12px; line-height: 1.4; color: rgba(255, 255, 255, 0.82); margin-top: 2px; }
+    .ext-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .start { height: 46px; margin-top: auto; font-size: 15px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
-    .cta:hover { background: #e2e8f0; }
   </style>
 </head>
 <body>
-  <div class="wizard-card">
+  <canvas id="welcomeLight" class="window-light" width="56" height="60" aria-hidden="true"></canvas>
+  <main class="wizard">
     <div class="head">
-      <div class="logo"><span></span><span></span><span></span></div>
+      <img src="../assets/logo-lf.svg" width="44" height="44" alt="" />
       <div>
-        <div class="h-title">Welcome to LyricFloat v2.3.1</div>
-        <div class="h-sub">Quick setup for your Windows desktop &amp; browser</div>
+        <h1>Welcome to LyricFloat</h1>
+        <div class="h-sub">Pick a look. You can change it later in Settings.</div>
       </div>
     </div>
 
-    <div>
-      <div class="sec-lbl">1. Choose Your Notch Shell</div>
-      <div class="grid-3" id="shellGroup">
-        <button class="opt-card active" data-shell="island" type="button">
-          <span class="opt-name">Floating Island</span>
-          <span class="opt-desc">Smooth top pill</span>
+    <section>
+      <h2 id="shellLabel">Where lyrics appear</h2>
+      <div class="choices" id="shellGroup" role="group" aria-labelledby="shellLabel">
+        <button class="opt-card" data-shell="island" type="button">
+          <span class="screen" aria-hidden="true"></span>
+          <span class="opt-name">Floating</span>
+          <span class="opt-desc">Just below the top edge</span>
         </button>
         <button class="opt-card" data-shell="flush" type="button">
-          <span class="opt-name">Flush Top</span>
-          <span class="opt-desc">Hugs screen edge</span>
+          <span class="screen is-flush" aria-hidden="true"></span>
+          <span class="opt-name">Attached</span>
+          <span class="opt-desc">Attached to the top edge</span>
         </button>
-        <button class="opt-card" data-shell="hud" type="button">
-          <span class="opt-name">Floating HUD</span>
-          <span class="opt-desc">Drag anywhere</span>
-        </button>
-      </div>
-    </div>
-
-    <div>
-      <div class="sec-lbl">2. Mini Player Album Art</div>
-      <div class="grid-2" id="artGroup">
-        <button class="opt-card active" data-art="vinyl" type="button">
-          <span class="opt-name">Vinyl Disk</span>
-          <span class="opt-desc">Spinning record style</span>
-        </button>
-        <button class="opt-card" data-art="squircle" type="button">
-          <span class="opt-name">Squircle</span>
-          <span class="opt-desc">Clean rounded cover</span>
+        <button class="opt-card" data-shell="free" type="button">
+          <span class="screen is-free" aria-hidden="true"></span>
+          <span class="opt-name">Anywhere</span>
+          <span class="opt-desc">Drag it where you like</span>
         </button>
       </div>
-    </div>
+    </section>
 
-    <div>
-      <div class="sec-lbl">3. Browser Extension &amp; Instant Media</div>
-      <div class="host-box">
-        <div>
-          <div class="host-title">Zero-Config WebSocket + Native Host</div>
-          <div class="host-sub" id="hostStatus">Works with Windows Media &amp; Radio • Checking extension...</div>
-        </div>
-        <div style="display:flex; gap:6px; flex-shrink:0;">
-          <button class="btn-sm" id="btnInstallExt" type="button" style="background:rgba(56,189,248,0.22); border-color:rgba(56,189,248,0.5);">1-Click Install</button>
-          <button class="btn-sm" id="btnDetect" type="button">Re-Check</button>
-        </div>
+    <section>
+      <h2 id="glassLabel">Glass</h2>
+      <div class="choices" id="glassGroup" role="group" aria-labelledby="glassLabel">
+        <button class="opt-card" data-live="true" type="button">
+          <span class="opt-name">Live</span>
+          <span class="opt-desc">Bends what is behind it. Stays out of screenshots and screen sharing.</span>
+        </button>
+        <button class="opt-card" data-live="false" type="button">
+          <span class="opt-name">Song colours</span>
+          <span class="opt-desc">Coloured by the album cover. Shows in screenshots.</span>
+        </button>
       </div>
-    </div>
+    </section>
 
-    <button class="cta" id="btnStart" type="button">Launch LyricFloat</button>
-  </div>
+    <section class="ext">
+      <div class="ext-text">
+        <div class="ext-title">Browser extension</div>
+        <div class="ext-sub" id="hostStatus" role="status">Checking your browser</div>
+      </div>
+      <div class="ext-btns">
+        <button class="pill-btn" id="btnInstallExt" type="button">Install</button>
+      </div>
+    </section>
+
+    <button class="pill-btn is-primary start" id="btnStart" type="button">Start LyricFloat</button>
+  </main>
+  <script src="ambient.js"></script>
+  <script src="glass.js"></script>
   <script src="welcome.js"></script>
 </body>
 </html>

@@ -5,24 +5,17 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('lyricFloatAPI', {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
-  patchSettingsLive: (patch, clientSeq) => ipcRenderer.send('settings:patch-live', patch, clientSeq),
+  patchSettingsLive: (patch) => ipcRenderer.send('settings:patch', patch),
   clearCache: () => ipcRenderer.invoke('cache:clear'),
   resetPosition: () => ipcRenderer.send('widget:reset-position'),
-  snapToPreset: (preset) => ipcRenderer.send('widget:snap-preset', preset),
   startDrag: (screenX, screenY) => ipcRenderer.send('widget:drag-start', screenX, screenY),
   moveDrag: (screenX, screenY) => ipcRenderer.send('widget:drag-move', screenX, screenY),
   endDrag: () => ipcRenderer.send('widget:drag-end'),
-  startResize: (screenX, screenY) => ipcRenderer.send('widget:resize-start', screenX, screenY),
-  moveResize: (screenX, screenY) => ipcRenderer.send('widget:resize-move', screenX, screenY),
-  setHoverUnlock: (hovering) => ipcRenderer.send('widget:hover-unlock', Boolean(hovering)),
-  setNotchHover: (hovering) => ipcRenderer.send('widget:notch-hover', Boolean(hovering)),
-  setIslandPointer: (inside) => ipcRenderer.send('widget:island-pointer', Boolean(inside)),
+  setHover: (hovering) => ipcRenderer.send('widget:hover', Boolean(hovering)),
+  ready: () => ipcRenderer.send('widget:ready'),
   setExpanded: (expanded) => ipcRenderer.send('widget:set-expanded', Boolean(expanded)),
   toggleExpanded: () => ipcRenderer.send('widget:toggle-expanded'),
-  hideWidget: () => ipcRenderer.send('widget:hide'),
-  toggleVisibility: () => ipcRenderer.send('widget:toggle-visibility'),
-  toggleHudEdit: () => ipcRenderer.send('widget:toggle-hud-edit'),
-  openSettings: (tab) => ipcRenderer.send('settings:open', tab || 'vibe'),
+  openSettings: (tab) => ipcRenderer.send('settings:open', tab || 'player'),
   sendMediaCommand: (command, value) => ipcRenderer.invoke('media:command', command, value),
   quickSearch: (query, platform) => ipcRenderer.invoke('media:quick-search', query, platform),
   toggleQuickSearch: () => ipcRenderer.send('search:toggle'),
@@ -37,11 +30,8 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   saveCustomLyrics: (rawLrc) => ipcRenderer.invoke('lyrics:save-custom', rawLrc),
   refetchLyrics: () => ipcRenderer.invoke('lyrics:refetch'),
 
-  // System Health & Native Host Setup
+  // Connections and app upkeep
   getHealthStatus: () => ipcRenderer.invoke('health:get'),
-  repairNativeHost: (extensionId) => ipcRenderer.invoke('health:repair-host', extensionId),
-  discoverExtensionIds: () => ipcRenderer.invoke('health:discover-ext'),
-  getExtensionInfo: () => ipcRenderer.invoke('ext:get-info'),
   openExtensionHelper: (browser) => ipcRenderer.invoke('ext:open-install-helper', browser || 'auto'),
   openLogsFolder: () => ipcRenderer.invoke('app:open-logs'),
   checkForUpdates: () => ipcRenderer.invoke('app:check-updates'),
@@ -57,27 +47,27 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   // Event Subscriptions
   onSettingsUpdated: (callback) => {
     if (typeof callback !== 'function') return () => {};
-    const listener = (_event, settings, meta) => callback(settings, meta);
+    const listener = (_event, settings) => callback(settings);
     ipcRenderer.on('settings:updated', listener);
     return () => ipcRenderer.removeListener('settings:updated', listener);
+  },
+  onLayout: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, layout) => callback(layout);
+    ipcRenderer.on('widget:layout', listener);
+    return () => ipcRenderer.removeListener('widget:layout', listener);
+  },
+  onBackdrop: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, backdrop) => callback(backdrop);
+    ipcRenderer.on('glass:backdrop', listener);
+    return () => ipcRenderer.removeListener('glass:backdrop', listener);
   },
   onExpandedChanged: (callback) => {
     if (typeof callback !== 'function') return () => {};
     const listener = (_event, expanded) => callback(Boolean(expanded));
     ipcRenderer.on('widget:expanded-changed', listener);
     return () => ipcRenderer.removeListener('widget:expanded-changed', listener);
-  },
-  onHiddenChanged: (callback) => {
-    if (typeof callback !== 'function') return () => {};
-    const listener = (_event, hidden) => callback(Boolean(hidden));
-    ipcRenderer.on('widget:hidden-changed', listener);
-    return () => ipcRenderer.removeListener('widget:hidden-changed', listener);
-  },
-  onHudEditChanged: (callback) => {
-    if (typeof callback !== 'function') return () => {};
-    const listener = (_event, active) => callback(Boolean(active));
-    ipcRenderer.on('widget:hud-edit-changed', listener);
-    return () => ipcRenderer.removeListener('widget:hud-edit-changed', listener);
   },
   onSelectSettingsTab: (callback) => {
     if (typeof callback !== 'function') return () => {};
@@ -114,12 +104,6 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
     const listener = (_event, state) => callback(state);
     ipcRenderer.on('updater:state', listener);
     return () => ipcRenderer.removeListener('updater:state', listener);
-  },
-  onQuickSearchToggle: (callback) => {
-    if (typeof callback !== 'function') return () => {};
-    const listener = () => callback();
-    ipcRenderer.on('widget:quick-search-toggle', listener);
-    return () => ipcRenderer.removeListener('widget:quick-search-toggle', listener);
   },
   onRadioCommand: (callback) => {
     if (typeof callback !== 'function') return () => {};

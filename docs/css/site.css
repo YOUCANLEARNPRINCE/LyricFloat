@@ -830,57 +830,6 @@ h1 {
 .dl-file { font-family: var(--mono); font-size: 12.5px; color: var(--lf-ink-secondary); }
 .dl-btn-wrap { display: flex; justify-content: flex-end; }
 
-.experiment-panel {
-  margin-top: 16px;
-  padding: 20px 22px;
-  border: 1px solid var(--lf-border-default);
-  border-radius: var(--rad-card);
-  background: var(--lf-bg-rail);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.exp-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-.badge-exp {
-  color: var(--lf-status-warn);
-  border-color: rgba(245, 158, 11, 0.34);
-  background: rgba(245, 158, 11, 0.08);
-}
-.exp-notes {
-  list-style: none;
-  display: grid;
-  gap: 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--lf-border-subtle);
-  font-size: 13px;
-  color: var(--lf-ink-secondary);
-}
-.exp-notes li::before {
-  content: "— ";
-  color: var(--lf-ink-muted);
-}
-.exp-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--lf-border-subtle);
-}
-.exp-files {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .install-steps {
   margin-top: 16px;
   display: grid;

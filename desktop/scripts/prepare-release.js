@@ -91,15 +91,17 @@ const summaryLine = (siteReleaseMeta && siteReleaseMeta.summary) ||
 
 const releaseNotes = `# LyricFloat v${version} (${statusLabel})
 
-**Floating Liquid Glass Lyrics, Dynamic Island, Stealth Hide Modes & 24/7 Radio for Windows & Chromium Browsers**
+**Live Liquid Glass Floating Lyrics & 24/7 Radio for Windows & Chromium Browsers**
 
 ## Highlights in v${version}
 ${summaryLine}
 
-- **Seamless Delta Auto-Updater:** Silent background or VLC-style prompt updates powered by \`electron-updater\` (\`latest.yml\` + \`.blockmap\`).
-- **2 Stealth Hide Modes (\`Ctrl+Shift+H\`):** Spinning Mini Song Disc docked top-left or compact iPhone Small Notch — double-click to restore while music keeps playing.
-- **Unified Floating Island Kinetic "LF" Brand Kit:** Crisp multi-resolution Windows \`.ico\`, branded Obsidian Glass installer, and Chrome Extension icons.
-- **Multi-Monitor Notch Anchor & Idle Hardening:** Choose Primary or Active Monitor in Studio; zero idle timer overhead.
+- **Single-Piece Live Liquid Glass:** A slim lyric pill springs smoothly into the full player while the play button and volume bar split off like drops, refracting the real screen behind it in WebGL2.
+- **Reliable Double-Tap Gestures:** Double-click the pill to expand, double-click empty space on the open player to collapse, and drag cleanly without missed clicks.
+- **Crisp Top-Edge Rim Highlight:** Fixed UV edge smearing and luminance blowout so the glass rim stays clean near the top of the screen and over bright windows.
+- **Clean, Flicker-Free Views:** Permanently removed the flickering hide/dormant modes (\`rest\` sliver, hide while paused, and manual hide disc/pill).
+- **Seamless Delta Auto-Updater:** Silent background or prompt updates powered by \`electron-updater\` (\`latest.yml\` + \`.blockmap\`).
+- **Streamlined Settings Studio:** Four focused pages with Clear, Frosted, and Dark glass styles, lyrics editor, and 1-click bundled browser extension setup.
 
 > **Android APK:** Currently in multi-device QA (*Coming Soon*).
 

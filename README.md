@@ -32,21 +32,20 @@ LyricFloat is a lightweight, local-first desktop lyrics overlay and media HUD th
 
 ## Key Features
 
-- **Dynamic Island + 2 Stealth Hide Modes (`Ctrl+Shift+H`):** Morphs smoothly between a top-center Dynamic Island pill, a full Live Activity player card, a top-left **Spinning Mini Song Disc**, or a minimal **iPhone Small Notch** — double-click to restore anytime while music keeps playing.
-- **Zero-Flutter Liquid Glass Aesthetics:** Multi-layer frosted backdrop blur, cached SDF refraction maps, ambient album-art color wash, and uniform smooth borders.
-- **Redesigned LyricFloat Studio Dashboard:** Live interactive Notch & Hide Mode preview deck, real-time Width/Height scaling, typography & glass controls, and live LRC editor.
+- **One piece of glass that changes shape:** a slim lyric pill at the top of the screen opens into the full player, and small parts split off it like drops. `Ctrl+Shift+H` hides it down to the song cover or a small pill while music keeps playing.
+- **Live liquid glass:** the player bends and colours what is really behind it. While live glass is on, Windows leaves the player out of screenshots, recordings and screen sharing; turn it off in Settings to colour the glass from the album cover instead.
+- **Short Settings:** glass style, size, position, lyrics, music sources and updates on four pages.
 - **Universal Windows Media (SMTC) + Spotify Web:** Automatic source routing (`Auto`, `Spotify Web`, or `Win Media`) with real-time progress interpolation, seek bar, shuffle/repeat, and transport controls.
 - **Native Windows Volume Controller:** Reliable Win32 CoreAudio master volume & mute control directly from the widget (slider + mouse wheel) or Spotify tab targeting.
 - **3 Lyrics Sync Modes:** Word-by-Word sweep, Line-by-Line, and Spotify Scroll view powered by `lrclib.net` with local LRU caching.
-- **Live LRC Editor & Custom HUD Studio:** Edit timestamps live (`[MM:SS.xx]`), strip word tags to clean lines, drag-reorder mini HUD blocks, and monitor native host health.
+- **Live LRC Editor:** Edit timestamps live (`[MM:SS.xx]`) and strip word times to clean lines.
 
 ---
 
 ## Architecture
 
 - `desktop/` — Electron desktop app (`main/`, `preload/`, `renderer/`, `native/`, `scripts/`).
-- `desktop/native/lyricfloat-winmedia.cs` — Native WinRT SMTC + Win32 CoreAudio helper (`lyricfloat-winmedia.exe`).
-- `native-host/` — Zero-Node C# Chrome/Edge Native Messaging host (`lyricfloat-host.exe`) bridging Chrome <-> Windows Named Pipe `\\.\pipe\lyricfloat-ipc`.
+- `desktop/native/lyricfloat-winmedia.cs` — Windows helper (`lyricfloat-winmedia.exe`): media sessions, volume, and the pictures of the screen behind the glass.
 - `extension/` — Chrome/Edge MV3 extension for `https://open.spotify.com/*`.
 - `mobile/` — Native Android Kotlin app (`LyricFloat-v1.0.0.apk`) with Floating Pill Overlay, Android MediaSession sync, and 24/7 Radio.
 - `tests/` — Automated unit tests (`node --test`).
@@ -60,18 +59,15 @@ LyricFloat is a lightweight, local-first desktop lyrics overlay and media HUD th
 - Windows `.NET Framework 4.x` (`csc.exe`, included with Windows)
 - Google Chrome or Microsoft Edge (for Spotify Web extension)
 
-### 1. Compile Native C# Helpers
+### 1. Compile the Windows Helper
 ```powershell
-# Compile Native Messaging Host
-C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /optimize /target:winexe /out:native-host\lyricfloat-host.exe native-host\lyricfloat-host.cs
-Copy-Item native-host\lyricfloat-host.exe desktop\bin\lyricfloat-host.exe -Force
-
-# Compile Windows SMTC & CoreAudio Helper
 C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /optimize /target:exe /out:desktop\bin\lyricfloat-winmedia.exe `
   /r:"C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2\Facades\System.Runtime.dll" `
+  /r:"C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2\Facades\System.Runtime.InteropServices.WindowsRuntime.dll" `
   /r:"C:\Windows\System32\WinMetadata\Windows.Foundation.winmd" `
   /r:"C:\Windows\System32\WinMetadata\Windows.Media.winmd" `
   /r:"C:\Windows\System32\WinMetadata\Windows.Storage.winmd" `
+  /r:System.Drawing.dll `
   desktop\native\lyricfloat-winmedia.cs
 ```
 
@@ -87,7 +83,7 @@ Packaged executable output: `release/LyricFloat-win32-x64/LyricFloat.exe`.
 ### 3. Load Chrome / Edge Extension (Optional for Spotify Web)
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. Click **Load unpacked** and select the `extension/` folder.
-3. Copy the Extension ID and paste it into **LyricFloat Studio -> System & Health -> Register / Repair Host** (or run `native-host\register-host.ps1 -ExtensionId <ID>`).
+3. Open a supported music site. **Settings -> Music** shows when the extension is connected.
 
 ---
 

@@ -1,4 +1,7 @@
 using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -44,6 +47,148 @@ namespace LyricFloatWinMedia
                 SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0027 /* SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE */);
             }
             catch { }
+        }
+    }
+
+    /// <summary>
+    /// Photographs the part of the screen behind the player. Only pictures that differ from the
+    /// last one are sent, and a screen that stays still is looked at less and less often.
+    /// </summary>
+    internal static class Backdrop
+    {
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+        private const int FastestMs = 66;
+        private const int SlowestMs = 400;
+
+        private static readonly object Gate = new object();
+        private static readonly AutoResetEvent Changed = new AutoResetEvent(false);
+        private static Rectangle _region;
+        private static Size _size;
+        private static bool _on;
+        private static Thread _thread;
+
+        public static void Set(string args, Action<string> send)
+        {
+            string[] parts = args.Split(' ');
+            var n = new int[6];
+            bool on = parts.Length == 6;
+            for (int i = 0; on && i < 6; i++)
+            {
+                on = int.TryParse(parts[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out n[i]);
+            }
+            on = on && n[2] > 0 && n[3] > 0 && n[4] > 0 && n[5] > 0 && n[2] <= 8192 && n[3] <= 8192 && n[4] <= 4096 && n[5] <= 4096;
+            lock (Gate)
+            {
+                _on = on;
+                if (on)
+                {
+                    _region = new Rectangle(n[0], n[1], n[2], n[3]);
+                    _size = new Size(n[4], n[5]);
+                }
+                if (on && _thread == null)
+                {
+                    _thread = new Thread(() => Loop(send)) { IsBackground = true, Priority = ThreadPriority.BelowNormal };
+                    _thread.Start();
+                }
+            }
+            Changed.Set();
+        }
+
+        private static void Loop(Action<string> send)
+        {
+            // Real pixels on scaled displays
+            try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch (EntryPointNotFoundException) { }
+
+            int wait = FastestMs;
+            ulong lastHash = 0;
+            while (true)
+            {
+                Rectangle region;
+                Size size;
+                bool on;
+                lock (Gate) { region = _region; size = _size; on = _on; }
+                if (!on)
+                {
+                    lastHash = 0;
+                    Changed.WaitOne();
+                    continue;
+                }
+                try
+                {
+                    string jpeg = Grab(region, size, ref lastHash);
+                    if (jpeg != null)
+                    {
+                        send("{\"type\":\"BACKDROP\",\"jpeg\":\"" + jpeg + "\"}");
+                        wait = FastestMs;
+                    }
+                    else
+                    {
+                        wait = Math.Min(SlowestMs, wait + wait / 2);
+                    }
+                }
+                catch
+                {
+                    // The secure desktop (lock screen, admin prompts) can't be read; try again later
+                    wait = SlowestMs;
+                }
+                if (Changed.WaitOne(wait))
+                {
+                    wait = FastestMs;
+                    lastHash = 0;
+                }
+            }
+        }
+
+        /// <summary>Returns null when nothing changed since the last picture.</summary>
+        private static string Grab(Rectangle region, Size size, ref ulong lastHash)
+        {
+            using (var shot = new Bitmap(region.Width, region.Height, PixelFormat.Format32bppRgb))
+            {
+                using (var g = Graphics.FromImage(shot))
+                {
+                    g.CopyFromScreen(region.Location, Point.Empty, region.Size, CopyPixelOperation.SourceCopy);
+                }
+                ulong hash = Hash(shot);
+                if (hash == lastHash) return null;
+                lastHash = hash;
+
+                using (var small = new Bitmap(size.Width, size.Height, PixelFormat.Format24bppRgb))
+                {
+                    using (var g = Graphics.FromImage(small))
+                    {
+                        g.InterpolationMode = InterpolationMode.Bilinear;
+                        g.CompositingMode = CompositingMode.SourceCopy;
+                        g.DrawImage(shot, new Rectangle(Point.Empty, size));
+                    }
+                    using (var ms = new MemoryStream())
+                    {
+                        small.Save(ms, ImageFormat.Jpeg);
+                        return Convert.ToBase64String(ms.GetBuffer(), 0, (int)ms.Length);
+                    }
+                }
+            }
+        }
+
+        private static ulong Hash(Bitmap bmp)
+        {
+            var data = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+            try
+            {
+                var row = new long[bmp.Width / 2];
+                ulong hash = 14695981039346656037UL;
+                for (int y = 0; y < bmp.Height; y++)
+                {
+                    Marshal.Copy(new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride), row, 0, row.Length);
+                    for (int x = 0; x < row.Length; x++) hash = (hash ^ (ulong)row[x]) * 1099511628211UL;
+                }
+                return hash == 0 ? 1 : hash;
+            }
+            finally
+            {
+                bmp.UnlockBits(data);
+            }
         }
     }
 
@@ -434,6 +579,11 @@ namespace LyricFloatWinMedia
                         _running = false;
                         Environment.Exit(0);
                         return;
+                    }
+                    if (trimmed.StartsWith("BACKDROP "))
+                    {
+                        Backdrop.Set(trimmed.Substring(9), EmitJson);
+                        continue;
                     }
                     if (trimmed.StartsWith("DISABLE_DWM_NC "))
                     {

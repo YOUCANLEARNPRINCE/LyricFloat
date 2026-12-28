@@ -33,12 +33,15 @@ class LyricsEngine {
     this.rateLimitUntilMs = 0;
     this.inFlight = new Map();
     this.activeAbort = null;
+    this.activeKey = '';
   }
 
   cancelActive() {
     if (this.activeAbort) {
       this.activeAbort.abort();
       this.activeAbort = null;
+      // A cancelled lookup must not be handed to the next request for the same track
+      this.inFlight.delete(this.activeKey);
     }
   }
 
@@ -87,6 +90,14 @@ class LyricsEngine {
       }
 
       return await res.json();
+    } catch (err) {
+      // Our own timeout also surfaces as AbortError; only a caller's abort means "cancelled"
+      if (err && err.name === 'AbortError' && !(externalSignal && externalSignal.aborted)) {
+        const timeoutErr = new Error('LRCLIB request timed out');
+        timeoutErr.code = 'TIMEOUT';
+        throw timeoutErr;
+      }
+      throw err;
     } finally {
       clearTimeout(timer);
       if (externalSignal) {
@@ -196,6 +207,7 @@ class LyricsEngine {
     this.cancelActive();
     const controller = new AbortController();
     this.activeAbort = controller;
+    this.activeKey = key;
 
     const promise = (async () => {
       try {
@@ -293,7 +305,8 @@ class LyricsEngine {
           throw lrclibError;
         }
 
-        if (this.cacheStore) {
+        // After an LRCLIB failure, unsynced fallback lyrics are shown but not cached, so synced ones can load next time
+        if (this.cacheStore && !(lrclibError && normalized.lines.length === 0)) {
           this.cacheStore.set(artist, title, durationSec, normalized);
         }
         return { ...normalized, source: providerSource };
@@ -310,7 +323,7 @@ class LyricsEngine {
           plainLyrics: null
         };
       } finally {
-        this.inFlight.delete(key);
+        if (this.inFlight.get(key) === promise) this.inFlight.delete(key);
         if (this.activeAbort === controller) {
           this.activeAbort = null;
         }
