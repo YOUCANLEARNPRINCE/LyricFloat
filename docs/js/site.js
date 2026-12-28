@@ -299,6 +299,48 @@
       }
     }
 
+    const exp = data.experiment;
+    const expPanel = document.getElementById('experimentPanel');
+    if (exp && expPanel) {
+      expPanel.hidden = !exp.enabled;
+      const isRepoUrl = (u) => typeof u === 'string' && u.startsWith('https://github.com/YOUCANLEARNPRINCE/LyricFloat/');
+      const eTitle = document.getElementById('expTitle');
+      const eBadge = document.getElementById('expBadge');
+      const eSummary = document.getElementById('expSummary');
+      const eNotesLink = document.getElementById('expNotesLink');
+      const eNotes = document.getElementById('expNotes');
+      const eSetupFile = document.getElementById('expSetupFile');
+      const ePortableFile = document.getElementById('expPortableFile');
+      const eSetupBtn = document.getElementById('expSetupBtn');
+      const ePortableBtn = document.getElementById('expPortableBtn');
+      if (eTitle && exp.title) eTitle.textContent = exp.title;
+      if (eBadge && exp.badge) eBadge.textContent = exp.badge;
+      if (eSummary && exp.summary) eSummary.textContent = exp.summary;
+      if (eNotesLink && isRepoUrl(exp.releaseTagUrl)) eNotesLink.href = exp.releaseTagUrl;
+      if (eNotes && Array.isArray(exp.notes)) {
+        eNotes.textContent = '';
+        for (const note of exp.notes) {
+          const li = document.createElement('li');
+          li.textContent = String(note);
+          eNotes.appendChild(li);
+        }
+      }
+      if (exp.setup) {
+        if (eSetupFile && exp.setup.filename) eSetupFile.textContent = exp.setup.filename;
+        if (eSetupBtn && isRepoUrl(exp.setup.url)) {
+          eSetupBtn.href = exp.setup.url;
+          if (exp.setup.buttonLabel) eSetupBtn.textContent = exp.setup.buttonLabel;
+        }
+      }
+      if (exp.portable) {
+        if (ePortableFile && exp.portable.filename) ePortableFile.textContent = exp.portable.filename;
+        if (ePortableBtn && isRepoUrl(exp.portable.url)) {
+          ePortableBtn.href = exp.portable.url;
+          if (exp.portable.buttonLabel) ePortableBtn.textContent = exp.portable.buttonLabel;
+        }
+      }
+    }
+
     if (Array.isArray(data.gallery) && data.gallery.length > 0) {
       const grid = document.getElementById('galleryGrid');
       if (grid) {

@@ -1,6 +1,7 @@
 'use strict';
 
-const { app, dialog } = require('electron');
+const { app, dialog, shell } = require('electron');
+const { fetchLatestExperiment, shouldPromptExperiment, promptForExperiment } = require('./experiment-prompt');
 
 let autoUpdater = null;
 try {
@@ -9,7 +10,7 @@ try {
   autoUpdater = null;
 }
 
-function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog = () => {} }) {
+function createUpdaterService({ getSettings, updateSettings = () => {}, broadcastUpdateState, writeDiagLog = () => {} }) {
   let state = {
     status: 'idle', // idle | checking | available | downloading | downloaded | up-to-date | error | disabled
     currentVersion: app.getVersion(),
@@ -20,6 +21,42 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
 
   let initialized = false;
   let startupTimer = null;
+  let experimentChecked = false;
+  let experimentPromptOpen = false;
+
+  async function maybePromptExperiment() {
+    if (experimentChecked || experimentPromptOpen || isDisabledEnvironment()) return;
+    if (state.status === 'available' || state.status === 'downloading' || state.status === 'downloaded') return;
+    experimentChecked = true;
+    try {
+      const experiment = await fetchLatestExperiment(app.getVersion());
+      const s = typeof getSettings === 'function' ? getSettings() : null;
+      const seenTag = s && s.system && s.system.seenExperimentTag ? s.system.seenExperimentTag : '';
+      if (!shouldPromptExperiment({
+        isPackaged: app.isPackaged,
+        isWindowsStore: Boolean(process.windowsStore),
+        currentVersion: app.getVersion(),
+        seenTag,
+        experiment
+      })) {
+        return;
+      }
+      experimentPromptOpen = true;
+      await promptForExperiment({
+        dialog,
+        shell,
+        app,
+        experiment,
+        currentVersion: app.getVersion(),
+        onSeen: (tag) => updateSettings({ system: { seenExperimentTag: tag } }),
+        writeDiagLog
+      });
+    } catch (err) {
+      writeDiagLog(`experiment prompt error: ${err && err.message ? err.message : err}`);
+    } finally {
+      experimentPromptOpen = false;
+    }
+  }
 
   function setState(patch) {
     state = { ...state, ...patch };
@@ -94,6 +131,7 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
 
     autoUpdater.on('update-not-available', () => {
       setState({ status: 'up-to-date', percent: 0, message: `LyricFloat v${state.currentVersion} is up to date.` });
+      maybePromptExperiment();
     });
 
     autoUpdater.on('download-progress', (p) => {

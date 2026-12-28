@@ -1815,6 +1815,7 @@ app.whenReady().then(() => {
 
   updaterService = createUpdaterService({
     getSettings: () => (settingsStore ? settingsStore.get() : null),
+    updateSettings: (patch) => (settingsStore ? settingsStore.update(patch) : null),
     writeDiagLog,
     broadcastUpdateState: (updateState) => {
       if (mainWindow && !mainWindow.isDestroyed()) {

@@ -74,7 +74,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   system: {
     extensionId: '',
     onboardingDone: false,
-    autoUpdateMode: 'silent'
+    autoUpdateMode: 'silent',
+    seenExperimentTag: ''
   },
   radio: {
     enabled247: false,
@@ -253,7 +254,10 @@ function validateSettings(raw) {
     system: {
       extensionId: validExtId,
       onboardingDone: typeof sysObj.onboardingDone === 'boolean' ? sysObj.onboardingDone : DEFAULT_SETTINGS.system.onboardingDone,
-      autoUpdateMode: validAutoUpdateMode
+      autoUpdateMode: validAutoUpdateMode,
+      seenExperimentTag: typeof sysObj.seenExperimentTag === 'string' && /^[a-zA-Z0-9._-]{0,64}$/.test(sysObj.seenExperimentTag.trim())
+        ? sysObj.seenExperimentTag.trim()
+        : DEFAULT_SETTINGS.system.seenExperimentTag
     },
     radio: {
       enabled247: typeof radObj.enabled247 === 'boolean' ? radObj.enabled247 : DEFAULT_SETTINGS.radio.enabled247,

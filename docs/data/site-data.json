@@ -64,9 +64,32 @@
     "enabled": true,
     "tag": "Early Access v2.3.1",
     "text": "1-Click Bundled Browser Extension Setup, Zero-Permission Manifest, Firefox XPI & Live Delta Auto-Updates",
-    "secondary": "100% Free · Local-First · Zero Telemetry",
+    "secondary": "Experiment 1 (Live Glass) pre-release now available below",
     "ctaText": "Download v2.3.1",
     "ctaHref": "#downloads"
+  },
+  "experiment": {
+    "enabled": true,
+    "tag": "experiment-1",
+    "badge": "Experimental · Pre-release",
+    "title": "LyricFloat Experiment 1 — Live Liquid Glass",
+    "summary": "Early test of a new single-piece morphing glass player that bends the real screen behind it. Installs side-by-side beside normal LyricFloat with its own settings.",
+    "notes": [
+      "Close normal LyricFloat while trying it (both share the browser extension connection).",
+      "While live glass is on, Windows excludes the player from screenshots, recordings, and screen sharing.",
+      "Does not auto-update. Keep live glass turned on for now — screen captures stay strictly in memory."
+    ],
+    "releaseTagUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/experiment-1",
+    "setup": {
+      "filename": "LyricFloat-Experiment-1-Setup.exe",
+      "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/experiment-1/LyricFloat-Experiment-1-Setup.exe",
+      "buttonLabel": "Download Setup EXE"
+    },
+    "portable": {
+      "filename": "LyricFloat-Experiment-1-Portable.exe",
+      "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/experiment-1/LyricFloat-Experiment-1-Portable.exe",
+      "buttonLabel": "Download Portable"
+    }
   },
   "videos": [
     {
