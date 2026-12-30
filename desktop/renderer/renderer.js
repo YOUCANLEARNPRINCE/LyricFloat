@@ -86,6 +86,7 @@ function applyLayout(next) {
   if (next.drop) placeBox(dropEl, next.drop);
   stage.setLayout(next);
   if (viewChanged) {
+    runBars();
     hideNotice();
     renderLyrics(true);
   }
@@ -440,7 +441,52 @@ function runSync() {
   syncTimer = 0;
   renderLyrics();
   if (!clock.isPlaying) return;
-  syncTimer = setTimeout(runSync, lineWords ? 33 : 120);
+  syncTimer = setTimeout(runSync, msToNextChange());
+}
+
+/** Waits for the next word or line instead of checking 30 times a second. */
+function msToNextChange() {
+  const now = clock.getPositionMs(performance.now());
+  let next = Infinity;
+  const word = lineWords && lineWords[activeWord + 1];
+  if (word) next = word.startTimeMs;
+  if (lyrics && lyrics.lines && lyrics.lines.length) {
+    const line = lyrics.lines[findActiveIndex(lyrics.lines, now) + 1];
+    if (line) next = Math.min(next, line.startTimeMs);
+  }
+  // The seek bar and the time still move between words
+  return Math.max(8, Math.min(250, (next - now) / clock.playbackRate));
+}
+
+/* ---------- Sound bars ---------- */
+
+const barEls = [...document.querySelectorAll('.bars span')];
+const BARS = [{ ms: 900, ahead: 0 }, { ms: 640, ahead: 0 }, { ms: 760, ahead: 300 }];
+let barTimer = 0;
+let barsSince = 0;
+
+/** 30 times a second for all bars together: a CSS loop redraws the player at the screen's full rate. */
+function moveBars() {
+  const elapsed = performance.now() - barsSince;
+  barEls.forEach((el, i) => {
+    const turn = (elapsed + BARS[i].ahead) / BARS[i].ms;
+    const height = 0.64 - 0.36 * Math.cos(turn * Math.PI);
+    el.style.transform = `scaleY(${height.toFixed(3)})`;
+  });
+}
+
+function runBars() {
+  const on = view === 'pill' && playerEl.classList.contains('is-playing') && !reducedMotion.matches;
+  if (on === Boolean(barTimer)) return;
+  clearInterval(barTimer);
+  barTimer = 0;
+  if (on) {
+    barsSince = performance.now();
+    moveBars();
+    barTimer = setInterval(moveBars, 33);
+  } else {
+    for (const el of barEls) el.style.transform = '';
+  }
 }
 
 /* ---------- Song ---------- */
@@ -451,6 +497,7 @@ let announcedTrack = '';
 
 function showPlaying(playing) {
   playerEl.classList.toggle('is-playing', playing);
+  runBars();
   for (const btn of playBtns) btn.setAttribute('aria-pressed', String(playing));
 }
 
@@ -579,7 +626,8 @@ function setupRadio() {
       return;
     }
     audio.pause();
-    if (cmd.action === 'stop') {
+    // "Stop" comes with every update from another player, so unload only once
+    if (cmd.action === 'stop' && stationId) {
       stationId = '';
       audio.removeAttribute('src');
       audio.load();

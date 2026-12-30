@@ -13,6 +13,7 @@ class WinMediaBridge extends EventEmitter {
     this.buffer = '';
     this.stopped = false;
     this.restartTimer = null;
+    this.quickExits = 0;
     this.available = process.platform === 'win32' && fs.existsSync(this.exePath);
   }
 
@@ -51,6 +52,11 @@ class WinMediaBridge extends EventEmitter {
       });
     }
 
+    const proc = this.proc;
+    const startedAt = Date.now();
+    // Writing to a helper that just closed reports here instead of throwing
+    proc.stdin.on('error', () => {});
+
     this.buffer = '';
     this.proc.stdout.setEncoding('utf8');
     this.proc.stdout.on('data', (chunk) => {
@@ -76,19 +82,22 @@ class WinMediaBridge extends EventEmitter {
       }
     });
 
-    this.proc.on('exit', () => {
-      this.proc = null;
-      if (!this.stopped) {
+    proc.on('exit', () => {
+      if (this.proc === proc) this.proc = null;
+      this.emit('exited');
+      // A helper that keeps closing at once is tried less and less often
+      this.quickExits = Date.now() - startedAt < 10000 ? this.quickExits + 1 : 0;
+      if (!this.stopped && !this.restartTimer) {
         this.restartTimer = setTimeout(() => {
           this.restartTimer = null;
           this.start();
-        }, 2500);
+        }, Math.min(60000, 2500 * 2 ** Math.max(0, this.quickExits - 1)));
         if (this.restartTimer.unref) this.restartTimer.unref();
       }
     });
 
-    this.proc.on('error', () => {
-      this.proc = null;
+    proc.on('error', () => {
+      if (this.proc === proc) this.proc = null;
     });
 
     this.emit('started');

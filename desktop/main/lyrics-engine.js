@@ -307,7 +307,11 @@ class LyricsEngine {
 
         // After an LRCLIB failure, unsynced fallback lyrics are shown but not cached, so synced ones can load next time
         if (this.cacheStore && !(lrclibError && normalized.lines.length === 0)) {
-          this.cacheStore.set(artist, title, durationSec, normalized);
+          try {
+            this.cacheStore.set(artist, title, durationSec, normalized);
+          } catch {
+            // Found lyrics still show when the disk is full or locked
+          }
         }
         return { ...normalized, source: providerSource };
       } catch (err) {

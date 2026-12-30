@@ -190,7 +190,7 @@ function setupAppButtons() {
   });
   $('clearCacheBtn').addEventListener('click', async () => {
     await api.clearCache();
-    setStatus('Saved lyrics cleared');
+    setStatus('Saved lyrics cleared. Your edited versions are kept.');
   });
   $('resetBtn').addEventListener('click', () => {
     api.patchSettingsLive(PLAYER_DEFAULTS);
@@ -233,7 +233,7 @@ function populateLyricsEditor(lyricsData) {
 }
 
 async function applyCustomLyricsNow(showNotice = false) {
-  const res = await api.saveCustomLyrics(lrcInputEl.value);
+  const res = await api.saveCustomLyrics(lrcInputEl.value, loadedEditorTrackKey);
   if (!res || !res.ok) {
     if (showNotice) setStatus((res && res.error) || 'Could not save lyrics.');
     return;
@@ -281,6 +281,7 @@ function setupEditor() {
   $('convertToLineBtn').addEventListener('click', convertWordTagsToCleanLines);
   $('saveLyricsBtn').addEventListener('click', () => applyCustomLyricsNow(true));
   $('refetchLyricsBtn').addEventListener('click', async () => {
+    clearTimeout(liveSaveTimer);
     isTypingInEditor = false;
     loadedEditorTrackKey = '';
     setStatus('Getting the original lyrics');

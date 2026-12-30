@@ -8,6 +8,8 @@
   const MAX_SHAPES = 3;
   // Extra backdrop kept around the canvas so the rim can bend in pixels from outside it
   const MARGIN = 48;
+  // The shadow is gone by 11 px out
+  const EDGE = 13;
 
   const VERTEX = `#version 300 es
 in vec2 a;
@@ -65,13 +67,23 @@ vec3 back(vec2 p, float lod) {
 }
 vec3 frosted(vec2 p) {
   if (uFrost < .5) return back(p, 0.);
-  float lod = log2(max(uFrost * uScale * .7, 1.));
+  float lod = log2(max(uFrost * .7, 1.));
   vec3 c = back(p, lod) * 2.;
   for (int i = 0; i < 8; i++) {
     float a = float(i) * 2.4;
     c += back(p + vec2(cos(a), sin(a)) * uFrost * (.45 + .08 * float(i)), lod);
   }
   return c / 10.;
+}
+// t is 1 at the rim and 0 in the middle
+vec3 tinted(vec3 c, vec2 p, float t) {
+  float grey = dot(c, vec3(.3, .59, .11));
+  // Strong colours go below zero here, and pow() of that gives garbage
+  c = max(mix(vec3(grey), c, 1.35), 0.);
+  // Bright backdrops get darker glass so white text always reads
+  float bright = dot(back(p, 6.), vec3(.3, .59, .11));
+  float dim = uTint * mix(.35, 1., smoothstep(.2, .85, bright)) * mix(1., .45, t);
+  return mix(c, pow(c, vec3(1.25)) * vec3(.22, .24, .3), dim);
 }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y) / uScale;
@@ -83,11 +95,14 @@ void main() {
   float shadow = .3 * exp(-max(s, 0.) * .16) * smoothstep(11., 1., d) * (1. - cover);
   if (cover <= 0.) { o = vec4(0., 0., 0., shadow * uFade); return; }
 
-  vec2 n = normalize(vec2(shape(p + vec2(.7, 0.)) - shape(p - vec2(.7, 0.)),
-                          shape(p + vec2(0., .7)) - shape(p - vec2(0., .7))) + 1e-5);
-  float depth = max(-d, 0.);
   // Small pieces get a proportionally thinner rim
   float rimW = min(uBend, .55 * min(uBox[0].z, uBox[0].w) + 6.);
+  float depth = max(-d, 0.);
+  // Nothing bends or shines in the flat middle, so most of the open player skips the costly part
+  if (depth > max(rimW, 24.)) { o = vec4(min(tinted(frosted(p), p, 0.), 1.), 1.) * uFade; return; }
+
+  vec2 n = normalize(vec2(shape(p + vec2(.7, 0.)) - shape(p - vec2(.7, 0.)),
+                          shape(p + vec2(0., .7)) - shape(p - vec2(0., .7))) + 1e-5);
   float t = clamp(1. - depth / rimW, 0., 1.);
   // Curved rim: light bends hard at the edge and not at all in the flat middle
   float bend = (1. - sqrt(max(1. - t * t, 0.))) * rimW * 2.1;
@@ -99,13 +114,7 @@ void main() {
     c.b = mix(c.b, frosted(p - n * bend * (1. + split)).b, .9);
   }
 
-  float grey = dot(c, vec3(.3, .59, .11));
-  // Strong colours go below zero here, and pow() of that gives garbage
-  c = max(mix(vec3(grey), c, 1.35), 0.);
-  // Bright backdrops get darker glass so white text always reads
-  float bright = dot(back(p, 6.), vec3(.3, .59, .11));
-  float dim = uTint * mix(.35, 1., smoothstep(.2, .85, bright)) * mix(1., .45, t);
-  c = mix(c, pow(c, vec3(1.25)) * vec3(.22, .24, .3), dim);
+  c = tinted(c, p, t);
 
   float facing = dot(n, normalize(vec2(-.45, -.9)));
   float lit = .16 + .84 * pow(abs(facing), 2.) * (facing > 0. ? 1. : .7);
@@ -203,9 +212,11 @@ void main() {
      */
     function setBackdrop(source, view) {
       if (gl.isContextLost()) return;
-      const scale = canvas.width / canvas.clientWidth || 1;
-      const w = Math.round((canvas.clientWidth + MARGIN * 2) * scale);
-      const h = Math.round((canvas.clientHeight + MARGIN * 2) * scale);
+      // The pictures have one pixel per CSS pixel, so a finer copy would add work and no detail
+      const w = canvas.clientWidth + MARGIN * 2;
+      const h = canvas.clientHeight + MARGIN * 2;
+      const mx = (MARGIN / canvas.clientWidth) * view.w;
+      const my = (MARGIN / canvas.clientHeight) * view.h;
       gl.bindTexture(gl.TEXTURE_2D, sourceTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
       gl.bindTexture(gl.TEXTURE_2D, backTex);
@@ -219,8 +230,6 @@ void main() {
       gl.viewport(0, 0, w, h);
       gl.useProgram(crop.program);
       gl.bindTexture(gl.TEXTURE_2D, sourceTex);
-      const mx = (MARGIN / canvas.clientWidth) * view.w;
-      const my = (MARGIN / canvas.clientHeight) * view.h;
       gl.uniform4f(crop.at.uCrop, view.x - mx, view.y - my, view.w + mx * 2, view.h + my * 2);
       gl.uniform2f(crop.at.uSize, w, h);
       gl.disable(gl.BLEND);
@@ -259,10 +268,19 @@ void main() {
       });
       const scale = canvas.width / canvas.clientWidth || 1;
       gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      // Only the glass and its shadow are worked out, not the empty window around them
+      const left = Math.floor((Math.min(...shapes.map((s) => s.x)) - EDGE) * scale);
+      const right = Math.ceil((Math.max(...shapes.map((s) => s.x + s.w)) + EDGE) * scale);
+      const top = Math.floor((Math.min(...shapes.map((s) => s.y)) - EDGE) * scale);
+      const bottom = Math.ceil((Math.max(...shapes.map((s) => s.y + s.h)) + EDGE) * scale);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(left, canvas.height - bottom, Math.max(0, right - left), Math.max(0, bottom - top));
       gl.useProgram(glass.program);
       gl.bindTexture(gl.TEXTURE_2D, backTex);
       gl.uniform2f(glass.at.uCanvas, canvas.width, canvas.height);
-      gl.uniform2f(glass.at.uBackSize, backW / scale, backH / scale);
+      gl.uniform2f(glass.at.uBackSize, backW, backH);
       gl.uniform1f(glass.at.uScale, scale);
       gl.uniform4fv(glass.at.uBox, boxes);
       gl.uniform1fv(glass.at.uRadius, radii);
@@ -274,6 +292,7 @@ void main() {
       gl.uniform1f(glass.at.uRim, look.rim);
       gl.uniform1f(glass.at.uFade, look.fade);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.SCISSOR_TEST);
     }
 
     function resize() {

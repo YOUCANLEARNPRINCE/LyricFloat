@@ -133,6 +133,7 @@ class WsBridge extends EventEmitter {
       );
 
       this.clients.add(socket);
+      this.emit('clients');
       let recvBuf = Buffer.alloc(0);
 
       socket.on('data', (chunk) => {
@@ -184,7 +185,10 @@ class WsBridge extends EventEmitter {
         }
       });
 
-      socket.on('close', () => this.clients.delete(socket));
+      socket.on('close', () => {
+        this.clients.delete(socket);
+        this.emit('clients');
+      });
       socket.on('error', () => this.clients.delete(socket));
     });
 

@@ -9,6 +9,10 @@ try {
   autoUpdater = null;
 }
 
+const ERROR_MESSAGE = 'Could not check for updates. LyricFloat will try again later.';
+// The player often stays open for days, so one check at the start is not enough
+const RECHECK_MS = 6 * 60 * 60 * 1000;
+
 function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog = () => {} }) {
   let state = {
     status: 'idle', // idle | checking | available | downloading | downloaded | up-to-date | error | disabled
@@ -20,6 +24,7 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
 
   let initialized = false;
   let startupTimer = null;
+  let recheckTimer = null;
 
   function setState(patch) {
     state = { ...state, ...patch };
@@ -29,8 +34,19 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
   }
 
   function isDisabledEnvironment() {
-    // Microsoft Store (MSIX) builds update natively via Windows Store; unpackaged dev builds skip self-update
-    return Boolean(process.windowsStore || !app.isPackaged || !autoUpdater);
+    // Microsoft Store (MSIX) builds update natively via Windows Store; unpackaged dev builds skip self-update.
+    // The portable file can't replace itself: the updater would install a second copy next to it.
+    return Boolean(process.windowsStore || isPortable() || !app.isPackaged || !autoUpdater);
+  }
+
+  function isPortable() {
+    return Boolean(process.env.PORTABLE_EXECUTABLE_FILE);
+  }
+
+  function disabledMessage() {
+    if (process.windowsStore) return 'Updates come from the Microsoft Store.';
+    if (isPortable()) return 'The portable version does not update itself. Download new versions from the LyricFloat website.';
+    return 'Updates work in the installed app.';
   }
 
   function getMode() {
@@ -46,7 +62,7 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
     if (isDisabledEnvironment()) {
       setState({
         status: 'disabled',
-        message: process.windowsStore ? 'Updates come from the Microsoft Store.' : 'Updates work in the installed app.'
+        message: disabledMessage()
       });
       return;
     }
@@ -131,9 +147,8 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
     });
 
     autoUpdater.on('error', (err) => {
-      const msg = (err && err.message) ? err.message : 'Update check failed';
-      writeDiagLog(`updater error: ${msg}`);
-      setState({ status: 'error', message: msg });
+      writeDiagLog(`updater error: ${err && err.message ? err.message : 'unknown'}`);
+      setState({ status: 'error', message: ERROR_MESSAGE });
     });
 
     // Startup check after 8 seconds (zero impact on cold launch time)
@@ -144,6 +159,12 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
       }
     }, 8000);
     if (startupTimer.unref) startupTimer.unref();
+
+    recheckTimer = setInterval(() => {
+      const busy = ['checking', 'available', 'downloading', 'downloaded'].includes(state.status);
+      if (getMode() !== 'manual' && !busy) checkForUpdates({ manual: false });
+    }, RECHECK_MS);
+    if (recheckTimer.unref) recheckTimer.unref();
   }
 
   async function checkForUpdates({ manual = false } = {}) {
@@ -156,7 +177,7 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
       return { ok: true, state };
     } catch (err) {
       const msg = err && err.message ? err.message : 'Update check failed';
-      setState({ status: 'error', message: msg });
+      setState({ status: 'error', message: ERROR_MESSAGE });
       return { ok: false, error: msg, state };
     }
   }
@@ -178,6 +199,7 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
   }
 
   function dispose() {
+    clearInterval(recheckTimer);
     if (startupTimer) {
       clearTimeout(startupTimer);
       startupTimer = null;

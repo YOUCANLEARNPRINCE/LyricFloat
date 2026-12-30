@@ -26,6 +26,14 @@ async function openLogsFolder(userDataPath, shell) {
   return { ok: true, logDir };
 }
 
+function isNewer(version, than) {
+  const [a, b] = [version, than].map((v) => String(v).split('-')[0].split('.').map((n) => Number(n) || 0));
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  }
+  return false;
+}
+
 function checkForUpdates(currentVersion) {
   return new Promise((resolve) => {
     try {
@@ -41,7 +49,7 @@ function checkForUpdates(currentVersion) {
           res.on('end', () => {
             try {
               if (res.statusCode !== 200) {
-                resolve({ ok: true, currentVersion, latestVersion: currentVersion, updateAvailable: false });
+                resolve({ ok: false, currentVersion, updateAvailable: false });
                 return;
               }
               const data = JSON.parse(body);
@@ -50,11 +58,11 @@ function checkForUpdates(currentVersion) {
                 ok: true,
                 currentVersion,
                 latestVersion: tag,
-                updateAvailable: tag !== currentVersion,
+                updateAvailable: isNewer(tag, currentVersion),
                 releaseUrl: data.html_url || 'https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases'
               });
             } catch {
-              resolve({ ok: true, currentVersion, latestVersion: currentVersion, updateAvailable: false });
+              resolve({ ok: false, currentVersion, updateAvailable: false });
             }
           });
         }
@@ -71,6 +79,7 @@ function checkForUpdates(currentVersion) {
 }
 
 module.exports = {
+  isNewer,
   writeDiagLog,
   openLogsFolder,
   checkForUpdates

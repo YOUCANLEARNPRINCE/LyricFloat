@@ -48,7 +48,14 @@ class CacheStore {
     }
   }
 
+  /** A full or locked disk must not stop lyrics from showing, so a failed save is only skipped. */
   saveIndex() {
+    try {
+      this.writeIndex();
+    } catch {}
+  }
+
+  writeIndex() {
     fs.mkdirSync(this.tracksDir, { recursive: true });
     const json = JSON.stringify(this.index, null, 2);
     const tmpPath = `${this.indexPath}.${process.pid}.tmp`;
@@ -78,7 +85,7 @@ class CacheStore {
 
     const ageMs = Date.now() - new Date(entry.cachedAt).getTime();
     const ttl = entry.status === 'not_found' ? this.negativeTtlMs : this.cacheTtlMs;
-    if (!Number.isFinite(ageMs) || ageMs > ttl) {
+    if (!this.isEdited(key) && (!Number.isFinite(ageMs) || ageMs > ttl)) {
       this.deleteKey(key);
       this.saveIndex();
       return null;
@@ -154,6 +161,7 @@ class CacheStore {
         status: 'found',
         syncType: payload.syncType,
         lrclibId: payload.lrclibId,
+        customEdited: payload.customEdited,
         cachedAt: nowIso,
         lastAccessedAt: nowIso
       };
@@ -162,6 +170,22 @@ class CacheStore {
     this.evictIfNeeded();
     this.saveIndex();
     return key;
+  }
+
+  /** Lyrics the person edited are their work: only restoring the original removes them. */
+  isEdited(key) {
+    const entry = this.index.entries[key];
+    if (!entry || entry.status !== 'found') return false;
+    if (typeof entry.customEdited !== 'boolean') {
+      // Saved by 3.0.0 or older, where only the track's own file says so
+      try {
+        const track = JSON.parse(fs.readFileSync(path.join(this.tracksDir, `${key}.json`), 'utf8'));
+        entry.customEdited = Boolean(track.customEdited);
+      } catch {
+        entry.customEdited = false;
+      }
+    }
+    return entry.customEdited;
   }
 
   deleteKey(key) {
@@ -184,16 +208,19 @@ class CacheStore {
       return tA - tB;
     });
 
-    const removeCount = keys.length - this.maxEntries;
-    for (let i = 0; i < removeCount; i++) {
-      this.deleteKey(keys[i]);
+    let removeCount = keys.length - this.maxEntries;
+    for (const key of keys) {
+      if (removeCount <= 0) break;
+      if (this.isEdited(key)) continue;
+      this.deleteKey(key);
+      removeCount--;
     }
   }
 
   clear() {
     this.ensureLoaded();
     for (const key of Object.keys(this.index.entries)) {
-      this.deleteKey(key);
+      if (!this.isEdited(key)) this.deleteKey(key);
     }
     this.saveIndex();
   }

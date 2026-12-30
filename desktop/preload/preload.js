@@ -27,7 +27,7 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
 
   // Lyrics Editor APIs
   getCurrentLyricsState: () => ipcRenderer.invoke('lyrics:get-current'),
-  saveCustomLyrics: (rawLrc) => ipcRenderer.invoke('lyrics:save-custom', rawLrc),
+  saveCustomLyrics: (rawLrc, trackKey) => ipcRenderer.invoke('lyrics:save-custom', rawLrc, trackKey),
   refetchLyrics: () => ipcRenderer.invoke('lyrics:refetch'),
 
   // Connections and app upkeep

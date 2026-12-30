@@ -18,6 +18,7 @@ let reconnectTimer = null;
 let reconnectDelayMs = 1000;
 let activeMediaTabId = null;
 let lastTrackSummary = null;
+let pausedState = null;
 
 // Web pages reach this worker through the content script, so check who is asking
 function isOwnPage(sender) {
@@ -64,6 +65,8 @@ function connectWebSocket() {
       wsConnected = true;
       reconnectDelayMs = 1000;
       startWsKeepalive();
+      // A paused song sends nothing by itself, so the player would not know about it
+      if (pausedState) postToDesktop(pausedState);
     });
 
     socket.addEventListener('message', (event) => {
@@ -161,9 +164,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       };
     }
 
+    pausedState = message.payload && !message.payload.isPlaying ? message : null;
     postToDesktop(message);
   } else if (message.type === 'PLAYER_DISCONNECTED') {
     if (tabId === activeMediaTabId) {
+      pausedState = null;
       activeMediaTabId = null;
       lastTrackSummary = null;
       postToDesktop(message);
@@ -173,6 +178,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   if (tabId === activeMediaTabId) {
+    pausedState = null;
     activeMediaTabId = null;
     lastTrackSummary = null;
     postToDesktop({

@@ -78,6 +78,24 @@ test('the window shape covers the glass and lets clicks through elsewhere', () =
   assert.ok(rects.every((r) => r.x >= 0 && r.y >= 0 && r.x + r.width <= stage.w && r.y + r.height <= stage.h));
 });
 
+test('the closed player asks for far less of the screen than the open one', () => {
+  const margin = 48;
+  const areaOf = (states) => geom.getBackdropArea(states.map((s) => geom.getLayout({}, s)), margin);
+  const closed = areaOf([{ playing: true }]);
+  const open = areaOf([{ playing: true, expanded: true }]);
+  assert.ok(closed.w * closed.h < 0.4 * open.w * open.h, JSON.stringify({ closed, open }));
+
+  // While it opens, the picture has to cover both shapes
+  const opening = areaOf([{ playing: true }, { playing: true, expanded: true }]);
+  for (const state of [{ playing: true }, { playing: true, expanded: true }]) {
+    const { main, drop } = geom.getLayout({}, state);
+    for (const box of [main, drop].filter(Boolean)) {
+      assert.ok(box.x - margin >= opening.x && box.x + box.w + margin <= opening.x + opening.w);
+      assert.ok(box.y - margin >= opening.y && box.y + box.h + margin <= opening.y + opening.h);
+    }
+  }
+});
+
 test('the player lands where each mode wants it', () => {
   const display = { workArea: { x: 0, y: 0, width: 1920, height: 1040 } };
   const place = (window, state) => {

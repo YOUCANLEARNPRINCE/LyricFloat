@@ -80,6 +80,9 @@ let isNotchHovered = false;
 let currentLayout = null;
 let glassTrail = [];
 let backdropView = null;
+let backdropRequest = '';
+let hiddenFromCapture = null;
+let pageCrashes = [];
 let launchAtLoginSet = null;
 let shapeTimer = null;
 
@@ -148,6 +151,12 @@ process.on('unhandledRejection', (reason) => {
   writeDiagLog(`unhandledRejection: ${reason && reason.stack ? reason.stack : reason}`);
 });
 
+// No window ever leaves its own page or gets camera, location or notification access
+app.on('web-contents-created', (_event, contents) => {
+  contents.on('will-navigate', (event) => event.preventDefault());
+  contents.session.setPermissionRequestHandler((_wc, permission, allow) => allow(permission === 'fullscreen'));
+});
+
 app.on('child-process-gone', (_event, details) => {
   writeDiagLog(`child-process-gone: ${JSON.stringify(details)}`);
 });
@@ -171,17 +180,25 @@ function getWidgetState() {
 
 const SHAPE_SETTLE_MS = 700;
 
-// Extra screen around the stage, so the rim can bend in what lies just outside it
+// Extra screen around the glass, so the rim can bend in what lies just outside it
 const BACKDROP_MARGIN = 48;
 
-/** Asks the Windows helper for the part of the screen behind the stage, or stops it. */
+/**
+ * Asks the Windows helper for the part of the screen behind the glass, or stops it.
+ * The closed pill needs far less than the open player. Pointing at it already asks for
+ * the open player's part, so the picture is there when it opens.
+ */
 function updateBackdrop(settings = settingsStore.get()) {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (!mainWindow || mainWindow.isDestroyed() || !currentLayout) return;
   const live = settings.appearance.liveGlass && Boolean(winMediaBridge && winMediaBridge.available);
   // Leaves the player out of screen captures, so the glass never films itself
-  mainWindow.setContentProtection(live);
+  if (live !== hiddenFromCapture) {
+    hiddenFromCapture = live;
+    mainWindow.setContentProtection(live);
+  }
   if (!live || !mainWindow.isVisible()) {
     if (winMediaBridge) winMediaBridge.stopBackdrop();
+    backdropRequest = '';
     if (!live && backdropView) {
       backdropView = null;
       mainWindow.webContents.send('glass:backdrop', null);
@@ -190,14 +207,22 @@ function updateBackdrop(settings = settingsStore.get()) {
   }
   const b = mainWindow.getBounds();
   const d = screen.getDisplayMatching(b).bounds;
-  const x = Math.max(d.x, b.x - BACKDROP_MARGIN);
-  const y = Math.max(d.y, b.y - BACKDROP_MARGIN);
-  const w = Math.min(d.x + d.width, b.x + b.width + BACKDROP_MARGIN) - x;
-  const h = Math.min(d.y + d.height, b.y + b.height + BACKDROP_MARGIN) - y;
+  const state = getWidgetState();
+  const layouts = state.hovered ? [...glassTrail, geom.getLayout(settings, { ...state, expanded: true })] : glassTrail;
+  const area = geom.getBackdropArea(layouts, BACKDROP_MARGIN);
+  const x = Math.max(d.x, b.x + area.x);
+  const y = Math.max(d.y, b.y + area.y);
+  const w = Math.min(d.x + d.width, b.x + area.x + area.w) - x;
+  const h = Math.min(d.y + d.height, b.y + area.y + area.h) - y;
   if (w <= 0 || h <= 0) return;
-  // Where the stage sits inside the captured picture, as fractions of it
-  backdropView = { x: (b.x - x) / w, y: (b.y - y) / h, w: b.width / w, h: b.height / h };
-  winMediaBridge.startBackdrop(screen.dipToScreenRect(mainWindow, { x, y, width: w, height: h }), { width: w, height: h });
+  // Where the stage sits inside the captured picture, as fractions of it, and the picture's size
+  backdropView = { x: (b.x - x) / w, y: (b.y - y) / h, w: b.width / w, h: b.height / h, pixelW: w, pixelH: h };
+  const region = screen.dipToScreenRect(mainWindow, { x, y, width: w, height: h });
+  // Asking again makes the helper send a new picture, so only ask when something changed
+  const request = [region.x, region.y, region.width, region.height, w, h].join(' ');
+  if (request === backdropRequest) return;
+  backdropRequest = request;
+  winMediaBridge.startBackdrop(region, { width: w, height: h });
 }
 
 /** Recomputes the glass boxes, moves the stage if needed and lets the renderer spring there. */
@@ -219,12 +244,15 @@ function applyLayout(settings = settingsStore.get()) {
   shapeTimer = setTimeout(() => {
     shapeTimer = null;
     glassTrail = [currentLayout];
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setShape(geom.getWindowShape(glassTrail));
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setShape(geom.getWindowShape(glassTrail));
+      updateBackdrop();
+    }
   }, SHAPE_SETTLE_MS);
 
   mainWindow.webContents.send('widget:layout', { ...next, jump: moved });
+  updateBackdrop(settings);
   if (moved) {
-    updateBackdrop(settings);
     if (winMediaBridge && winMediaBridge.available) winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
   }
 }
@@ -244,7 +272,11 @@ function applyWindowSettings(settings) {
   if (app.isPackaged && settings.window.launchAtLogin !== launchAtLoginSet) {
     launchAtLoginSet = settings.window.launchAtLogin;
     try {
-      app.setLoginItemSettings({ openAtLogin: settings.window.launchAtLogin });
+      app.setLoginItemSettings({
+        openAtLogin: settings.window.launchAtLogin,
+        // The portable file runs from a temporary folder that is gone at the next start
+        path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath
+      });
     } catch {}
   }
   sendToUi('settings:updated', settings);
@@ -576,6 +608,8 @@ function createWindow() {
   const layout = geom.getLayout(settings, getWidgetState());
   const origin = geom.getStageOrigin(settings, getWidgetState(), getTargetDisplay(settings));
 
+  hiddenFromCapture = null;
+  backdropRequest = '';
   mainWindow = new BrowserWindow({
     x: origin.x,
     y: origin.y,
@@ -626,17 +660,17 @@ function createWindow() {
   });
 
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
-    try {
-      const logDir = app.getPath('userData');
-      fs.mkdirSync(logDir, { recursive: true });
-      fs.appendFileSync(path.join(logDir, 'startup.log'), `[${new Date().toISOString()}] render-process-gone: ${JSON.stringify(details)}\n`);
-    } catch {}
+    writeDiagLog(`render-process-gone: ${JSON.stringify(details)}`);
+    if (isAppQuitting) return;
+    const now = Date.now();
+    pageCrashes = [...pageCrashes.filter((at) => now - at < 60000), now];
     if (mainWindow && !mainWindow.isDestroyed()) {
       setTimeout(() => {
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
         }
-      }, 300);
+        // Something that keeps failing is tried again slowly
+      }, pageCrashes.length > 3 ? 15000 : 300);
     }
   });
 
@@ -708,6 +742,8 @@ function setupIpc() {
   ipcMain.on('settings:patch', (_event, patch) => patchSettings(patch));
 
   ipcMain.on('widget:ready', () => {
+    // A page that just loaded has no picture yet, so ask for a new one
+    backdropRequest = '';
     if (currentLayout) mainWindow.webContents.send('widget:layout', { ...currentLayout, jump: true });
     updateBackdrop();
   });
@@ -728,14 +764,19 @@ function setupIpc() {
     };
   });
 
-  ipcMain.handle('lyrics:save-custom', (_event, rawLrc) => {
+  ipcMain.handle('lyrics:save-custom', (_event, rawLrc, trackKey) => {
     if (typeof rawLrc !== 'string' || rawLrc.length > 200000) {
       return { ok: false, error: 'Invalid lyrics text' };
+    }
+    // The editor saves as you type; text for the last song must not land on the next one
+    if (trackKey && currentTrackBaseKey && trackKey !== currentTrackBaseKey) {
+      return { ok: false, error: 'The song changed, so this edit was not saved.' };
     }
     const title = (latestPlayback && latestPlayback.title) || 'Custom Preview';
     const artist = (latestPlayback && latestPlayback.artist) || 'LyricFloat';
     const durationMs = (latestPlayback && latestPlayback.durationMs) || 180000;
-    const durationSec = Math.round(durationMs / 1000);
+    // The same length the lookup uses, which is 0 for radio
+    const durationSec = Math.round(((latestPlayback && latestPlayback.durationMs) || 0) / 1000);
     const parsed = parseLrc(rawLrc, durationMs);
     const hasSynced = parsed.lines.length > 0;
 
@@ -750,7 +791,11 @@ function setupIpc() {
     };
 
     if (cacheStore && latestPlayback && latestPlayback.title) {
-      cacheStore.set(artist, title, durationSec, record);
+      try {
+        cacheStore.set(artist, title, durationSec, record);
+      } catch {
+        return { ok: false, error: 'Could not save lyrics. Check the free space on your disk.' };
+      }
     }
 
     const payload = {
@@ -770,17 +815,24 @@ function setupIpc() {
     }
     const { title, artist, album, durationMs } = latestPlayback;
     const durationSec = Math.round((Number(durationMs) || 0) / 1000);
+    const baseKey = currentTrackBaseKey;
+    const previous = cacheStore ? cacheStore.get(artist, title, durationSec) : null;
     if (cacheStore) {
       cacheStore.deleteTrack(artist, title, durationSec);
     }
 
     const result = await lyricsEngine.lookupTrack({ title, artist, album, durationMs });
-    if (result.status !== 'aborted') {
+    if (result.status === 'error' || result.status === 'aborted') {
+      // Without the original, keep what was there
+      if (previous && previous.status === 'found') cacheStore.set(artist, title, durationSec, previous);
+      return { ok: false, error: 'Could not get the original lyrics. Check your internet connection.' };
+    }
+    if (baseKey === currentTrackBaseKey) {
       const rawLrc =
         result.rawLrc ||
         (Array.isArray(result.lines) && result.lines.length > 0 ? serializeLinesToLrc(result.lines) : result.plainLyrics || '');
       broadcastLyricsLoaded({
-        trackKey: currentTrackBaseKey,
+        trackKey: baseKey,
         title,
         artist,
         ...result,
@@ -972,8 +1024,13 @@ function setupIpc() {
   });
 }
 
-async function fetchAndBroadcastTrackLyrics({ baseKey, title, artist, album, durationMs }) {
-  broadcastLyricsLoaded({
+const LYRICS_RETRY_MS = [10000, 20000, 40000, 60000];
+let lyricsRetryTimer = null;
+
+async function fetchAndBroadcastTrackLyrics({ baseKey, title, artist, album, durationMs }, attempt = 0) {
+  clearTimeout(lyricsRetryTimer);
+  // A repeated try stays quiet until it finds something
+  if (attempt === 0) broadcastLyricsLoaded({
     trackKey: baseKey,
     status: 'loading',
     title,
@@ -982,6 +1039,16 @@ async function fetchAndBroadcastTrackLyrics({ baseKey, title, artist, album, dur
   });
 
   const result = await lyricsEngine.lookupTrack({ title, artist, album, durationMs });
+  if (currentTrackBaseKey === baseKey && result.status === 'error' && attempt < 10) {
+    lyricsRetryTimer = setTimeout(() => {
+      // Skipped when the song changed or the person wrote lyrics meanwhile
+      if (currentTrackBaseKey !== baseKey || !latestLyrics || latestLyrics.status !== 'error') return;
+      const length = (latestPlayback && latestPlayback.durationMs) || durationMs;
+      fetchAndBroadcastTrackLyrics({ baseKey, title, artist, album, durationMs: length }, attempt + 1);
+    }, LYRICS_RETRY_MS[Math.min(attempt, LYRICS_RETRY_MS.length - 1)]);
+    lyricsRetryTimer.unref();
+    if (attempt > 0) return;
+  }
   if (currentTrackBaseKey === baseKey && result.status !== 'aborted') {
     const rawLrc =
       result.rawLrc ||
@@ -1120,6 +1187,8 @@ async function handleBrowserMessage(msg, client) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
 
   if (msg.type === 'PLAYER_DISCONNECTED') {
+    // A tab closed in one browser doesn't end the song playing in another
+    if (isBrowserClientConnected() && client !== latestChromeClient) return;
     latestChromePayload = null;
     latestChromeAt = 0;
     latestChromeClient = null;
@@ -1147,7 +1216,8 @@ app.whenReady().then(() => {
     negativeCacheTtlHours: loadedSettings.lyrics.negativeCacheTtlHours
   });
   lyricsEngine = new LyricsEngine({
-    cacheStore: loadedSettings.lyrics.cacheEnabled ? cacheStore : null
+    cacheStore: loadedSettings.lyrics.cacheEnabled ? cacheStore : null,
+    userAgent: `LyricFloat/${app.getVersion()} (https://github.com/YOUCANLEARNPRINCE/LyricFloat)`
   });
 
   setupIpc();
@@ -1155,6 +1225,7 @@ app.whenReady().then(() => {
 
   wsBridge = new WsBridge();
   wsBridge.on('message', handleBrowserMessage);
+  wsBridge.on('clients', broadcastHealthUpdated);
   wsBridge.on('error', () => {
     // Handled gracefully by WsBridge retry; prevent uncaughtException popup
   });
@@ -1175,10 +1246,18 @@ app.whenReady().then(() => {
     }
   });
   winMediaBridge.on('backdrop', (jpeg) => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('glass:backdrop', { jpeg, view: backdropView });
+    // One last picture can still arrive after live glass is switched off
+    if (backdropView && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('glass:backdrop', { jpeg, view: backdropView });
+    }
   });
   // The helper forgets what it was capturing when it restarts
-  winMediaBridge.on('started', () => updateBackdrop());
+  winMediaBridge.on('exited', broadcastHealthUpdated);
+  winMediaBridge.on('started', () => {
+    broadcastHealthUpdated();
+    backdropRequest = '';
+    updateBackdrop();
+  });
   winMediaBridge.on('smtc', (smtcState) => {
     latestSmtcPayload = smtcState;
     evaluateActiveMedia();
@@ -1261,6 +1340,7 @@ app.whenReady().then(() => {
     });
   } catch {}
 
+  screen.on('display-added', () => applyLayout());
   screen.on('display-removed', () => applyLayout());
   screen.on('display-metrics-changed', () => applyLayout());
 });
