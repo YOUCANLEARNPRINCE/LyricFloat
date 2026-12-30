@@ -198,10 +198,12 @@
   }
   $('viewer').addEventListener('click', (e) => { if (e.target === $('viewer')) $('viewer').close(); });
 
-  function renderVideos(videos) {
-    $('videos').replaceChildren(...videos.map((v) => el('figure', { class: v.tall ? 'is-tall' : '' },
-      el('video', { src: safeUrl(v.src), poster: safeUrl(v.poster), controls: true, preload: 'none', playsInline: true, 'aria-label': v.title }),
-      el('figcaption', { textContent: v.title }))));
+  function renderSponsor(sponsor) {
+    if (!sponsor || !sponsor.enabled || !sponsor.name) return;
+    $('sponsor-link').textContent = sponsor.name;
+    $('sponsor-link').href = safeUrl(sponsor.url);
+    $('sponsor-text').textContent = sponsor.text || '';
+    $('sponsor').hidden = false;
   }
 
   const dateText = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -216,10 +218,24 @@
       el('h3', { textContent: r.title }), el('p', { textContent: r.description }))));
   }
 
-  async function loadContent() {
-    let data;
+  /** The admin panel opens index.html?draft to show changes before they're published. */
+  function readDraft() {
+    if (window.location.search !== '?draft') return null;
     try {
-      data = await getJson('data/site-data.json', 10000);
+      const draft = JSON.parse(localStorage.getItem('lf-draft'));
+      if (!draft || !draft.release) return null;
+      document.querySelector('.top').after(el('p', { class: 'draft', textContent: 'Draft. Only you can see this.' }));
+      return draft;
+    } catch {
+      return null;
+    }
+  }
+
+  async function loadContent() {
+    let data = readDraft();
+    const isDraft = Boolean(data);
+    try {
+      data = data || await getJson('data/site-data.json', 10000);
     } catch {
       return;
     }
@@ -227,8 +243,9 @@
     renderDownloads(data.release);
     renderMainButton(data.release.downloads);
     renderGallery(data.gallery || []);
-    renderVideos(data.videos || []);
+    renderSponsor(data.sponsor);
     renderUpdates(data);
+    if (isDraft) return;
     try {
       const newer = applyLatest(data.release, await getJson(`https://api.github.com/repos/${REPO}/releases/latest`, 6000));
       if (newer) {

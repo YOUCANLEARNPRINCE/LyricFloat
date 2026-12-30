@@ -1,4 +1,4 @@
-/* LyricFloat website. tokens.css is still used by the admin page. */
+/* LyricFloat website. The admin panel builds on this file too. */
 @font-face { font-family: Figtree; src: url(../fonts/figtree-latin-wght-normal.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
 @font-face { font-family: Figtree; src: url(../fonts/figtree-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 300 900; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
 
@@ -212,12 +212,6 @@ label { font-weight: 650; }
 .verify-drop[data-state="good"] { border-style: solid; border-color: #7be3a8; }
 .verify-drop[data-state="bad"] { border-style: solid; border-color: var(--hot); }
 
-.film { padding-top: 0; }
-.videos { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; }
-.videos figure { display: flex; flex-direction: column; gap: 10px; }
-.videos video { height: clamp(300px, 40vw, 520px); width: 100%; border-radius: 22px; background: #000; object-fit: contain; }
-.videos .is-tall video { width: auto; aspect-ratio: 9 / 16; }
-.videos figcaption { color: #cdd6ff; }
 
 /* Updates */
 .updates-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; }
@@ -259,13 +253,48 @@ details a { color: var(--blue); }
 .viewer img { width: 100%; max-height: 74vh; object-fit: contain; border-radius: 12px; }
 .viewer p { margin: 12px 0; }
 
-/* Support page */
+/* Mockups */
+.mock { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 24px; margin-top: 44px; }
+.mock-laptop { grid-column: 1 / -1; width: min(1060px, 100%); margin-inline: auto; }
+.mock figure img { border-radius: 20px; width: 100%; }
+.mock figcaption { margin-top: 10px; font-weight: 600; }
+
+/* Support */
+.chai-strip { background: var(--blue); color: #fff; padding-block: 52px; }
+.chai-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; }
+.chai-row h2 { font-size: clamp(28px, 3vw, 40px); }
+.sponsor { flex-basis: 100%; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.3); }
+.sponsor a { color: #fff; font-weight: 650; }
 .chai { min-height: calc(100vh - 64px); background: var(--cream); }
-.chai h1 { max-width: 12em; }
-.chai .lead { margin: 20px 0 30px; max-width: 34em; font-size: 20px; }
-.chai-ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 64px; padding-top: 28px; border-top: 2px solid var(--ink); }
-.chai-ways a { color: var(--blue); }
-.chai .hero-get { margin-top: 0; }
+.chai-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 72px; align-items: start; }
+.chai .lead { margin: 20px 0 30px; max-width: 32em; font-size: 20px; }
+.chai .hero-get { margin: 0 0 36px; }
+.chai a:not(.btn) { color: var(--blue); }
+.chai .fine { margin-top: 32px; }
+.h3 { font-size: 24px; margin-bottom: 8px; letter-spacing: -0.015em; }
+.upi { background: var(--hot); border-radius: 28px; padding: clamp(22px, 3vw, 36px); }
+.amounts { display: grid; gap: 8px; margin-bottom: 20px; }
+.amounts button { display: flex; align-items: baseline; gap: 14px; min-height: 52px; padding: 10px 18px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.4); text-align: left; }
+.amounts strong { font-size: 21px; min-width: 62px; }
+.amounts [aria-pressed="true"] { background: var(--ink); color: #fff; }
+.upi input { width: 100%; min-height: 50px; margin-top: 6px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); }
+.qr { width: 220px; margin: 22px auto 14px; border-radius: 16px; overflow: hidden; background: #fff; }
+#upi-say { text-align: center; margin-bottom: 18px; overflow-wrap: anywhere; }
+.upi-go { display: flex; flex-wrap: wrap; gap: 10px; }
+.upi-go .btn { flex: 1 1 180px; }
+@media (hover: hover) and (pointer: fine) { #upi-open { display: none; } }
+
+/* Privacy, terms, security */
+.legal .lead { margin: 20px 0 48px; max-width: 34em; font-size: 21px; line-height: 1.45; }
+.legal section { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 42em); gap: 12px 56px; padding-block: 28px; border-top: 1px solid var(--rule); }
+.legal h2 { font-size: 23px; line-height: 1.2; letter-spacing: -0.015em; }
+.legal section div { display: grid; gap: 14px; }
+.legal ul { padding-left: 1.15em; display: grid; gap: 8px; }
+.legal a:not(.btn) { color: var(--blue); }
+.legal code { font: 600 15px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.legal > .fine { padding-top: 22px; border-top: 1px solid var(--rule); }
+
+.draft { position: sticky; top: 64px; z-index: 19; background: var(--hot); color: #2a0f14; text-align: center; padding: 8px 16px; font-weight: 650; }
 
 @media (max-width: 980px) {
   .menu-btn { display: block; }
@@ -274,7 +303,7 @@ details a { color: var(--blue); }
   .menu { display: none; position: absolute; left: 0; right: 0; top: 64px; background: var(--deep); padding: 8px 24px 20px; flex-direction: column; gap: 0; }
   .menu.is-open { display: flex; }
   .menu a { padding: 13px 0; border-top: 1px solid rgba(255, 255, 255, 0.2); }
-  .hero-row, .feature, .check-row, .updates-row, .help-row { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .hero-row, .feature, .check-row, .chai-main, .updates-row, .help-row { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .hero-row { gap: 0; }
   .hero-text { padding-block: 44px 20px; }
   .hero { background-position: left center; }
@@ -290,22 +319,18 @@ details a { color: var(--blue); }
   .seg { flex: 1 1 100%; }
   .try-row p { flex-basis: 100%; }
   .seg button { flex: 1; padding: 0 8px; }
-  .sources, .verify, .chai-ways { grid-template-columns: minmax(0, 1fr); }
+  .sources, .verify, .mock { grid-template-columns: minmax(0, 1fr); }
   .shot:nth-child(1) { grid-column: 1 / 12; margin-bottom: 60px; }
   .shot:nth-child(2) { grid-column: 2 / 13; margin-top: 60px; }
   .file { grid-template-columns: minmax(0, 1fr) auto; }
   .file .btn { grid-column: 1 / -1; }
   .steps { gap: 28px; }
-  .videos { grid-template-columns: minmax(0, 1fr); }
-  .videos video { height: auto; aspect-ratio: 16 / 9; }
-  .videos .is-tall video { height: 480px; margin-inline: auto; }
+  .legal section { grid-template-columns: minmax(0, 1fr); }
   .release { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
-.h3 { font-size: 24px; margin-bottom: 6px; }
 .brand + .top-get { margin-left: auto; }
-.chai .btn-line { color: var(--ink); }
 .aside a { color: var(--blue); }

@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; img-src 'self' data:; base-uri 'self'; form-action 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Buy me a chai: support LyricFloat</title>
   <meta name="description" content="LyricFloat is free, with no ads and no tracking. Here's how you can help keep it going." />
   <link rel="canonical" href="https://youcanlearnprince.github.io/LyricFloat/chai.html" />
@@ -14,25 +15,47 @@
 <body>
   <header class="top">
     <div class="wrap top-row">
-      <a class="brand" href="index.html"><img src="assets/logo-lf.svg" width="28" height="28" alt="" /> LyricFloat</a>
+      <a class="brand" href="index.html"><img src="assets/logo-lf.svg" width="30" height="30" alt="" /> LyricFloat</a>
       <a class="btn btn-main top-get" href="index.html#download">Download</a>
     </div>
   </header>
   <main class="chai band">
-    <div class="wrap">
-      <h1>Buy me a chai</h1>
-      <p class="lead">LyricFloat is made by one person. It's free, with no ads and no tracking. If it makes your music better, a chai helps pay for code signing and the Android app.</p>
-      <div class="hero-get">
-        <a class="btn btn-ink btn-big" href="https://github.com/sponsors/YOUCANLEARNPRINCE">Support on GitHub</a>
-        <a class="btn btn-line btn-big" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">Star the project</a>
+    <div class="wrap chai-main">
+      <div>
+        <h1>Buy me a chai</h1>
+        <p class="lead">LyricFloat is made by one person. It's free, with no ads and no tracking. If it makes your music better, a chai helps pay for code signing and the Android app.</p>
+        <div id="links" class="hero-get" hidden></div>
+        <h2 class="h3">Ways to help without money</h2>
+        <p><a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">Star the project on GitHub</a>, <a href="index.html#help">tell us about a problem</a>, or show it to a friend.</p>
+        <p class="fine">A chai is a gift. It doesn't unlock anything, and this site never sees your payment details. See the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>
       </div>
-      <div class="chai-ways">
-        <div><h2 class="h3">Cutting chai</h2><p>&#8377;49 or $1. A quick boost while fixing bugs.</p></div>
-        <div><h2 class="h3">Masala chai</h2><p>&#8377;149 or $3. Powers a late night of testing.</p></div>
-        <div><h2 class="h3">Adrak elaichi pot</h2><p>&#8377;499 or $6. Goes towards code signing and the Android launch.</p></div>
-      </div>
-      <p class="aside">No money needed: <a href="index.html#help">reporting a problem</a> or telling a friend helps just as much.</p>
+      <section id="upi" class="upi" aria-label="Pay by UPI" hidden>
+        <div id="amounts" class="amounts" role="group" aria-label="Amount"></div>
+        <label for="amount">Or your own amount, in rupees</label>
+        <input id="amount" type="text" inputmode="numeric" maxlength="6" autocomplete="off" />
+        <div id="qr" class="qr"></div>
+        <p id="upi-say" aria-live="polite"></p>
+        <div class="upi-go">
+          <a id="upi-open" class="btn btn-ink btn-big" href="#upi">Open my UPI app</a>
+          <button id="upi-copy" class="btn btn-line btn-big" type="button">Copy UPI ID</button>
+        </div>
+      </section>
+      <p id="no-pay" class="upi" hidden>Payments aren't open yet. Thank you for wanting to help.</p>
     </div>
   </main>
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>Copyright &copy; 2026 PrinceVadukul. All rights reserved.<br />LyricFloat is independent and not affiliated with Spotify, Microsoft, Apple or Google.</p>
+      <nav aria-label="Footer">
+        <a href="chai.html">Buy me a chai</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="security.html">Security</a>
+        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="js/vendor/qrcode.js" defer></script>
+  <script src="js/support.js" defer></script>
 </body>
 </html>

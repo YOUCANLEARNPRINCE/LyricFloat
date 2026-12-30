@@ -74,21 +74,6 @@
     "ctaText": "",
     "ctaHref": "#download"
   },
-  "videos": [
-    {
-      "id": "launch-film",
-      "title": "Launch film, 35 seconds",
-      "src": "assets/lyricfloat-launch.mp4",
-      "poster": "assets/poster-launch.jpg"
-    },
-    {
-      "id": "ad-01",
-      "title": "Short ad, 15 seconds",
-      "src": "assets/lyricfloat-ad-01.mp4",
-      "poster": "assets/poster-ad.jpg",
-      "tall": true
-    }
-  ],
   "gallery": [
     {
       "id": "v3-settings-player",
@@ -155,5 +140,30 @@
         "Smoother glass."
       ]
     }
-  ]
+  ],
+  "support": {
+    "upiId": "",
+    "upiName": "",
+    "amounts": [
+      {
+        "rupees": 49,
+        "name": "Cutting chai"
+      },
+      {
+        "rupees": 149,
+        "name": "Masala chai"
+      },
+      {
+        "rupees": 499,
+        "name": "Adrak elaichi pot"
+      }
+    ],
+    "links": []
+  },
+  "sponsor": {
+    "enabled": false,
+    "name": "",
+    "text": "",
+    "url": ""
+  }
 }
