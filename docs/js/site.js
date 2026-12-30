@@ -1,342 +1,376 @@
 'use strict';
 
 (function () {
-  // 1. Sticky Topbar Scroll State + Mobile Drawer
-  const topbar = document.getElementById('topbar');
-  if (topbar) {
-    window.addEventListener('scroll', () => {
-      topbar.classList.toggle('is-scrolled', window.scrollY > 24);
-    }, { passive: true });
+  const REPO = 'YOUCANLEARNPRINCE/LyricFloat';
+  const $ = (id) => document.getElementById(id);
+
+  /** Builds an element. Text always goes in as text, never as HTML. */
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (key === 'class') node.className = value;
+      else if (key in node) node[key] = value;
+      else node.setAttribute(key, value);
+    }
+    node.append(...children.filter((c) => c !== null && c !== undefined));
+    return node;
   }
 
-  const navToggle = document.getElementById('navToggle');
-  const mobileDrawer = document.getElementById('mobileDrawer');
-  if (navToggle && mobileDrawer) {
-    navToggle.addEventListener('click', () => {
-      const open = mobileDrawer.classList.toggle('is-open');
-      navToggle.setAttribute('aria-expanded', String(open));
-    });
-    mobileDrawer.querySelectorAll('a').forEach((a) => {
-      a.addEventListener('click', () => {
-        mobileDrawer.classList.remove('is-open');
-        navToggle.setAttribute('aria-expanded', 'false');
-      });
-    });
+  const safeUrl = (url) => (/^(https:\/\/|#|assets\/)/.test(String(url)) ? url : '#download');
+  const sizeText = (bytes) => (!bytes ? '' : bytes > 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.ceil(bytes / 1e3)} KB`);
+
+  async function getJson(url, ms) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: stop.signal });
+      if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
-  // 2. Interactive 5-Mode Dynamic Island Stage
-  const hud = document.getElementById('lfHud');
-  const viewport = document.getElementById('desktopViewport');
-  const lyricEl = document.getElementById('hudLyric');
-  const subEl = document.getElementById('hudSub');
-  const hintEl = document.getElementById('stageHint');
-  const modeTabs = document.querySelectorAll('.seg-btn[data-mode]');
+  async function copy(button, text) {
+    const before = button.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = 'Copied';
+    } catch {
+      button.textContent = "Couldn't copy";
+    }
+    setTimeout(() => { button.textContent = before; }, 1800);
+  }
 
-  const modeHints = {
-    pill: 'Compact Dynamic Island Pill docked top-center · Double-click to expand',
-    expanded: 'Expanded Full Player Card · Adaptive album art, seek scrubber & CoreAudio volume',
-    disc: 'Stealth Hide Mode 1 · Spinning 54x54 Song Disc docked top-left · Double-click to restore',
-    iphone: 'Stealth Hide Mode 2 · Minimal 136x32 iPhone Small Notch · Double-click to restore',
-    wordsync: 'Word-by-Word 60 FPS Karaoke Sweep · Backed by LRCLIB, NetEase & Lyrics.ovh'
+  /* ---------- Menu ---------- */
+
+  const menu = $('menu');
+  const menuBtn = $('menu-btn');
+  const openMenu = (on) => {
+    menu.classList.toggle('is-open', on);
+    menuBtn.setAttribute('aria-expanded', String(on));
   };
-
-  const wordTokens = ['Waiting', 'in', 'the', 'dark,', 'waiting', 'for', 'the', 'night…'];
-  let wordIdx = 2;
-  let activeMode = 'pill';
-
-  function renderWordSweep(targetEl, idx) {
-    if (!targetEl) return;
-    targetEl.textContent = '';
-    wordTokens.forEach((w, i) => {
-      const span = document.createElement('span');
-      span.className = 'word-tok' + (i < idx ? ' is-sung' : i === idx ? ' is-now' : '');
-      span.textContent = w;
-      targetEl.appendChild(span);
-    });
-  }
-
-  function tickWordMode() {
-    if (activeMode === 'wordsync' && lyricEl) {
-      renderWordSweep(lyricEl, wordIdx);
-      if (subEl) {
-        subEl.textContent = `[01:29.${String((wordIdx * 12) % 100).padStart(2, '0')}] Word-by-Word · 16ms cadence`;
-      }
+  menuBtn.addEventListener('click', () => openMenu(!menu.classList.contains('is-open')));
+  menu.addEventListener('click', (e) => { if (e.target.closest('a')) openMenu(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu.classList.contains('is-open')) {
+      openMenu(false);
+      menuBtn.focus();
     }
-    if (simMode === 'word' && simActiveEl) {
-      renderWordSweep(simActiveEl, wordIdx);
-      if (simStampEl) {
-        simStampEl.textContent = `[01:29.${String((wordIdx * 12) % 100).padStart(2, '0')}]`;
-      }
-    }
-    wordIdx = (wordIdx + 1) % wordTokens.length;
-  }
+  });
 
-  modeTabs.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      modeTabs.forEach((t) => t.setAttribute('aria-selected', 'false'));
-      btn.setAttribute('aria-selected', 'true');
-      activeMode = btn.dataset.mode || 'pill';
-      if (hud) hud.dataset.mode = activeMode;
-      if (viewport) viewport.classList.toggle('dock-left', activeMode === 'disc');
-      if (hintEl) hintEl.textContent = modeHints[activeMode] || modeHints.pill;
-      if (activeMode === 'wordsync') {
-        tickWordMode();
-      } else {
-        if (lyricEl) lyricEl.textContent = 'Waiting in the dark, waiting for the night…';
-        if (subEl) subEl.textContent = 'Snowman — Sia · LRCLIB Synced';
-      }
+  /* ---------- Setup tabs ---------- */
+
+  const tabs = [...document.querySelectorAll('#setup-tabs [role="tab"]')];
+  function pickTab(tab, focus) {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute('aria-controls')).hidden = !on;
+    }
+    if (focus) tab.focus();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => pickTab(tab));
+    tab.addEventListener('keydown', (e) => {
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      pickTab(tabs[(to + tabs.length) % tabs.length], true);
     });
   });
 
-  // 3. Section 04 · Floating Lyrics Mode Simulator
-  const simActiveEl = document.getElementById('simActiveLine');
-  const simStampEl = document.getElementById('simTimestamp');
-  const simModeLabelEl = document.getElementById('simModeLabel');
-  const simBtns = document.querySelectorAll('[data-sim-mode]');
-  let simMode = 'word';
+  /* ---------- The right download for this device ---------- */
 
-  simBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      simBtns.forEach((b) => b.setAttribute('aria-selected', 'false'));
-      btn.setAttribute('aria-selected', 'true');
-      simMode = btn.dataset.simMode || 'word';
-      if (simMode === 'word') {
-        if (simModeLabelEl) simModeLabelEl.textContent = 'WORD-BY-WORD · 60 FPS (16ms)';
-        tickWordMode();
-      } else if (simMode === 'line') {
-        if (simActiveEl) simActiveEl.textContent = 'Waiting in the dark, waiting for the night…';
-        if (simModeLabelEl) simModeLabelEl.textContent = 'LINE-BY-LINE · CLEAN LRC';
-      } else {
-        if (simActiveEl) simActiveEl.textContent = 'Waiting in the dark, waiting for the night…';
-        if (simModeLabelEl) simModeLabelEl.textContent = 'SPOTIFY SCROLL · MULTI-LINE FEED';
-      }
-    });
-  });
-
-  renderWordSweep(simActiveEl, wordIdx);
-  setInterval(tickWordMode, 540);
-
-  // 4. Lightbox for Screenshot Gallery
-  const lightbox = document.getElementById('lightbox');
-  const lightboxImg = document.getElementById('lightboxImg');
-  const lightboxCap = document.getElementById('lightboxCap');
-
-  function bindLightbox() {
-    document.querySelectorAll('[data-lightbox]').forEach((card) => {
-      if (card.dataset.lbBound) return;
-      card.dataset.lbBound = '1';
-      card.addEventListener('click', () => {
-        if (!lightbox || !lightboxImg || !lightboxCap) return;
-        lightboxImg.src = card.dataset.lightbox || '';
-        lightboxImg.alt = card.dataset.caption || '';
-        lightboxCap.textContent = card.dataset.caption || '';
-        lightbox.hidden = false;
-      });
-    });
-  }
-  bindLightbox();
-
-  if (lightbox) {
-    lightbox.addEventListener('click', () => { lightbox.hidden = true; });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !lightbox.hidden) lightbox.hidden = true;
-    });
-  }
-
-  // 5. Copy SHA-256 Command
-  const copyShaBtn = document.getElementById('copyShaBtn');
-  const shaCmdEl = document.getElementById('shaCmd');
-  if (copyShaBtn && shaCmdEl && navigator.clipboard) {
-    copyShaBtn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(shaCmdEl.textContent.trim());
-        const prev = copyShaBtn.textContent;
-        copyShaBtn.textContent = 'Copied';
-        setTimeout(() => { copyShaBtn.textContent = prev; }, 1600);
-      } catch {}
-    });
-  }
-
-  // 6. Scroll Reveal Observer
-  const revealEls = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          io.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1 });
-    revealEls.forEach((el) => io.observe(el));
-  } else {
-    revealEls.forEach((el) => el.classList.add('is-visible'));
-  }
-
-  function detectVisitorBrowser() {
-    const ua = navigator.userAgent || '';
-    if (/Edg\//i.test(ua)) return 'edge';
-    if (/Firefox\//i.test(ua)) return 'firefox';
-    if (navigator.brave && typeof navigator.brave.isBrave === 'function') return 'brave';
-    if (/OPR\//i.test(ua)) return 'opera';
-    if (/Chrome\//i.test(ua)) return 'chrome';
+  function detectDevice() {
+    const ua = navigator.userAgent;
+    if (/Android/i.test(ua)) return 'android';
+    if (/iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Windows/i.test(ua)) return 'windows';
     return 'other';
   }
 
-  // 7. Data-Driven Hydration from docs/data/site-data.json (Managed by /admin)
-  function hydrateFromSiteData(data) {
-    if (!data || typeof data !== 'object') return;
-    const visitorBrowser = detectVisitorBrowser();
-
-    const banner = data.banner;
-    const bannerEl = document.getElementById('broadcastBanner');
-    if (banner && bannerEl) {
-      bannerEl.hidden = !banner.enabled;
-      const bTag = document.getElementById('bannerTag');
-      const bText = document.getElementById('bannerText');
-      const bSec = document.getElementById('bannerSecondary');
-      const bCta = document.getElementById('bannerCta');
-      if (bTag && banner.tag) bTag.textContent = banner.tag;
-      if (bText && banner.text) bText.textContent = banner.text;
-      if (bSec) {
-        bSec.textContent = banner.secondary || '';
-        bSec.hidden = !banner.secondary;
-      }
-      if (bCta && banner.ctaText) {
-        bCta.textContent = `${banner.ctaText} →`;
-        if (banner.ctaHref) bCta.href = banner.ctaHref;
-      }
+  function renderMainButton(downloads) {
+    const button = $('get');
+    const note = $('get-note');
+    const setup = downloads.find((d) => d.id === 'win-setup');
+    const apk = downloads.find((d) => d.id === 'android-apk');
+    const device = detectDevice();
+    if (device === 'windows') {
+      if (setup) button.href = safeUrl(setup.url);
+      if (setup && setup.size) note.textContent = `Windows 10 and 11, 64-bit. ${sizeText(setup.size)}. No account needed.`;
+      return;
     }
-
-    const rel = data.release;
-    if (rel && Array.isArray(rel.downloads)) {
-      const dlTitle = document.getElementById('downloadsTitle');
-      const dlDesc = document.getElementById('downloadsDesc');
-      const dlList = document.getElementById('downloadsList');
-      const shaLink = document.getElementById('shaLink');
-      if (dlTitle && rel.version) dlTitle.textContent = `Download v${rel.version} (${rel.statusLabel || 'Stable'})`;
-      if (dlDesc && rel.summary) dlDesc.textContent = rel.summary;
-      if (shaLink && rel.checksumsUrl) shaLink.href = rel.checksumsUrl;
-
-      if (dlList) {
-        dlList.textContent = '';
-        for (const item of rel.downloads) {
-          const row = document.createElement('div');
-          row.className = 'dl-row';
-
-          let resolvedUrl = item.url;
-          let resolvedLabel = item.buttonLabel || 'Download';
-          let resolvedFilename = item.filename || '';
-          let resolvedBadge = item.badge || '';
-
-          if (item.id === 'browser-ext') {
-            const stores = item.stores || {};
-            if (visitorBrowser === 'edge' && stores.edgeStoreUrl) {
-              resolvedUrl = stores.edgeStoreUrl;
-              resolvedLabel = 'Add to Edge (1-Click)';
-              resolvedBadge = 'Edge Add-ons · Free';
-            } else if (visitorBrowser === 'firefox') {
-              if (stores.firefoxXpiUrl) {
-                resolvedUrl = stores.firefoxXpiUrl;
-                resolvedLabel = 'Add to Firefox (1-Click)';
-                resolvedBadge = 'Firefox Signed XPI';
-              } else if (item.xpiUrl) {
-                resolvedUrl = item.xpiUrl;
-                resolvedLabel = 'Download Firefox XPI';
-                resolvedFilename = resolvedFilename.replace(/\.zip$/i, '.xpi');
-                resolvedBadge = 'Firefox XPI';
-              }
-            } else if ((visitorBrowser === 'chrome' || visitorBrowser === 'brave') && stores.chromeStoreUrl) {
-              resolvedUrl = stores.chromeStoreUrl;
-              resolvedLabel = visitorBrowser === 'brave' ? 'Add to Brave (1-Click)' : 'Add to Chrome (1-Click)';
-              resolvedBadge = 'Web Store · 1-Click';
-            }
-          }
-
-          const info = document.createElement('div');
-          const name = document.createElement('div');
-          name.className = 'dl-name';
-          name.textContent = item.title || '';
-          if (resolvedBadge) {
-            const pill = document.createElement('span');
-            pill.className = 'badge-mono';
-            pill.textContent = resolvedBadge;
-            name.appendChild(pill);
-          }
-          const sub = document.createElement('div');
-          sub.className = 'dl-sub';
-          sub.textContent = item.description || '';
-          info.appendChild(name);
-          info.appendChild(sub);
-
-          const file = document.createElement('div');
-          file.className = 'dl-file';
-          file.textContent = resolvedFilename;
-
-          const wrap = document.createElement('div');
-          wrap.className = 'dl-btn-wrap';
-          if (item.enabled && resolvedUrl) {
-            const a = document.createElement('a');
-            a.className = item.primary ? 'btn btn-primary' : 'btn btn-secondary';
-            a.href = resolvedUrl;
-            a.textContent = resolvedLabel;
-            wrap.appendChild(a);
-          } else {
-            const btn = document.createElement('button');
-            btn.className = 'btn btn-locked';
-            btn.type = 'button';
-            btn.disabled = true;
-            btn.setAttribute('aria-disabled', 'true');
-            btn.textContent = item.buttonLabel || 'Coming Soon';
-            wrap.appendChild(btn);
-          }
-
-          row.appendChild(info);
-          row.appendChild(file);
-          row.appendChild(wrap);
-          dlList.appendChild(row);
-        }
-      }
+    if (device === 'android' && apk && apk.enabled) {
+      button.textContent = 'Download for Android';
+      button.href = safeUrl(apk.url);
+      note.textContent = 'You also get lyrics on Windows 10 and 11.';
+      return;
     }
+    // Nothing to install here, so help people get the link onto their PC
+    const copyBtn = el('button', { id: 'get', type: 'button', class: button.className, textContent: 'Copy link for my PC' });
+    copyBtn.addEventListener('click', () => copy(copyBtn, 'https://youcanlearnprince.github.io/LyricFloat/'));
+    button.replaceWith(copyBtn);
+    note.textContent = device === 'android'
+      ? 'LyricFloat runs on Windows 10 and 11. The Android app is still being tested.'
+      : 'LyricFloat runs on Windows 10 and 11, so open this page on your PC to install it.';
+  }
 
-    if (Array.isArray(data.gallery) && data.gallery.length > 0) {
-      const grid = document.getElementById('galleryGrid');
-      if (grid) {
-        grid.textContent = '';
-        for (const shot of data.gallery) {
-          const fig = document.createElement('figure');
-          fig.className = 'gallery-card';
-          fig.dataset.lightbox = shot.src;
-          fig.dataset.caption = shot.caption || shot.alt || '';
+  /* ---------- Content from data/site-data.json, edited on the admin page ---------- */
 
-          const thumb = document.createElement('div');
-          thumb.className = 'gallery-thumb';
-          const img = document.createElement('img');
-          img.src = shot.src;
-          img.alt = shot.alt || '';
-          img.loading = 'lazy';
-          thumb.appendChild(img);
+  function renderBanner(b) {
+    if (!b || !b.enabled || !b.text) return;
+    $('banner-tag').textContent = b.tag || '';
+    $('banner-text').textContent = [b.text, b.secondary].filter(Boolean).join(' ');
+    const link = $('banner-link');
+    link.textContent = b.ctaText || '';
+    link.hidden = !b.ctaText;
+    // Saved links from the old site used #downloads
+    link.href = b.ctaHref === '#downloads' ? '#download' : safeUrl(b.ctaHref);
+    $('banner').hidden = false;
+  }
 
-          const cap = document.createElement('figcaption');
-          cap.className = 'media-cap';
-          const s1 = document.createElement('span');
-          s1.textContent = shot.label || '';
-          const s2 = document.createElement('span');
-          s2.textContent = shot.tag || '';
-          cap.appendChild(s1);
-          cap.appendChild(s2);
+  let files = [];
+  let version = '';
 
-          fig.appendChild(thumb);
-          fig.appendChild(cap);
-          grid.appendChild(fig);
-        }
-        bindLightbox();
+  function renderDownloads(release) {
+    files = release.downloads;
+    version = release.version;
+    for (const node of document.querySelectorAll('[data-version]')) node.textContent = `LyricFloat ${release.version}`;
+    $('release-note').textContent = [release.statusLabel && `${release.statusLabel}.`, release.summary].filter(Boolean).join(' ');
+    $('downloads').replaceChildren(...files.map((d) => el('div', { class: 'file' },
+      el('div', {}, el('h3', { textContent: d.title }), el('p', { textContent: d.description })),
+      el('span', { class: 'size', textContent: d.enabled ? sizeText(d.size) : '' }),
+      d.enabled
+        ? el('a', { class: `btn ${d.primary ? 'btn-main' : 'btn-glass'}`, href: safeUrl(d.url), textContent: d.buttonLabel, 'aria-label': `${d.buttonLabel}: ${d.title}` })
+        : el('span', { class: 'soon', textContent: d.buttonLabel })
+    )));
+  }
+
+  const ASSET = {
+    'win-setup': /^LyricFloat-Setup-.*\.exe$/i,
+    'win-portable': /^LyricFloat-Portable-.*\.exe$/i,
+    'browser-ext': /^LyricFloat-Extension-.*\.zip$/i,
+    'android-apk': /^LyricFloat-.*\.apk$/i
+  };
+
+  const isNewer = (a, b) => {
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+    return false;
+  };
+
+  /**
+   * If GitHub already has a newer release than site-data.json, use its files.
+   * Locked rows stay locked: opening one is a decision made on the admin page.
+   */
+  function applyLatest(release, latest) {
+    const tag = /^v(\d+\.\d+\.\d+)$/.exec(latest.tag_name || '');
+    if (!tag || !isNewer(tag[1], release.version)) return null;
+    const downloads = release.downloads.map((d) => {
+      if (!d.enabled || !ASSET[d.id]) return d;
+      const asset = (latest.assets || []).find((a) => ASSET[d.id].test(a.name));
+      if (!asset) return d;
+      return {
+        ...d,
+        filename: asset.name,
+        url: asset.browser_download_url,
+        size: asset.size,
+        sha256: String(asset.digest || '').replace(/^sha256:/, '')
+      };
+    });
+    return { ...release, version: tag[1], summary: 'The newest version, straight from GitHub.', downloads };
+  }
+
+  function renderGallery(shots) {
+    $('gallery').replaceChildren(...shots.slice(0, 2).map((s) => {
+      const button = el('button', { class: 'shot', type: 'button', 'aria-label': `Enlarge: ${s.alt}` },
+        el('img', { src: safeUrl(s.src), alt: s.alt || '', loading: 'lazy', width: 1720, height: 1360 }));
+      button.addEventListener('click', () => {
+        $('viewer-img').src = safeUrl(s.src);
+        $('viewer-img').alt = s.alt || '';
+        $('viewer-text').textContent = s.caption || '';
+        $('viewer').showModal();
+      });
+      return button;
+    }));
+  }
+  $('viewer').addEventListener('click', (e) => { if (e.target === $('viewer')) $('viewer').close(); });
+
+  function renderVideos(videos) {
+    $('videos').replaceChildren(...videos.map((v) => el('figure', { class: v.tall ? 'is-tall' : '' },
+      el('video', { src: safeUrl(v.src), poster: safeUrl(v.poster), controls: true, preload: 'none', playsInline: true, 'aria-label': v.title }),
+      el('figcaption', { textContent: v.title }))));
+  }
+
+  const dateText = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  function renderUpdates(data) {
+    if (Array.isArray(data.changelog) && data.changelog.length) {
+      $('changelog').replaceChildren(...data.changelog.map((r) => el('article', { class: 'release' },
+        el('div', {}, el('h3', { textContent: r.version }), el('time', { dateTime: r.date, textContent: dateText(r.date) })),
+        el('ul', {}, ...r.changes.map((c) => el('li', { textContent: c }))))));
+    }
+    $('roadmap').replaceChildren(...(data.roadmap || []).map((r) => el('div', {},
+      el('h3', { textContent: r.title }), el('p', { textContent: r.description }))));
+  }
+
+  async function loadContent() {
+    let data;
+    try {
+      data = await getJson('data/site-data.json', 10000);
+    } catch {
+      return;
+    }
+    renderBanner(data.banner);
+    renderDownloads(data.release);
+    renderMainButton(data.release.downloads);
+    renderGallery(data.gallery || []);
+    renderVideos(data.videos || []);
+    renderUpdates(data);
+    try {
+      const newer = applyLatest(data.release, await getJson(`https://api.github.com/repos/${REPO}/releases/latest`, 6000));
+      if (newer) {
+        renderDownloads(newer);
+        if (detectDevice() === 'windows') renderMainButton(newer.downloads);
       }
+    } catch {
+      // The files listed in site-data.json still work
     }
   }
 
-  fetch('data/site-data.json', { cache: 'no-cache' })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => { if (data) hydrateFromSiteData(data); })
-    .catch(() => {});
+  /* ---------- Song check ---------- */
+
+  const minutes = (s) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+  const plain = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+  function judge(track) {
+    if (track.instrumental) return { rank: 1, short: 'Instrumental', long: 'This one is instrumental' };
+    if (track.syncedLyrics) {
+      return track.hasWordSync
+        ? { rank: 4, short: 'Word by word', long: 'Yes, word by word' }
+        : { rank: 3, short: 'Line by line', long: 'Yes, line by line' };
+    }
+    if (track.plainLyrics) return { rank: 2, short: 'Text only', long: 'Only as plain text' };
+    return { rank: 0, short: 'None', long: 'No lyrics yet' };
+  }
+
+  function rankTracks(tracks, title, artist) {
+    const [t, a] = [plain(title), plain(artist)];
+    const score = (x) => {
+      const [name, by] = [plain(x.trackName), plain(x.artistName)];
+      const fit = (name === t ? 100 : name.startsWith(t) ? 50 : 0) + (a && by === a ? 60 : a && by.includes(a) ? 40 : 0);
+      return fit + judge(x).rank * 5;
+    };
+    return tracks.map((track) => ({ track, score: score(track) })).sort((x, y) => y.score - x.score).map((x) => x.track);
+  }
+
+  function showCheck(big, small, others = []) {
+    $('check-out').replaceChildren(
+      el('p', { class: 'check-big', textContent: big }),
+      el('p', { class: 'check-song', textContent: small }),
+      others.length ? el('ul', { class: 'check-more' }, ...others.map((x) => el('li', {},
+        el('span', { textContent: `${x.trackName} by ${x.artistName}, ${minutes(x.duration)}` }),
+        el('span', { textContent: judge(x).short })))) : null);
+  }
+
+  let checkId = 0;
+  $('check-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = $('check-title').value.trim();
+    const artist = $('check-artist').value.trim();
+    if (!title) return;
+    const id = ++checkId;
+    showCheck('Looking…', artist ? `${title} by ${artist}` : title);
+    const query = new URLSearchParams({ track_name: title });
+    if (artist) query.set('artist_name', artist);
+    try {
+      const found = await getJson(`https://lrclib.net/api/search?${query}`, 15000);
+      if (id !== checkId) return;
+      if (!found.length) {
+        showCheck('Not in LRCLIB', 'Check the spelling, or try without the artist. The app also looks in two other places, and you can paste your own lyrics.');
+        return;
+      }
+      const [best, ...rest] = rankTracks(found, title, artist);
+      const seen = new Set([`${plain(best.trackName)}|${plain(best.artistName)}`]);
+      const others = rest.filter((x) => {
+        const key = `${plain(x.trackName)}|${plain(x.artistName)}`;
+        return !seen.has(key) && seen.add(key);
+      }).slice(0, 4);
+      showCheck(judge(best).long, `${best.trackName} by ${best.artistName}, ${minutes(best.duration)}`, others);
+    } catch (err) {
+      if (id !== checkId) return;
+      showCheck("Couldn't check", err.status === 429
+        ? 'Too many searches just now. Wait a minute and try again.'
+        : "LRCLIB didn't answer. Check your connection and try again.");
+    }
+  });
+
+  /* ---------- Check a downloaded file ---------- */
+
+  const dropZone = $('verify-drop');
+  let verifyId = 0;
+  function verifySay(text, state) {
+    $('verify-text').textContent = text;
+    dropZone.dataset.state = state;
+  }
+
+  async function verifyFile(file) {
+    const id = ++verifyId;
+    const known = files.filter((d) => /^[0-9a-f]{64}$/i.test(d.sha256 || ''));
+    if (!known.length) {
+      verifySay("The list of published files didn't load. Reload the page and try again.", 'bad');
+      return;
+    }
+    verifySay(`Checking ${file.name}…`, 'busy');
+    try {
+      const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+      if (id !== verifyId) return;
+      const hex = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+      const match = known.find((d) => d.sha256.toLowerCase() === hex);
+      if (match) verifySay(`It matches: ${match.title}, version ${version}.`, 'good');
+      else verifySay(`${file.name} doesn't match any file of version ${version}. If you meant to get this version, delete the file and download it again.`, 'bad');
+    } catch {
+      if (id === verifyId) verifySay("Couldn't read that file. Try choosing it again.", 'bad');
+    }
+  }
+
+  $('verify-file').addEventListener('change', (e) => {
+    if (e.target.files[0]) verifyFile(e.target.files[0]);
+    e.target.value = '';
+  });
+  for (const type of ['dragover', 'dragleave', 'drop']) {
+    dropZone.addEventListener(type, (e) => {
+      e.preventDefault();
+      dropZone.classList.toggle('is-over', type === 'dragover');
+      if (type === 'drop' && e.dataTransfer.files[0]) verifyFile(e.dataTransfer.files[0]);
+    });
+  }
+
+  /* ---------- Report ---------- */
+
+  function reportText() {
+    const kind = document.querySelector('#report [name="kind"]:checked').value;
+    const line = $('report-title').value.trim();
+    const body = [
+      $('report-text').value.trim() || '(no details yet)',
+      '',
+      `Music from: ${$('report-source').value}`,
+      `Version on the website: ${version || 'unknown'}`
+    ].join('\n');
+    return { title: line ? `${kind}: ${line}` : `${kind}: `, body };
+  }
+  function updateReport() {
+    $('report-send').href = `https://github.com/${REPO}/issues/new?${new URLSearchParams(reportText())}`;
+  }
+  $('report').addEventListener('input', updateReport);
+  $('report').addEventListener('submit', (e) => e.preventDefault());
+  $('report-send').addEventListener('pointerdown', updateReport);
+  $('report-copy').addEventListener('click', (e) => {
+    const { title, body } = reportText();
+    copy(e.currentTarget, `${title}\n\n${body}`);
+  });
+
+  loadContent().finally(updateReport);
 })();

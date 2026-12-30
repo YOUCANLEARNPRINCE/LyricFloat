@@ -3,544 +3,312 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' https://api.github.com https://lrclib.net; base-uri 'self'; form-action 'self';" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>LyricFloat v3.0.0 Beta Access — Live Liquid Glass Lyrics HUD</title>
-  <meta name="description" content="LyricFloat v3.0.0 Beta Access: Single-piece Live Liquid Glass player, reliable double-tap gestures, crisp top-edge rim lighting, synced lyrics, and seamless delta auto-updates." />
+  <title>LyricFloat: floating lyrics for Windows</title>
+  <meta name="description" content="LyricFloat shows time-synced lyrics in a small piece of liquid glass on top of your Windows desktop. Works with Spotify, YouTube Music, Apple Music, VLC and more. No account, no tracking." />
   <link rel="canonical" href="https://youcanlearnprince.github.io/LyricFloat/" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="LyricFloat v3.0.0 Beta Access — Live Liquid Glass Lyrics HUD" />
-  <meta property="og:description" content="Zero-flutter Liquid Glass Dynamic Island, Stealth Song Disc & iPhone Notch hide modes, CoreAudio volume control, and 5-platform browser sync. Zero telemetry." />
-  <meta property="og:image" content="https://youcanlearnprince.github.io/LyricFloat/assets/shot-expanded-desktop.jpg" />
+  <meta property="og:title" content="LyricFloat: floating lyrics for Windows" />
+  <meta property="og:description" content="Time-synced lyrics in a small piece of liquid glass, on top of whatever you're doing." />
+  <meta property="og:image" content="https://youcanlearnprince.github.io/LyricFloat/assets/share.jpg" />
   <meta property="og:url" content="https://youcanlearnprince.github.io/LyricFloat/" />
-  <meta name="theme-color" content="#08090c" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/tokens.css" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0c1c7c" />
+  <link rel="preload" href="fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/site.css" />
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip" href="#main">Skip to content</a>
 
-  <!-- 00 · Data-Driven Broadcast Banner -->
-  <div class="broadcast" id="broadcastBanner" role="region" aria-label="Release announcement">
-    <div class="wrap broadcast-inner">
-      <span class="badge-mono" id="bannerTag">v3.0.0 Beta Access</span>
-      <span id="bannerText">Beta closed &mdash; Stealth Song Disc, iPhone Small Notch &amp; Redesigned Studio</span>
-      <span class="broadcast-sep" aria-hidden="true">&middot;</span>
-      <span id="bannerSecondary">Android APK &mdash; Coming Soon</span>
-      <a class="broadcast-link" id="bannerCta" href="#downloads">Download v3.0.0 &rarr;</a>
-    </div>
-  </div>
+  <p id="banner" class="banner" hidden><strong id="banner-tag"></strong> <span id="banner-text"></span> <a id="banner-link" href="#download"></a></p>
 
-  <!-- 01 · Sticky Navigation -->
-  <header class="topbar" id="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="#">
-        <img class="brand-mark" src="assets/logo-lf.svg" width="24" height="24" alt="" aria-hidden="true" />
-        <span>LyricFloat</span>
-      </a>
-
-      <nav class="nav" aria-label="Primary">
-        <a href="#product-stage">Product</a>
-        <a href="#lyrics">Lyrics</a>
-        <a href="#sources">Sources</a>
-        <a href="#showcase">Showcase</a>
-        <a href="#downloads">Downloads</a>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="#hero"><img src="assets/logo-lf.svg" width="28" height="28" alt="" /> LyricFloat</a>
+      <nav id="menu" class="menu" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#check">Check a song</a>
+        <a href="#setup">Setup</a>
+        <a href="#updates">What's new</a>
+        <a href="#help">Help</a>
       </nav>
-
-      <div class="nav-actions">
-        <a class="btn btn-ghost" href="chai.html">Buy Me a Chai</a>
-        <a class="btn btn-primary" href="#downloads">Download v3.0.0</a>
-        <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/>
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="mobile-drawer" id="mobileDrawer">
-      <a href="#product-stage">Product</a>
-      <a href="#lyrics">Floating Lyrics</a>
-      <a href="#sources">Music Sources</a>
-      <a href="#showcase">Showcase</a>
-      <a href="#downloads">Downloads</a>
-      <a href="chai.html">Buy Me a Chai</a>
+      <a class="btn btn-main top-get" href="#download">Download</a>
+      <button id="menu-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
     </div>
   </header>
 
-  <main id="main-content" class="wrap">
-    <!-- 02 · Hero & 03 · Interactive 5-Mode Product Showcase -->
-    <section class="hero">
-      <div class="hero-kicker">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span>v3.0.0 Beta Access &middot; Live Liquid Glass &middot; Windows 10/11 &amp; Chromium &middot; Zero Telemetry</span>
-      </div>
-
-      <div class="hero-grid">
-        <div>
-          <h1>Real-time lyrics,<br />native to your desktop.</h1>
-        </div>
-        <div>
-          <p class="hero-copy">
-            LyricFloat renders a zero-flutter Liquid Glass Dynamic Island over Windows 10/11, minimizes into a spinning Song Disc or iPhone Small Notch, and controls CoreAudio volume &mdash; 100% locally.
-          </p>
-          <div class="hero-cta">
-            <a class="btn btn-primary btn-lg" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.0.0/LyricFloat-Setup-3.0.0.exe">
-              Download v3.0.0 for Windows
-            </a>
-            <a class="btn btn-secondary btn-lg" href="#showcase">Watch Launch Film</a>
+  <main id="main">
+    <section id="hero" class="hero">
+      <canvas id="desk" class="desk" aria-hidden="true"></canvas>
+      <div class="wrap hero-row">
+        <div class="hero-text">
+          <h1>Lyrics that float over whatever you're doing</h1>
+          <p>LyricFloat follows the song you're playing on Windows and shows each line as it's sung, in a small piece of glass that bends whatever is behind it.</p>
+          <div class="hero-get">
+            <a id="get" class="btn btn-main btn-big" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest">Download for Windows</a>
+            <a class="btn btn-glass btn-big" href="#download">All downloads</a>
           </div>
-          <div class="hero-specs">
-            <span>Windows 10/11 x64</span>
-            <span>5-Platform Web Extension</span>
-            <span>Android APK v1.2.0</span>
-            <span>Auto-Updates Built-in</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 03 · Interactive 5-Mode Product Showcase -->
-      <div class="stage-shell" id="product-stage">
-        <div class="stage-bar">
-          <span class="stage-title">Interactive Product Stage &middot; 5 Verified Modes</span>
-          <div class="seg-rail" role="tablist" aria-label="LyricFloat Display Modes">
-            <button class="seg-btn" role="tab" aria-selected="true" data-mode="pill" type="button">Compact Pill</button>
-            <button class="seg-btn" role="tab" aria-selected="false" data-mode="expanded" type="button">Expanded Card</button>
-            <button class="seg-btn" role="tab" aria-selected="false" data-mode="disc" type="button">Song Disc</button>
-            <button class="seg-btn" role="tab" aria-selected="false" data-mode="iphone" type="button">iPhone Notch</button>
-            <button class="seg-btn" role="tab" aria-selected="false" data-mode="wordsync" type="button">Word-Sync</button>
-          </div>
+          <p id="get-note" class="hero-note">Windows 10 and 11, 64-bit. No account needed.</p>
         </div>
 
-        <div class="desktop-stage">
-          <div class="desktop-viewport" id="desktopViewport">
-            <div class="lf-hud" id="lfHud" data-mode="pill">
-              <div class="hud-top">
-                <div class="hud-disc" aria-hidden="true"></div>
-                <div class="hud-text">
-                  <div class="hud-lyric" id="hudLyric">Waiting in the dark, waiting for the night&hellip;</div>
-                  <div class="hud-sub" id="hudSub">Snowman &mdash; Sia &middot; LRCLIB Synced</div>
-                </div>
-                <div class="hud-eq" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div id="slot" class="slot">
+          <div id="stage" class="stage no-lens" role="group" aria-label="Try the player. It's a silent demo with a made-up song.">
+            <canvas id="glass" class="glass" aria-hidden="true"></canvas>
+            <div id="surface" class="surface">
+              <div id="view-pill" class="view view-pill">
+                <img class="pill-cover" src="assets/demo-cover.svg" alt="" draggable="false" />
+                <div id="pill-line" class="pill-line"></div>
+                <div class="bars" aria-hidden="true"><i></i><i></i><i></i></div>
               </div>
-
-              <div class="hud-exp-body">
-                <div class="hud-seek">
-                  <span>1:29</span>
-                  <div class="hud-track"><div class="hud-fill"></div></div>
-                  <span>-1:15</span>
+              <div id="view-card" class="view view-card">
+                <div class="card-top">
+                  <img class="card-cover" src="assets/demo-cover.svg" alt="" draggable="false" />
+                  <div class="card-meta"><strong>Harbour Lights</strong><span>Demo Artist</span></div>
+                  <button id="btn-close" class="icon" type="button" aria-label="Close the player">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>
+                  </button>
                 </div>
-                <div class="hud-controls">
-                  <div class="hud-btns">
-                    <span class="hud-icon-btn" aria-hidden="true">&#9664;&#9664;</span>
-                    <span class="hud-icon-btn is-play" aria-hidden="true">&#10074;&#10074;</span>
-                    <span class="hud-icon-btn" aria-hidden="true">&#9654;&#9654;</span>
-                  </div>
-                  <div class="hud-vol">
-                    <span>VOL</span>
-                    <span class="hud-vol-bar"><span></span></span>
-                    <span>68%</span>
-                  </div>
+                <div class="lyrics">
+                  <div id="card-line" class="card-line"></div>
+                  <div id="card-next" class="card-next"></div>
+                </div>
+                <div id="feed" class="feed"></div>
+                <div class="seek-row">
+                  <span id="pos" class="time">0:00</span>
+                  <input id="seek" class="range" type="range" min="0" max="48" step="0.1" value="6.5" aria-label="Song position" />
+                  <span id="dur" class="time">0:48</span>
+                </div>
+                <div class="controls">
+                  <button id="btn-prev" class="icon" type="button" aria-label="Previous line">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M12.2 6.6v10.8a.9.9 0 0 1-1.4.7l-7.6-5.4a.9.9 0 0 1 0-1.4l7.6-5.4a.9.9 0 0 1 1.4.7z"/><path d="M21.6 6.6v10.8a.9.9 0 0 1-1.4.7l-7.6-5.4a.9.9 0 0 1 0-1.4l7.6-5.4a.9.9 0 0 1 1.4.7z"/></svg>
+                  </button>
+                  <button class="icon" type="button" data-play aria-label="Play or pause the demo">
+                    <svg class="is-play" viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M7 5.2v13.6a1.1 1.1 0 0 0 1.7.9l10.6-6.8a1.1 1.1 0 0 0 0-1.8L8.7 4.3A1.1 1.1 0 0 0 7 5.2z"/></svg>
+                    <svg class="is-pause" viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/></svg>
+                  </button>
+                  <button id="btn-next" class="icon" type="button" aria-label="Next line">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M11.8 6.6v10.8a.9.9 0 0 0 1.4.7l7.6-5.4a.9.9 0 0 0 0-1.4l-7.6-5.4a.9.9 0 0 0-1.4.7z"/><path d="M2.4 6.6v10.8a.9.9 0 0 0 1.4.7l7.6-5.4a.9.9 0 0 0 0-1.4L3.8 5.9a.9.9 0 0 0-1.4.7z"/></svg>
+                  </button>
                 </div>
               </div>
             </div>
-          </div>
-
-          <div class="stage-footer">
-            <span id="stageHint">Compact Dynamic Island Pill docked top-center &middot; Double-click to expand</span>
-            <span>Shortcut: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> Hide Mode &middot; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> Click-Through</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 04 · Floating Lyrics -->
-    <section id="lyrics" class="section reveal">
-      <div class="sec-head">
-        <div class="sec-index">01 / FLOATING LYRICS</div>
-        <div>
-          <h2 class="sec-title">Synchronized to the syllable, right above your work.</h2>
-          <p class="sec-desc">Switch live between 60 FPS Word-by-Word sweep, clean Line-by-Line captions, or a scrollable multi-line feed without leaving your current window.</p>
-        </div>
-      </div>
-
-      <div class="split-7-5">
-        <div class="panel">
-          <div class="panel-head">
-            <span class="panel-kicker">LIVE SYNC ENGINE PREVIEW</span>
-            <div class="seg-rail" role="tablist" aria-label="Lyrics sync mode">
-              <button class="seg-btn" role="tab" aria-selected="true" data-sim-mode="word" type="button">Word-by-Word</button>
-              <button class="seg-btn" role="tab" aria-selected="false" data-sim-mode="line" type="button">Line-by-Line</button>
-              <button class="seg-btn" role="tab" aria-selected="false" data-sim-mode="spotify" type="button">Scroll Feed</button>
+            <div id="drop" class="drop">
+              <button class="icon drop-play" type="button" data-play aria-label="Play or pause the demo">
+                <svg class="is-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 5.2v13.6a1.1 1.1 0 0 0 1.7.9l10.6-6.8a1.1 1.1 0 0 0 0-1.8L8.7 4.3A1.1 1.1 0 0 0 7 5.2z"/></svg>
+                <svg class="is-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/></svg>
+              </button>
+              <div class="drop-volume">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5.5 6.5 9H3.5v6h3l4.5 3.5z" fill="currentColor"/><path d="M15 9a4.2 4.2 0 0 1 0 6M17.8 6.5a8 8 0 0 1 0 11"/></svg>
+                <input id="volume" class="range" type="range" min="0" max="100" value="68" aria-label="Volume (demo, silent)" />
+              </div>
             </div>
           </div>
-          <div class="lyric-sim">
-            <div class="sim-line-prev">Don't cry, snowman, not in front of me</div>
-            <div class="sim-line-active" id="simActiveLine">Waiting in the dark, waiting for the night&hellip;</div>
-            <div class="sim-line-next">Who'll catch your tears if you can't catch me, darling</div>
-          </div>
-          <div class="sim-meta">
-            <span id="simModeLabel">WORD-BY-WORD &middot; 60 FPS (16ms)</span>
-            <span id="simTimestamp">[01:29.24]</span>
-          </div>
-        </div>
-
-        <div class="panel panel-pad">
-          <ul class="spec-list">
-            <li>
-              <h3>3-Provider Lyrics Cascade</h3>
-              <p>Queries <code>lrclib.net</code> first, cascades to NetEase synced lyrics, and falls back to <code>lyrics.ovh</code> with local LRU disk caching.</p>
-            </li>
-            <li>
-              <h3>Built-in Live LRC Editor</h3>
-              <p>Stamp timestamps (<code>[MM:SS.xx]</code>), adjust timing offset in 50ms steps, or strip word tags to clean lines with instant live apply.</p>
-            </li>
-            <li>
-              <h3>Zero Reflow Typography</h3>
-              <p>Compositor-only line transitions and right-edge gradient masks prevent clipping or text collision at 100%&ndash;175% Windows DPI.</p>
-            </li>
-          </ul>
         </div>
       </div>
     </section>
 
-    <!-- 05 · Media HUD -->
-    <section id="hud" class="section reveal">
-      <div class="sec-head">
-        <div class="sec-index">02 / MEDIA HUD</div>
-        <div>
-          <h2 class="sec-title">Full transport &amp; CoreAudio control in one double-click.</h2>
-          <p class="sec-desc">Double-click the compact pill to expand downward into a complete media controller with live seek scrubbing, album-adaptive accents, and hardware volume control.</p>
-        </div>
-      </div>
-
-      <div class="split-5-7">
-        <div class="panel panel-pad">
-          <ul class="spec-list">
-            <li>
-              <h3>Adaptive Album Backdrop</h3>
-              <p>Samples dominant hues from the current track artwork to tint the progress bar and waveform without washing out text contrast.</p>
-            </li>
-            <li>
-              <h3>Win32 CoreAudio Volume Droplet</h3>
-              <p>Scrub volume directly on the card or scroll your mouse wheel over the collapsed Notch pill to control Windows master output or Spotify tab volume.</p>
-            </li>
-            <li>
-              <h3>Instant Stealth Hide Modes</h3>
-              <p>Click the eye-off chip or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> to fold into a top-left spinning Song Disc or compact iPhone Small Notch while music keeps playing.</p>
-            </li>
-          </ul>
-        </div>
-
-        <div class="panel">
-          <div class="hud-capture-well">
-            <img src="assets/shot-expanded-closeup.png" alt="LyricFloat v2.2.0 Expanded Media HUD close-up on Windows 11" loading="lazy" />
-          </div>
-          <div class="callout-bar">
-            <div class="callout-item"><strong>Zero-Overlap Flex Grid</strong><span>Verified 100%&ndash;175% DPI</span></div>
-            <div class="callout-item"><strong>Real-Time Seek &amp; Volume</strong><span>Win32 CoreAudio + SMTC</span></div>
-            <div class="callout-item"><strong>One-Click Hide &amp; Collapse</strong><span>Double-click to restore</span></div>
-          </div>
-        </div>
+    <section class="try" aria-label="Demo controls">
+      <div class="wrap try-row">
+        <p><strong>Try it.</strong> <span class="for-mouse">Drag the player around, or double-click it to open and close.</span><span class="for-touch">Double-tap the player to open and close it.</span></p>
+        <div class="seg" role="group" aria-label="Player"><button type="button" data-demo="open:false">Closed</button><button type="button" data-demo="open:true">Open</button></div>
+        <div class="seg" role="group" aria-label="Glass"><button type="button" data-demo="look:clear">Clear</button><button type="button" data-demo="look:frosted">Frosted</button><button type="button" data-demo="look:dark">Dark</button></div>
+        <div class="seg" role="group" aria-label="Lyrics"><button type="button" data-demo="follow:word">Word</button><button type="button" data-demo="follow:line">Line</button><button type="button" data-demo="follow:scroll">Scrolling</button></div>
       </div>
     </section>
 
-    <!-- 06 · Music Sources -->
-    <section id="sources" class="section reveal">
-      <div class="sec-head">
-        <div class="sec-index">03 / MUSIC SOURCES</div>
-        <div>
-          <h2 class="sec-title">Browser web players and native Windows apps, clearly routed.</h2>
-          <p class="sec-desc">Auto routing prefers an active browser music tab when connected, and seamlessly captures native Windows media sessions otherwise.</p>
-        </div>
-      </div>
-
-      <div class="split-6-6">
-        <div class="panel panel-pad">
-          <span class="panel-kicker">BROWSER EXTENSION (MV3 &middot; LOCAL WEBSOCKET)</span>
-          <div class="source-chips">
-            <span class="chip">Spotify Web</span>
-            <span class="chip">YouTube Music</span>
-            <span class="chip">YouTube</span>
-            <span class="chip">SoundCloud</span>
-            <span class="chip">Apple Music Web</span>
-          </div>
-          <p class="source-cap-note">
-            Connects automatically over <code>ws://127.0.0.1:29741</code> (with Chrome/Edge Native Messaging fallback). Relays full metadata, artwork, playback rate, seek ratio, tab volume, and transport commands.
-          </p>
-        </div>
-
-        <div class="panel panel-pad">
-          <span class="panel-kicker">WINDOWS NATIVE (WINRT SMTC &amp; COREAUDIO)</span>
-          <div class="source-chips">
-            <span class="chip">Spotify Desktop</span>
-            <span class="chip">Apple Music (Win)</span>
-            <span class="chip">VLC Media Player</span>
-            <span class="chip">Any SMTC App</span>
-          </div>
-          <p class="source-cap-note">
-            Works out-of-the-box with zero browser extension required via <code>lyricfloat-winmedia.exe</code>. Reads system media session metadata and controls Windows master audio output.
-          </p>
-        </div>
-      </div>
-
-      <div class="panel ext-proof-row">
-        <img src="assets/shot-extension-popup.png" alt="LyricFloat Chrome Extension popup showing Connected status" loading="lazy" />
-        <div>
-          <span class="panel-kicker">ZERO-CONFIG CONNECTOR</span>
-          <h3 class="ext-proof-title">3-Stage Live Connection Telemetry</h3>
-          <p class="ext-proof-desc">
-            The Manifest V3 popup verifies your active browser media tab, localhost WebSocket bridge, and desktop widget status in real time &mdash; with one-click reconnect if your system wakes from sleep.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 07 · Liquid Glass Experience & Real Showcase -->
-    <section id="showcase" class="section reveal">
-      <div class="sec-head">
-        <div class="sec-index">04 / LIQUID GLASS &amp; SHOWCASE</div>
-        <div>
-          <h2 class="sec-title">Launch film, ad reel &amp; real Windows 11 captures.</h2>
-          <p class="sec-desc">Every screenshot below is captured live from LyricFloat v2.2.0. Click any image to inspect full resolution.</p>
-        </div>
-      </div>
-
-      <div class="split-6-6">
-        <div class="panel">
-          <div class="media-stage">
-            <video controls playsinline preload="metadata" poster="assets/shot-expanded-desktop.jpg">
-              <source src="assets/lyricfloat-launch.mp4" type="video/mp4" />
-              Your browser does not support HTML5 MP4 video playback.
-            </video>
-          </div>
-          <div class="media-cap"><span>LYRICFLOAT &mdash; OFFICIAL LAUNCH FILM</span><span>16:9 HD MP4</span></div>
-        </div>
-        <div class="panel">
-          <div class="media-stage">
-            <video controls playsinline preload="metadata" poster="assets/shot-notch-studio.jpg">
-              <source src="assets/lyricfloat-ad-01.mp4" type="video/mp4" />
-              Your browser does not support HTML5 MP4 video playback.
-            </video>
-          </div>
-          <div class="media-cap"><span>AD 01 &mdash; WHY LYRICFLOAT</span><span>PROMO REEL</span></div>
-        </div>
-      </div>
-
-      <div class="gallery-grid" id="galleryGrid">
-        <figure class="gallery-card" data-lightbox="assets/shot-expanded-desktop.jpg" data-caption="Expanded Liquid Glass Player — Live lyrics, seek scrubber, and CoreAudio volume">
-          <div class="gallery-thumb"><img src="assets/shot-expanded-desktop.jpg" alt="LyricFloat Expanded Player on Windows 11 desktop" loading="lazy" /></div>
-          <figcaption class="media-cap"><span>EXPANDED PLAYER</span><span>LIQUID GLASS</span></figcaption>
-        </figure>
-        <figure class="gallery-card" data-lightbox="assets/shot-notch-studio.jpg" data-caption="Compact Dynamic Island Notch + Redesigned LyricFloat Studio Dashboard">
-          <div class="gallery-thumb"><img src="assets/shot-notch-studio.jpg" alt="LyricFloat Compact Notch and Redesigned Studio Dashboard" loading="lazy" /></div>
-          <figcaption class="media-cap"><span>STUDIO DASHBOARD</span><span>LIVE PREVIEW</span></figcaption>
-        </figure>
-        <figure class="gallery-card" data-lightbox="assets/shot-hide-song-disc.jpg" data-caption="Hide Mode Style 1 — Spinning Mini Song Disc docked automatically at top-left edge">
-          <div class="gallery-thumb"><img src="assets/shot-hide-song-disc.jpg" alt="LyricFloat Hide Mode Spinning Song Disc at top-left" loading="lazy" /></div>
-          <figcaption class="media-cap"><span>HIDE: SONG DISC</span><span>TOP-LEFT DOCK</span></figcaption>
-        </figure>
-        <figure class="gallery-card" data-lightbox="assets/shot-hide-iphone-notch.jpg" data-caption="Hide Mode Style 2 — Minimal iPhone Small Notch with album dot & audio waveform">
-          <div class="gallery-thumb"><img src="assets/shot-hide-iphone-notch.jpg" alt="LyricFloat Hide Mode iPhone Small Notch" loading="lazy" /></div>
-          <figcaption class="media-cap"><span>HIDE: IPHONE NOTCH</span><span>COMPACT PILL</span></figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- 08 · Built-in 24/7 Live Radio -->
-    <section id="radio" class="section reveal">
-      <div class="sec-head">
-        <div class="sec-index">05 / 24/7 LIVE RADIO</div>
-        <div>
-          <h2 class="sec-title">Stream live music with zero external apps open.</h2>
-          <p class="sec-desc">Built-in HTML5 live radio engine plays directly from the desktop overlay across three verified language categories, even while minimized in Stealth Hide Mode.</p>
-        </div>
-      </div>
-
-      <div class="radio-grid">
-        <div class="radio-cell">
-          <span class="panel-kicker">CHANNEL 01</span>
-          <div class="radio-lang">English</div>
-          <p class="radio-desc">Curated 24/7 English live streams with automatic fallback switching.</p>
-        </div>
-        <div class="radio-cell">
-          <span class="panel-kicker">CHANNEL 02</span>
-          <div class="radio-lang">Hindi</div>
-          <p class="radio-desc">Continuous Hindi music streams switchable directly from LyricFloat Studio.</p>
-        </div>
-        <div class="radio-cell">
-          <span class="panel-kicker">CHANNEL 03</span>
-          <div class="radio-lang">Gujarati</div>
-          <p class="radio-desc">Dedicated Gujarati live radio stations built into the local player.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 09 · Technical Architecture & Local-First Privacy -->
-    <section id="architecture" class="section reveal">
-      <div class="sec-head">
-        <div class="sec-index">06 / ARCHITECTURE &amp; PRIVACY</div>
-        <div>
-          <h2 class="sec-title">Local-first engineering with verifiable boundaries.</h2>
-          <p class="sec-desc">Playback state, settings, and cached lyrics stay strictly on your machine. No accounts, no analytics SDKs, and no background telemetry.</p>
-        </div>
-      </div>
-
-      <div class="matrix">
-        <div class="matrix-row is-head">
-          <div>Target</div>
-          <div>Transport &amp; Integration</div>
-          <div>Status &amp; Runtime</div>
-        </div>
-        <div class="matrix-row">
-          <div class="matrix-plat">Windows Desktop</div>
-          <div class="matrix-mono">Electron 35 + WinRT SMTC + Win32 CoreAudio</div>
-          <div class="matrix-mono">v2.2.0 Stable &middot; 0 telemetry</div>
-        </div>
-        <div class="matrix-row">
-          <div class="matrix-plat">Browser Extension</div>
-          <div class="matrix-mono">ws://127.0.0.1:29741 + Origin check + Native Messaging</div>
-          <div class="matrix-mono">v2.2.0 MV3 &middot; 5 music origins</div>
-        </div>
-        <div class="matrix-row">
-          <div class="matrix-plat">Android Mobile</div>
-          <div class="matrix-mono">Kotlin Overlay + MediaSession Listener</div>
-          <div class="matrix-mono">Coming Soon &middot; In QA polish</div>
-        </div>
-      </div>
-
-      <div class="privacy-grid">
-        <div class="privacy-card">
-          <h3>Loopback-Only IPC</h3>
-          <p>Extension bridge binds strictly to <code>127.0.0.1</code> and rejects unauthorized web page <code>Origin</code> headers with HTTP 403.</p>
-        </div>
-        <div class="privacy-card">
-          <h3>Minimal Lyrics Queries</h3>
-          <p>Uncached lookups send only track title, artist, album, and duration to lyrics providers &mdash; zero user or device IDs.</p>
-        </div>
-        <div class="privacy-card">
-          <h3>Local Diagnostics Only</h3>
-          <p>Crash minidumps have <code>uploadToServer: false</code> and stay inside <code>%APPDATA%\LyricFloat\</code> under your control.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 10 · Download & Installation -->
-    <section id="downloads" class="section reveal">
-      <div class="sec-head">
-        <div class="sec-index">07 / DOWNLOAD &amp; INSTALL</div>
-        <div>
-          <h2 class="sec-title" id="downloadsTitle">Download v3.0.0 (Beta Access)</h2>
-          <p class="sec-desc" id="downloadsDesc">Beta testing closed. Ships with Stealth Hide Modes (Mini Song Disc &amp; iPhone Small Notch), zero-flutter Liquid Glass, 60 FPS word-sync lyrics, and the redesigned Studio Dashboard.</p>
-        </div>
-      </div>
-
-      <div class="dl-list" id="downloadsList">
-        <div class="dl-row">
+    <section id="features" class="band cream">
+      <div class="wrap">
+        <h2>One small player for every place you listen</h2>
+        <div class="sources">
           <div>
-            <div class="dl-name">Windows Installer <span class="badge-mono">Recommended</span></div>
-            <div class="dl-sub">NSIS setup with Start Menu/Desktop shortcuts and automatic browser host registration</div>
+            <h3>Windows apps</h3>
+            <p class="names">Spotify, Apple Music, VLC</p>
+            <p>And any other app that shows up in Windows' own media controls. Nothing extra to install.</p>
           </div>
-          <div class="dl-file">LyricFloat-Setup-3.0.0.exe</div>
-          <div class="dl-btn-wrap">
-            <a class="btn btn-primary" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.0.0/LyricFloat-Setup-3.0.0.exe">Download EXE</a>
-          </div>
-        </div>
-        <div class="dl-row">
           <div>
-            <div class="dl-name">Windows Portable</div>
-            <div class="dl-sub">Standalone single-file executable, no installation required</div>
+            <h3>In the browser</h3>
+            <p class="names">Spotify Web, YouTube, YouTube Music, SoundCloud, Apple Music</p>
+            <p>In Chrome, Edge or Brave, with the extension that comes with the app.</p>
           </div>
-          <div class="dl-file">LyricFloat-Portable-3.0.0.exe</div>
-          <div class="dl-btn-wrap">
-            <a class="btn btn-secondary" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.0.0/LyricFloat-Portable-3.0.0.exe">Download Portable</a>
-          </div>
-        </div>
-        <div class="dl-row">
           <div>
-            <div class="dl-name">Chrome / Edge / Brave Extension <span class="badge-mono">MV3</span></div>
-            <div class="dl-sub">Unzip and load via chrome://extensions &rarr; Developer mode &rarr; Load unpacked</div>
-          </div>
-          <div class="dl-file">LyricFloat-Extension-v3.0.0.zip</div>
-          <div class="dl-btn-wrap">
-            <a class="btn btn-secondary" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.0.0/LyricFloat-Extension-v3.0.0.zip">Download ZIP</a>
+            <h3>Built-in radio</h3>
+            <p class="names">English, Hindi, Gujarati</p>
+            <p>Live stations play right from LyricFloat when nothing else is on.</p>
           </div>
         </div>
-        <div class="dl-row">
+
+        <div class="feature">
           <div>
-            <div class="dl-name">Android App (APK) <span class="badge-mono">Coming Soon</span></div>
-            <div class="dl-sub">Floating pill overlay &amp; MediaSession sync &mdash; public download locked until final multi-device QA</div>
+            <h3>Make it yours in four short pages</h3>
+            <dl class="facts">
+              <dt>Follow by word, by line or scrolling</dt><dd>Word by word needs a song with word times. Other songs follow line by line.</dd>
+              <dt>Fix the timing</dt><dd>Move lyrics earlier or later, or edit the lines of a song and see them change as you type.</dd>
+              <dt>Put it where you want</dt><dd>Floating below the top edge, attached to it, or dragged anywhere, on any screen.</dd>
+              <dt>Stay out of the way</dt><dd><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>L</kbd> lets clicks pass through the player. <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> opens song search.</dd>
+            </dl>
           </div>
-          <div class="dl-file">Not yet released</div>
-          <div class="dl-btn-wrap">
-            <button class="btn btn-locked" type="button" disabled aria-disabled="true">Coming Soon</button>
-          </div>
+          <div id="gallery" class="shots"></div>
         </div>
-      </div>
 
-      <div class="install-steps">
-        <div class="install-step">
-          <span class="panel-kicker">STEP 01</span>
-          <h4>Install on Windows 10/11</h4>
-          <p>Run <code>LyricFloat-Setup-3.0.0.exe</code> (or launch the Portable EXE). Native SMTC works immediately.</p>
-        </div>
-        <div class="install-step">
-          <span class="panel-kicker">STEP 02</span>
-          <h4>Optional Web Connector</h4>
-          <p>For Spotify Web / YouTube Music / SoundCloud, load the unzipped extension in <code>chrome://extensions</code>.</p>
-        </div>
-        <div class="install-step">
-          <span class="panel-kicker">STEP 03</span>
-          <h4>Customize &amp; Hide Anytime</h4>
-          <p>Right-click the Notch for Studio. Double-click to expand, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> for Song Disc mode.</p>
-        </div>
+        <p class="aside"><strong>Good to know:</strong> while live glass is on, Windows leaves the player out of screenshots, recordings and screen sharing. Turn live glass off in Settings if you want people to see it.</p>
       </div>
+    </section>
 
-      <div class="roadmap-strip">
-        <div class="roadmap-card">
-          <span class="panel-kicker">WHAT'S NEXT &middot; ROADMAP</span>
-          <h4>v2.3 Native Auto-Updater &amp; Deeper Studio</h4>
-          <p>Next-generation release cycle with silent background updates, expanded glass themes, and multi-monitor dock profiles.</p>
+    <section id="check" class="band blue">
+      <div class="wrap check-row">
+        <div>
+          <h2>Does your song have lyrics?</h2>
+          <p>Look it up before you install. This searches LRCLIB, the first place the app looks.</p>
+          <form id="check-form" class="check-form">
+            <label for="check-title">Song</label>
+            <input id="check-title" name="title" type="text" required maxlength="120" autocomplete="off" />
+            <label for="check-artist">Artist <span>(optional)</span></label>
+            <input id="check-artist" name="artist" type="text" maxlength="120" autocomplete="off" />
+            <button class="btn btn-main btn-big" type="submit">Check this song</button>
+          </form>
+          <p class="fine">Only the song and artist you type are sent to lrclib.net.</p>
         </div>
-        <div class="roadmap-card">
-          <span class="panel-kicker">MOBILE MILESTONE</span>
-          <h4>Android APK Public Release &mdash; Coming Soon</h4>
-          <p>Completing multi-device Android 14+ overlay &amp; MediaSession testing before opening public APK downloads.</p>
-        </div>
-      </div>
-
-      <div class="verify-bar">
-        <span>Verify SHA-256: <code id="shaCmd">Get-FileHash LyricFloat-Setup-3.0.0.exe -Algorithm SHA256</code></span>
-        <div class="verify-actions">
-          <button class="btn btn-secondary" id="copyShaBtn" type="button">Copy Command</button>
-          <a class="btn btn-ghost" id="shaLink" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.0.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
+        <div id="check-out" class="check-out" aria-live="polite">
+          <p class="check-idle">Results show here: whether the lyrics follow by word, by line, or are plain text only.</p>
         </div>
       </div>
     </section>
 
-    <!-- 11 · Footer -->
-    <footer>
-      <div>Copyright &copy; 2026 PrinceVadukul. All Rights Reserved.</div>
-      <div class="footer-nav">
-        <a href="chai.html">Buy Me a Chai</a>
-        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/blob/main/PRIVACY.md">Privacy Policy</a>
-        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/blob/main/TERMS.md">Terms</a>
-        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases">Releases</a>
-        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">GitHub</a>
-        <a href="admin/index.html">Admin</a>
+    <section id="setup" class="band cream">
+      <div class="wrap">
+        <h2>Set it up for the way you listen</h2>
+        <div id="setup-tabs" class="tabs" role="tablist" aria-label="Where you play music">
+          <button id="tab-apps" type="button" role="tab" aria-controls="panel-apps" aria-selected="true">Windows app</button>
+          <button id="tab-web" type="button" role="tab" aria-controls="panel-web" aria-selected="false" tabindex="-1">Chrome, Edge or Brave</button>
+          <button id="tab-firefox" type="button" role="tab" aria-controls="panel-firefox" aria-selected="false" tabindex="-1">Firefox</button>
+          <button id="tab-radio" type="button" role="tab" aria-controls="panel-radio" aria-selected="false" tabindex="-1">Radio</button>
+        </div>
+        <div id="panel-apps" role="tabpanel" aria-labelledby="tab-apps">
+          <ol class="steps">
+            <li><strong>Install LyricFloat</strong> Run the installer, pick a look, and press Start LyricFloat.</li>
+            <li><strong>Play a song</strong> Use Spotify, Apple Music, VLC or another media app. The lyrics appear at the top of the screen.</li>
+            <li><strong>Double-click to open</strong> You get the full player. Double-click an empty part of it to close it again.</li>
+          </ol>
+        </div>
+        <div id="panel-web" role="tabpanel" aria-labelledby="tab-web" hidden>
+          <ol class="steps">
+            <li><strong>Open Settings, then Music</strong> Right-click the player and choose Settings. Under Connections, press your browser's name.</li>
+            <li><strong>Turn on Developer mode</strong> LyricFloat opens your browser's extensions page and its own extension folder. The switch is on the extensions page.</li>
+            <li><strong>Press Load unpacked</strong> Choose the LyricFloat extension folder. Its path is already copied, so you can paste it.</li>
+            <li><strong>Play a song in a tab</strong> Reload the music tab if it was already open. Settings shows when the extension is connected.</li>
+          </ol>
+        </div>
+        <div id="panel-firefox" role="tabpanel" aria-labelledby="tab-firefox" hidden>
+          <p class="panel-note"><strong>Firefox doesn't connect yet.</strong> The extension can't reach the app from Firefox in this version. Until that's fixed, play music in a Windows app, or in Chrome, Edge or Brave.</p>
+        </div>
+        <div id="panel-radio" role="tabpanel" aria-labelledby="tab-radio" hidden>
+          <ol class="steps">
+            <li><strong>Open Settings, then Music</strong> Right-click the player and choose Settings.</li>
+            <li><strong>Turn on radio</strong> It plays when nothing else is on.</li>
+            <li><strong>Pick a language</strong> English, Hindi or Gujarati.</li>
+          </ol>
+        </div>
       </div>
-    </footer>
+    </section>
+
+    <section id="download" class="band navy">
+      <div class="wrap">
+        <div class="head-row">
+          <h2>Download <span data-version>LyricFloat</span></h2>
+          <p id="release-note"></p>
+        </div>
+        <div id="downloads" class="downloads">
+          <p>See <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/latest">all files on GitHub</a>.</p>
+        </div>
+        <div class="verify">
+          <div>
+            <h3>Check your download</h3>
+            <p>Drop the file here to confirm it's the one we published. It's checked in your browser and never uploaded.</p>
+          </div>
+          <label id="verify-drop" class="verify-drop" for="verify-file">
+            <input id="verify-file" type="file" accept=".exe,.zip,.xpi,.apk" />
+            <span id="verify-text">Drop a file, or choose one</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section id="film" class="band navy film">
+      <div id="videos" class="wrap videos"></div>
+    </section>
+
+    <section id="updates" class="band sky">
+      <div class="wrap updates-row">
+        <div>
+          <h2>What's new</h2>
+          <div id="roadmap" class="roadmap"></div>
+        </div>
+        <div id="changelog" class="changelog">
+          <p>See <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases">every release on GitHub</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="help" class="band cream">
+      <div class="wrap help-row">
+        <div>
+          <h2>Help</h2>
+          <details><summary>Windows says it protected my PC</summary><p>LyricFloat isn't code-signed yet, so Windows doesn't recognise the publisher. Check the file with the box in the download section first. If it matches, press More info, then Run anyway.</p></details>
+          <details><summary>The lyrics are early or late</summary><p>Open Settings, then Lyrics, and move the Timing slider.</p></details>
+          <details><summary>I can't click the player</summary><p>Clicks are probably set to pass through it. Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>L</kbd> to turn that off.</p></details>
+          <details><summary>The player is missing from my screenshot</summary><p>That happens while live glass is on. Turn off Live glass in Settings, under Player. The glass then takes its colours from the song's cover.</p></details>
+          <details><summary>A song shows no lyrics</summary><p>The app looks in LRCLIB, then NetEase, then lyrics.ovh. If none of them has the song, you can paste your own lyrics in Settings, under Lyrics.</p></details>
+          <details><summary>What leaves my computer?</summary><p>For a song that isn't saved yet, the title, artist, album and length go to the lyrics sites. There's no account, no ads and no tracking. Read the <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/blob/main/PRIVACY.md">privacy policy</a>.</p></details>
+          <details><summary>Is there a Mac, iPhone or Linux version?</summary><p>No. LyricFloat runs on Windows 10 and 11. An Android app is being tested.</p></details>
+        </div>
+        <form id="report" class="report">
+          <h2>Tell us what's wrong</h2>
+          <fieldset>
+            <legend>What is it about?</legend>
+            <label><input type="radio" name="kind" value="Problem" checked /> A problem</label>
+            <label><input type="radio" name="kind" value="Idea" /> An idea</label>
+            <label><input type="radio" name="kind" value="Lyrics" /> Wrong lyrics</label>
+          </fieldset>
+          <label for="report-title">In one line</label>
+          <input id="report-title" type="text" maxlength="120" autocomplete="off" />
+          <label for="report-text">What happened, and what did you expect?</label>
+          <textarea id="report-text" rows="4" maxlength="1500"></textarea>
+          <label for="report-source">Where was the music playing?</label>
+          <select id="report-source">
+            <option>Not sure</option><option>Spotify app</option><option>Other Windows app</option><option>Browser</option><option>LyricFloat radio</option>
+          </select>
+          <div class="report-go">
+            <a id="report-send" class="btn btn-ink btn-big" href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/issues/new" target="_blank" rel="noopener">Continue on GitHub</a>
+            <button id="report-copy" class="btn btn-line btn-big" type="button">Copy the text</button>
+          </div>
+          <p class="fine">GitHub opens with this filled in. Nothing is sent until you press submit there, and what you post is public. You need a GitHub account.</p>
+        </form>
+      </div>
+    </section>
   </main>
 
-  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Screenshot preview">
-    <img id="lightboxImg" src="" alt="" />
-    <div id="lightboxCap" class="lightbox-cap"></div>
-  </div>
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>Copyright &copy; 2026 PrinceVadukul. All rights reserved.<br />LyricFloat is independent and not affiliated with Spotify, Microsoft, Apple or Google.</p>
+      <nav aria-label="Footer">
+        <a href="chai.html">Buy me a chai</a>
+        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/blob/main/PRIVACY.md">Privacy</a>
+        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat/blob/main/TERMS.md">Terms</a>
+        <a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">GitHub</a>
+      </nav>
+    </div>
+  </footer>
 
+  <dialog id="viewer" class="viewer" aria-label="Screenshot">
+    <img id="viewer-img" src="data:," alt="" />
+    <p id="viewer-text"></p>
+    <form method="dialog"><button class="btn btn-main" type="submit">Close</button></form>
+  </dialog>
+
+  <script src="js/glass-lens.js" defer></script>
+  <script src="js/player.js" defer></script>
   <script src="js/site.js" defer></script>
 </body>
 </html>

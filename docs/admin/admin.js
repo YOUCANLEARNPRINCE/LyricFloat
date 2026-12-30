@@ -39,7 +39,7 @@
     const b = siteData.banner || {};
     const r = siteData.release || {};
 
-    document.getElementById('kpiVersion').textContent = `v${r.version || '2.2.0'}`;
+    document.getElementById('kpiVersion').textContent = `v${r.version || '?'}`;
     document.getElementById('fBannerEnabled').checked = Boolean(b.enabled);
     document.getElementById('fBannerTag').value = b.tag || '';
     document.getElementById('fBannerText').value = b.text || '';
@@ -103,8 +103,29 @@
       fileIn.addEventListener('input', () => { item.filename = fileIn.value.trim(); });
       fileField.appendChild(fileIn);
 
+      const shaField = document.createElement('label');
+      shaField.className = 'field';
+      shaField.textContent = 'SHA-256 (from SHA256SUMS.txt, used by "Check your download")';
+      const shaIn = document.createElement('input');
+      shaIn.className = 'input mono';
+      shaIn.value = item.sha256 || '';
+      shaIn.addEventListener('input', () => { item.sha256 = shaIn.value.trim().toLowerCase(); });
+      shaField.appendChild(shaIn);
+
+      const sizeField = document.createElement('label');
+      sizeField.className = 'field';
+      sizeField.textContent = 'Size in bytes';
+      const sizeIn = document.createElement('input');
+      sizeIn.className = 'input mono';
+      sizeIn.inputMode = 'numeric';
+      sizeIn.value = item.size || '';
+      sizeIn.addEventListener('input', () => { item.size = Number(sizeIn.value) || 0; });
+      sizeField.appendChild(sizeIn);
+
       grid.appendChild(urlField);
       grid.appendChild(fileField);
+      grid.appendChild(shaField);
+      grid.appendChild(sizeField);
       box.appendChild(head);
       box.appendChild(grid);
       host.appendChild(box);
@@ -296,7 +317,7 @@
       siteData.gallery = siteData.gallery || [];
       siteData.gallery.push({
         id: `shot-${Date.now()}`,
-        src: 'assets/shot-expanded-desktop.jpg',
+        src: 'assets/v3-settings-player.jpg',
         alt: 'New LyricFloat screenshot',
         label: 'NEW CAPTURE',
         tag: 'WINDOWS 11',

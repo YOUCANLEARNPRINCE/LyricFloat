@@ -29,7 +29,9 @@ export async function onRequestGet({ request, env }) {
   if (!res.ok) return jsonResponse({ error: 'Failed to load site-data.json from GitHub.' }, res.status);
 
   const file = await res.json();
-  const decoded = JSON.parse(atob(file.content.replace(/\n/g, '')));
+  // atob gives bytes, not text: without the UTF-8 step, every save garbles characters like "·"
+  const bytes = Uint8Array.from(atob(file.content.replace(/\n/g, '')), (c) => c.charCodeAt(0));
+  const decoded = JSON.parse(new TextDecoder().decode(bytes));
   return jsonResponse({ sha: file.sha, data: decoded });
 }
 
