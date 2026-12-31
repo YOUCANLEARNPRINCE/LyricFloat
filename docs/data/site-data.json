@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T17:00:00Z",
+  "updatedAt": "2026-12-31T16:51:36.582Z",
   "release": {
     "version": "3.0.0",
     "statusLabel": "Beta access",
@@ -142,8 +142,8 @@
     }
   ],
   "support": {
-    "upiId": "",
-    "upiName": "",
+    "upiId": "princevadukul01@oksbi",
+    "upiName": "Prince Vadukul",
     "amounts": [
       {
         "rupees": 49,
