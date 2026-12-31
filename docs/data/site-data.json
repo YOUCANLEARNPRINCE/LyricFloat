@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31T16:52:37.401Z",
+  "updatedAt": "2026-12-31T17:03:24.001Z",
   "release": {
     "version": "3.0.0",
     "statusLabel": "Beta access",
@@ -142,26 +142,9 @@
     }
   ],
   "support": {
-    "upiId": "princevadukul01@oksbi",
-    "upiName": "Prince Vadukul",
-    "amounts": [
-      {
-        "rupees": 10,
-        "name": "Cutting chai"
-      },
-      {
-        "rupees": 49,
-        "name": "Masala chai"
-      },
-      {
-        "rupees": 100,
-        "name": "Adrak elaichi pot"
-      },
-      {
-        "name": "espresso Chai",
-        "rupees": 551
-      }
-    ],
+    "upiId": "",
+    "upiName": "",
+    "amounts": [],
     "links": []
   },
   "sponsor": {
