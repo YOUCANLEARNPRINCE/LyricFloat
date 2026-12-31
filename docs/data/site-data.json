@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31T16:51:36.582Z",
+  "updatedAt": "2026-12-31T16:52:09.201Z",
   "release": {
     "version": "3.0.0",
     "statusLabel": "Beta access",
@@ -146,16 +146,20 @@
     "upiName": "Prince Vadukul",
     "amounts": [
       {
-        "rupees": 49,
+        "rupees": 9,
         "name": "Cutting chai"
       },
       {
-        "rupees": 149,
+        "rupees": 49,
         "name": "Masala chai"
       },
       {
-        "rupees": 499,
+        "rupees": 100,
         "name": "Adrak elaichi pot"
+      },
+      {
+        "name": "espresso Chai",
+        "rupees": 551
       }
     ],
     "links": []
