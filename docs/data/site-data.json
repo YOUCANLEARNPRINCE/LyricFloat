@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31T16:52:09.201Z",
+  "updatedAt": "2026-12-31T16:52:37.401Z",
   "release": {
     "version": "3.0.0",
     "statusLabel": "Beta access",
@@ -146,7 +146,7 @@
     "upiName": "Prince Vadukul",
     "amounts": [
       {
-        "rupees": 9,
+        "rupees": 10,
         "name": "Cutting chai"
       },
       {
