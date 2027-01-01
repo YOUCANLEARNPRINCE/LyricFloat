@@ -83,6 +83,7 @@ let launchAtLoginSet = null;
 let shapeTimer = null;
 
 let dragAnchor = null;
+let isWarmingUp = false;
 
 const hiddenFromCapture = new WeakMap();
 const backdrops = new GlassBackdrops({ screen, getBridge: () => winMediaBridge });
@@ -230,7 +231,7 @@ function lightUpWindow(slot, win, isNewPage = false) {
 /**
  * Asks for the part of the screen behind the player. The closed pill needs far less than the
  * open player. Pointing at it already asks for the open player's part, so the picture is there
- * when it opens.
+ * when it opens. Warming up does the same once, because the first picture of a size is slow.
  */
 function updateBackdrop(settings = settingsStore.get()) {
   if (!mainWindow || mainWindow.isDestroyed() || !currentLayout) return;
@@ -241,7 +242,7 @@ function updateBackdrop(settings = settingsStore.get()) {
   }
   const b = mainWindow.getBounds();
   const state = getWidgetState();
-  const layouts = state.hovered ? [...glassTrail, placePlayer(settings, { ...state, expanded: true }).layout] : glassTrail;
+  const layouts = state.hovered || isWarmingUp ? [...glassTrail, placePlayer(settings, { ...state, expanded: true }).layout] : glassTrail;
   const area = geom.getBackdropArea(layouts, BACKDROP_MARGIN);
   backdrops.show('player', mainWindow, { x: b.x + area.x, y: b.y + area.y, width: area.w, height: area.h });
 }
@@ -1159,7 +1160,12 @@ app.whenReady().then(() => {
     broadcastHealthUpdated();
     backdrops.forget();
     applyCapturePolicy();
+    isWarmingUp = true;
     updateBackdrop();
+    setTimeout(() => {
+      isWarmingUp = false;
+      updateBackdrop();
+    }, 1500);
     glassWindows.refresh();
   });
   winMediaBridge.on('smtc', (smtcState) => {

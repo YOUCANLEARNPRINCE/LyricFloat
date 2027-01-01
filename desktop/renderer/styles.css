@@ -41,6 +41,16 @@ body {
 
 /* ---------- Views: only the open one is laid out ---------- */
 .view:not(.is-active) { display: none; }
+.view.is-warming:not(.is-active) {
+  display: flex;
+  top: 8px;
+  left: 28px;
+  width: 440px;
+  height: 268px;
+  opacity: 0.004;
+  animation: none;
+  pointer-events: none;
+}
 .view {
   position: absolute;
   animation: arrive 420ms cubic-bezier(0.22, 1, 0.36, 1) both;

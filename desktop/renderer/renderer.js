@@ -736,6 +736,13 @@ function applySettings(next) {
   renderLyrics(true);
 }
 
+/** Draws the open player once, unseen, so its first real opening has nothing left to prepare. */
+function warmUpCard() {
+  const cardEl = document.querySelector('.view-card');
+  cardEl.classList.add('is-warming');
+  setTimeout(() => cardEl.classList.remove('is-warming'), 250);
+}
+
 async function init() {
   setupSeek();
   setupVolume();
@@ -768,6 +775,7 @@ async function init() {
   if (now && now.lyrics) lyrics = now.lyrics;
   if (now && now.playback) handlePlayback({ type: 'PLAYBACK_STATE', payload: now.playback });
   api.ready();
+  setTimeout(warmUpCard, 600);
 }
 
 init();
