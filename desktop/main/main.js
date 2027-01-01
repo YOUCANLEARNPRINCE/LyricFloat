@@ -28,6 +28,7 @@ const { getBundledExtensionDir, detectInstalledBrowsers, openExtensionInstallHel
 const diagnostics = require('./diagnostics');
 const geom = require('./window-geometry');
 const { routeMediaCommand } = require('./playback-router');
+const { findVideos } = require('./youtube-search');
 const { isBrowserStateLive, pickActiveMedia } = require('./media-source');
 
 const gotLock = app.requestSingleInstanceLock();
@@ -81,6 +82,7 @@ let currentLayout = null;
 let glassTrail = [];
 let backdropView = null;
 let backdropRequest = '';
+let searchBackdropView = null;
 let hiddenFromCapture = null;
 let pageCrashes = [];
 let launchAtLoginSet = null;
@@ -205,6 +207,8 @@ function updateBackdrop(settings = settingsStore.get()) {
     }
     return;
   }
+  // Search has the helper for a moment; the player asks again once it is done
+  if (searchBackdropView) return;
   const b = mainWindow.getBounds();
   const d = screen.getDisplayMatching(b).bounds;
   const state = getWidgetState();
@@ -380,67 +384,73 @@ function openWelcomeWindow() {
   });
 }
 
-async function resolveYouTubeVideoId(title, artist) {
+/** Best match first. The panel tries the next one when a video can't play in other apps. */
+async function findYouTubeVideos(title, artist) {
   const cleanTitle = String(title || '').trim();
   const cleanArtist = String(artist || '').trim();
-  if (!cleanTitle) return '';
+  if (!cleanTitle) return [];
   const cacheKey = `${cleanArtist.toLowerCase()}|${cleanTitle.toLowerCase()}`;
   if (videoIdCache.has(cacheKey)) return videoIdCache.get(cacheKey);
-
-  const query = `${cleanTitle} ${cleanArtist} official music video`.trim();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4500);
-  try {
-    const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        'Accept-Language': 'en-US,en;q=0.9'
-      }
-    });
-    if (!res.ok) return '';
-    const html = await res.text();
-    const match = /"videoId":"([A-Za-z0-9_-]{11})"/.exec(html);
-    const id = match ? match[1] : '';
-    if (videoIdCache.size > 120) videoIdCache.clear();
-    videoIdCache.set(cacheKey, id);
-    return id;
-  } catch {
-    return '';
-  } finally {
-    clearTimeout(timer);
-  }
+  const ids = await findVideos(`${cleanTitle} ${cleanArtist} official music video`.trim());
+  if (videoIdCache.size > 120) videoIdCache.clear();
+  // A failed search is not remembered, so the next try can work
+  if (ids.length) videoIdCache.set(cacheKey, ids);
+  return ids;
 }
 
-function toggleQuickSearchWindow(forceOpen = null) {
+/** Where the open player is on the screen, so search can stay clear of it. */
+function getPlayerBox(settings) {
+  if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible()) return null;
+  const at = mainWindow.getBounds();
+  const { main, drop } = geom.getLayout(settings, { expanded: true });
+  return { x: at.x + main.x, y: at.y + main.y, w: main.w, h: drop.y + drop.h - main.y };
+}
+
+/** Search's glass needs one picture of the screen behind it. The player gets the helper back right after. */
+function askSearchBackdrop(settings) {
+  if (!settings.appearance.liveGlass || !winMediaBridge || !winMediaBridge.available) return false;
+  searchWindow.setContentProtection(true);
+  const b = searchWindow.getBounds();
+  const region = screen.dipToScreenRect(searchWindow, b);
+  searchBackdropView = { x: 0, y: 0, w: 1, h: 1, pixelW: b.width, pixelH: b.height };
+  return winMediaBridge.startBackdrop(region, { width: b.width, height: b.height });
+}
+
+function releaseSearchBackdrop() {
+  if (!searchBackdropView) return;
+  searchBackdropView = null;
+  backdropRequest = '';
+  updateBackdrop();
+}
+
+/** Lets the glass melt away before the window closes. */
+function leaveQuickSearch() {
+  const win = searchWindow;
+  if (!win || win.isDestroyed()) return;
+  win.webContents.send('search:leave');
+  setTimeout(() => {
+    if (!win.isDestroyed()) win.close();
+  }, 600);
+}
+
+function toggleQuickSearchWindow() {
   if (searchWindow && !searchWindow.isDestroyed()) {
-    if (forceOpen === true) {
-      searchWindow.show();
-      searchWindow.focus();
-      return;
-    }
-    searchWindow.close();
+    leaveQuickSearch();
     return;
   }
-  if (forceOpen === false) return;
 
-  const current = settingsStore ? settingsStore.get() : null;
-  const display = getTargetDisplay(current);
-  const wa = display.workArea;
-  // Includes the margin the shadow needs
-  const winW = 540;
-  const winH = 162;
-  const x = Math.round(wa.x + (wa.width - winW) / 2);
-  const y = Math.round(wa.y + 60);
-
-  searchWindow = new BrowserWindow({
-    x,
-    y,
-    width: winW,
-    height: winH,
+  const current = settingsStore.get();
+  const { open, closed } = geom.getSearchLayout();
+  const win = new BrowserWindow({
+    ...geom.getSearchOrigin(getTargetDisplay(current), getPlayerBox(current)),
+    width: open.stage.w,
+    height: open.stage.h,
+    show: false,
     frame: false,
     transparent: true,
     hasShadow: false,
+    thickFrame: false,
+    roundedCorners: false,
     resizable: false,
     minimizable: false,
     maximizable: false,
@@ -454,27 +464,48 @@ function toggleQuickSearchWindow(forceOpen = null) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      webSecurity: true
+      webSecurity: true,
+      backgroundThrottling: false
     }
   });
-  searchWindow.setAlwaysOnTop(true, 'screen-saver', 2);
-  searchWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  searchWindow.loadFile(path.join(__dirname, '../renderer/search.html'));
-  searchWindow.once('ready-to-show', () => {
-    if (searchWindow && !searchWindow.isDestroyed()) {
-      searchWindow.show();
-      searchWindow.focus();
+  searchWindow = win;
+  win.setAlwaysOnTop(true, 'screen-saver', 2);
+  // Clicks next to the glass reach what is behind it
+  win.setShape(geom.getWindowShape([open, closed]));
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.loadFile(path.join(__dirname, '../renderer/search.html'));
+
+  let shown = false;
+  const show = () => {
+    if (shown || win.isDestroyed()) return;
+    shown = true;
+    win.show();
+    win.focus();
+    win.webContents.send('search:enter', open);
+  };
+  win.webContents.ipc.once('search:ready', () => {
+    win.webContents.send('search:prepare', closed);
+    if (!askSearchBackdrop(current)) {
+      show();
+      return;
     }
+    // Opens with the cover's colours when the picture takes too long
+    setTimeout(show, 250);
+    setTimeout(releaseSearchBackdrop, 1500);
   });
-  searchWindow.on('blur', () => {
+  win.webContents.ipc.once('search:lit', () => {
+    releaseSearchBackdrop();
+    show();
+  });
+
+  win.on('blur', () => {
     setTimeout(() => {
-      if (searchWindow && !searchWindow.isDestroyed() && !searchWindow.isFocused()) {
-        searchWindow.close();
-      }
+      if (!win.isDestroyed() && !win.isFocused()) leaveQuickSearch();
     }, 120);
   });
-  searchWindow.on('closed', () => {
-    searchWindow = null;
+  win.on('closed', () => {
+    if (searchWindow === win) searchWindow = null;
+    releaseSearchBackdrop();
   });
 }
 
@@ -516,13 +547,11 @@ function toggleVideoPlayerWindow() {
   if (!videoSessionConfigured) {
     videoSessionConfigured = true;
     try {
+      // YouTube plays only for apps that say who they are, in the form it asks desktop apps to use
       videoWindow.webContents.session.webRequest.onBeforeSendHeaders(
-        { urls: ['https://www.youtube.com/*', 'https://www.youtube-nocookie.com/*'] },
+        { urls: ['https://www.youtube.com/embed/*'] },
         (details, callback) => {
-          const headers = { ...details.requestHeaders };
-          headers.Referer = 'https://www.youtube.com/';
-          headers.Origin = 'https://www.youtube.com';
-          callback({ requestHeaders: headers });
+          callback({ requestHeaders: { ...details.requestHeaders, Referer: 'https://com.princevadukul.lyricfloat/' } });
         }
       );
     } catch {}
@@ -926,7 +955,8 @@ function setupIpc() {
         radioCategory: (s && s.radio && s.radio.category) || 'english',
         latestDurationMs: (latestPlayback && latestPlayback.durationMs) || 0,
         sendToBrowser: (msg) => {
-          if (wsBridge) wsBridge.broadcast(msg);
+          // Only the browser that plays the song, or every open browser would skip
+          if (wsBridge) wsBridge.broadcast(msg, isBrowserClientConnected() ? latestChromeClient : null);
         },
         sendToWinMedia: (cmd, val, dur) => {
           if (winMediaBridge && winMediaBridge.available) {
@@ -992,8 +1022,8 @@ function setupIpc() {
     if (videoWindow && !videoWindow.isDestroyed()) videoWindow.close();
   });
   ipcMain.handle('video:resolve-track', async (_event, title, artist) => {
-    const videoId = await resolveYouTubeVideoId(title, artist);
-    return { ok: Boolean(videoId), videoId };
+    const videoIds = await findYouTubeVideos(title, artist);
+    return { ok: videoIds.length > 0, videoIds };
   });
 
   ipcMain.on('search:toggle', () => toggleQuickSearchWindow());
@@ -1246,6 +1276,10 @@ app.whenReady().then(() => {
     }
   });
   winMediaBridge.on('backdrop', (jpeg) => {
+    if (searchBackdropView && searchWindow && !searchWindow.isDestroyed()) {
+      searchWindow.webContents.send('glass:backdrop', { jpeg, view: searchBackdropView });
+      return;
+    }
     // One last picture can still arrive after live glass is switched off
     if (backdropView && mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('glass:backdrop', { jpeg, view: backdropView });

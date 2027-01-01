@@ -17,12 +17,14 @@
   let activeTrack = null;
   let lastTrackKey = '';
   let currentVideoId = '';
+  let otherIds = [];
+  let videoSince = 0;
   let isMuted = true;
   let resolveSeq = 0;
 
   function extractYouTubeId(url) {
     if (!url || typeof url !== 'string') return '';
-    const m = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(url);
+    const m = /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/)|youtu\.be\/|ytimg\.com\/vi(?:_webp)?\/)([A-Za-z0-9_-]{11})/.exec(url);
     return m ? m[1] : '';
   }
 
@@ -44,15 +46,62 @@
     currentVideoId = vidId;
     const muteFlag = isMuted ? 1 : 0;
     const start = Math.max(0, Math.floor(Number(startSec) || 0));
-    frameEl.src = `https://www.youtube.com/embed/${vidId}?autoplay=1&mute=${muteFlag}&start=${start}&rel=0&modestbranding=1&playsinline=1`;
+    frameEl.src = `https://www.youtube.com/embed/${vidId}?autoplay=1&mute=${muteFlag}&start=${start}&rel=0&playsinline=1&enablejsapi=1`;
     frameEl.hidden = false;
     emptyEl.hidden = true;
+  }
+
+  /** Where the song is now: reports are up to a second old, and a video can start later still. */
+  function songSeconds() {
+    if (!activeTrack) return 0;
+    const since = activeTrack.isPlaying ? performance.now() - videoSince : 0;
+    return ((activeTrack.positionMs || 0) + since) / 1000;
+  }
+
+  function showMessage(text) {
+    currentVideoId = '';
+    frameEl.removeAttribute('src');
+    frameEl.hidden = true;
+    emptyEl.hidden = false;
+    emptyTextEl.textContent = text;
+  }
+
+  /** Some owners don't allow their video in other apps, so the next best match is tried. */
+  function playNextCandidate() {
+    const id = otherIds.shift();
+    if (id) loadVideoEmbed(id, songSeconds());
+    else showMessage(`No video for ${activeTrack ? activeTrack.title : 'this song'} can play here. You can watch it on YouTube.`);
+  }
+
+  // The YouTube player reports problems this way once it has been greeted
+  frameEl.addEventListener('load', () => {
+    if (!currentVideoId || !frameEl.contentWindow) return;
+    frameEl.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube.com');
+  });
+  window.addEventListener('message', (e) => {
+    if (e.source !== frameEl.contentWindow || e.origin !== 'https://www.youtube.com') return;
+    let msg = null;
+    try {
+      msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+    } catch {}
+    if (msg && msg.event === 'onError') playNextCandidate();
+  });
+
+  async function findVideos(payload, seq) {
+    let ids = [];
+    try {
+      const res = await window.lyricFloatAPI.resolveVideoTrack(payload.title, payload.artist || '');
+      ids = (res && res.videoIds) || [];
+    } catch {}
+    return seq === resolveSeq ? ids : null;
   }
 
   async function syncTrack(payload) {
     if (!payload || !payload.title) return;
     activeTrack = payload;
-    const key = `${payload.artist || ''}|${payload.title || ''}|${payload.url || ''}`;
+    videoSince = performance.now();
+    // Without the page's address: browsing on the music site must not restart the video
+    const key = `${payload.artist || ''}|${payload.title}`;
     titleEl.textContent = payload.title;
     artistEl.textContent = payload.artist || '';
     artistEl.hidden = !payload.artist;
@@ -62,31 +111,17 @@
     lastTrackKey = key;
     const seq = ++resolveSeq;
 
-    const directId = extractYouTubeId(payload.url || payload.artworkUrl || '');
-    if (directId) {
-      loadVideoEmbed(directId, (payload.positionMs || 0) / 1000);
-      return;
-    }
+    const directId = extractYouTubeId(payload.url) || extractYouTubeId(payload.artworkUrl);
+    otherIds = [];
+    if (directId) loadVideoEmbed(directId, songSeconds());
+    else showMessage(`Finding the video for ${payload.title}`);
 
-    currentVideoId = '';
-    frameEl.removeAttribute('src');
-    frameEl.hidden = true;
-    emptyEl.hidden = false;
-    emptyTextEl.textContent = `Finding the video for ${payload.title}`;
-
-    if (window.lyricFloatAPI && window.lyricFloatAPI.resolveVideoTrack) {
-      try {
-        const res = await window.lyricFloatAPI.resolveVideoTrack(payload.title, payload.artist || '');
-        if (seq !== resolveSeq) return;
-        if (res && res.ok && res.videoId) {
-          loadVideoEmbed(res.videoId, (payload.positionMs || 0) / 1000);
-          return;
-        }
-      } catch {}
-    }
-
-    if (seq !== resolveSeq) return;
-    emptyTextEl.textContent = `No video found for ${payload.title}.`;
+    const ids = await findVideos(payload, seq);
+    if (!ids) return;
+    otherIds = ids.filter((id) => id !== directId);
+    if (directId) return;
+    if (otherIds.length) playNextCandidate();
+    else showMessage(`No video found for ${payload.title}.`);
   }
 
   updateMuteButton();
@@ -102,8 +137,7 @@
       isMuted = !isMuted;
       updateMuteButton();
       if (currentVideoId) {
-        const startSec = activeTrack ? (activeTrack.positionMs || 0) / 1000 : 0;
-        loadVideoEmbed(currentVideoId, startSec);
+        loadVideoEmbed(currentVideoId, songSeconds());
       }
     });
   }

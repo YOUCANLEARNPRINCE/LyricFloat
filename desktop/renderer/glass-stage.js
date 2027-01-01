@@ -139,19 +139,21 @@
     }
 
     let latest = 0;
+    /** Says whether the picture is the one now shown. */
     async function setLive(backdrop) {
-      if (backdrop && !backdrop.view) return;
+      if (backdrop && !backdrop.view) return false;
       const id = ++latest;
       const image = backdrop ? await createImageBitmap(new Blob([backdrop.jpeg], { type: 'image/jpeg' })) : null;
       // A picture taken just before the glass changed size doesn't fit its new view
       const fits = !image || (image.width === backdrop.view.pixelW && image.height === backdrop.view.pixelH);
       if (id !== latest || !fits) {
         if (image) image.close();
-        return;
+        return false;
       }
       if (live) live.image.close();
       live = image ? { image, view: backdrop.view } : null;
       paintBackdrop();
+      return Boolean(live);
     }
 
     function setStyle(name) {

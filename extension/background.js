@@ -26,9 +26,16 @@ function isOwnPage(sender) {
 }
 
 function forwardCommandToActiveTab(msg) {
-  if (msg && msg.type === 'MEDIA_COMMAND' && activeMediaTabId !== null) {
+  if (!msg || msg.type !== 'MEDIA_COMMAND') return;
+  if (activeMediaTabId !== null) {
     chrome.tabs.sendMessage(activeMediaTabId, msg).catch(() => {});
+    return;
   }
+  // The browser restarts this worker at will, and then it no longer knows the music tab
+  chrome.tabs.query({ url: SUPPORTED_URLS }, (tabs) => {
+    const tab = tabs && (tabs.find((t) => t.audible) || tabs.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))[0]);
+    if (tab) chrome.tabs.sendMessage(tab.id, msg).catch(() => {});
+  });
 }
 
 function stopWsKeepalive() {

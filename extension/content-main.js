@@ -81,6 +81,24 @@
       };
     }
 
+    // The site names the new song here, so the player hears about it at once
+    const metadata = Object.getOwnPropertyDescriptor(MediaSession.prototype, 'metadata');
+    if (metadata && metadata.set && metadata.get) {
+      Object.defineProperty(ms, 'metadata', {
+        configurable: true,
+        enumerable: true,
+        get: () => metadata.get.call(ms),
+        set(value) {
+          const before = ms.metadata;
+          metadata.set.call(ms, value);
+          // The last song's position says nothing about a new one
+          const isNewSong = before && value && (before.title !== value.title || before.artist !== value.artist);
+          if (isNewSong && lastPositionState && performance.now() - lastPositionState.capturedAt > 1000) lastPositionState = null;
+          scheduleSnapshot();
+        }
+      });
+    }
+
     if (typeof ms.setPositionState === 'function') {
       const origSetPos = ms.setPositionState.bind(ms);
       ms.setPositionState = function wrappedSetPositionState(state) {
@@ -358,7 +376,7 @@
           lastPositionState.capturedAt = performance.now();
         }
         setTimeout(() => emitSnapshot(true), 120);
-      setTimeout(() => emitSnapshot(true), 380);
+        setTimeout(() => emitSnapshot(true), 380);
         return;
       } catch {}
     }

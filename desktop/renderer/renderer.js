@@ -511,6 +511,8 @@ function showArtwork(url) {
   }
   for (const el of coverEls) {
     el.onload = () => { el.hidden = false; };
+    // No cover is better than the last song's
+    el.onerror = () => { el.hidden = true; };
     el.src = url;
   }
   // Only covers served with CORS may be drawn by the lens; others keep the last colours
@@ -551,6 +553,11 @@ function handlePlayback(msg) {
   if (reported === lockedPlaying) playLockUntil = 0;
   const playing = now < playLockUntil ? lockedPlaying : reported;
 
+  // A new song starts its own clock: nothing of the last one's position or seek may linger
+  if ((p.title || '') !== track.title || (p.artist || '') !== track.artist) {
+    clock.reset();
+    lastSeekAt = -Infinity;
+  }
   showArtwork(p.artworkUrl || '');
   track = {
     title: p.title || '',

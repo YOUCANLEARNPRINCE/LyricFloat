@@ -326,6 +326,11 @@ namespace LyricFloatWinMedia
         private static volatile bool _smtcEventPending = true;
         private static string _lastThumbKey = "";
         private static string _lastThumbDataUri = "";
+        private static readonly object SnapshotLock = new object();
+        // Windows names a new song first and swaps its cover a moment later
+        private static readonly long CoverSettleTicks = TimeSpan.FromSeconds(5).Ticks;
+        private static long _coverUntilTicks;
+        private const int CoverSize = 300;
 
         private static void OnSmtcSessionChanged(GlobalSystemMediaTransportControlsSessionManager sender, CurrentSessionChangedEventArgs args)
         {
@@ -454,6 +459,12 @@ namespace LyricFloatWinMedia
 
         private static void EmitSmtcSnapshot(bool force, ref string lastMediaKey, ref long lastEmitTicks)
         {
+            // The command thread and the main loop both report
+            lock (SnapshotLock) EmitSmtcSnapshotLocked(force, ref lastMediaKey, ref lastEmitTicks);
+        }
+
+        private static void EmitSmtcSnapshotLocked(bool force, ref string lastMediaKey, ref long lastEmitTicks)
+        {
             if (_sessionMgr == null) return;
             var session = _sessionMgr.GetCurrentSession();
             if (session == null)
@@ -508,14 +519,21 @@ namespace LyricFloatWinMedia
             }
 
             string trackKey = title + "|" + artist;
+            long nowTicks = DateTime.UtcNow.Ticks;
             if (trackKey != _lastThumbKey)
             {
                 _lastThumbKey = trackKey;
-                _lastThumbDataUri = ReadThumbnailDataUri(props != null ? props.Thumbnail : null);
+                _coverUntilTicks = nowTicks + CoverSettleTicks;
+            }
+            bool settling = nowTicks < _coverUntilTicks;
+            if (settling || force)
+            {
+                string cover = ReadThumbnailDataUri(props != null ? props.Thumbnail : null);
+                // Later on, a failed read keeps the cover that is already there
+                if (settling || cover.Length > 0) _lastThumbDataUri = cover;
             }
 
-            string mediaKey = string.Format("{0}|{1}|{2}|{3}", appId, trackKey, isPlaying, durationMs);
-            long nowTicks = DateTime.UtcNow.Ticks;
+            string mediaKey = string.Format("{0}|{1}|{2}|{3}|{4}", appId, trackKey, isPlaying, durationMs, _lastThumbDataUri.GetHashCode());
             if (!force && mediaKey == lastMediaKey && !isPlaying) return;
             if (!force && mediaKey == lastMediaKey && (nowTicks - lastEmitTicks) < TimeSpan.FromMilliseconds(850).Ticks) return;
 
@@ -537,6 +555,29 @@ namespace LyricFloatWinMedia
             EmitJson(sb.ToString());
         }
 
+        /// <summary>The player shows covers small, and every report carries one.</summary>
+        private static byte[] ShrinkCover(byte[] bytes)
+        {
+            using (var input = new MemoryStream(bytes))
+            using (var full = Image.FromStream(input))
+            {
+                double scale = Math.Min(1.0, (double)CoverSize / Math.Max(full.Width, full.Height));
+                int w = Math.Max(1, (int)Math.Round(full.Width * scale));
+                int h = Math.Max(1, (int)Math.Round(full.Height * scale));
+                using (var small = new Bitmap(w, h, PixelFormat.Format24bppRgb))
+                using (var output = new MemoryStream())
+                {
+                    using (var g = Graphics.FromImage(small))
+                    {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.DrawImage(full, new Rectangle(0, 0, w, h));
+                    }
+                    small.Save(output, ImageFormat.Jpeg);
+                    return output.ToArray();
+                }
+            }
+        }
+
         private static string ReadThumbnailDataUri(IRandomAccessStreamReference thumbRef)
         {
             if (thumbRef == null) return "";
@@ -544,7 +585,7 @@ namespace LyricFloatWinMedia
             {
                 using (var stream = AwaitWinRt(thumbRef.OpenReadAsync()))
                 {
-                    if (stream == null || stream.Size == 0 || stream.Size > 512000) return "";
+                    if (stream == null || stream.Size == 0 || stream.Size > 8000000) return "";
                     uint size = (uint)stream.Size;
                     using (var input = stream.GetInputStreamAt(0))
                     using (var reader = new DataReader(input))
@@ -553,8 +594,7 @@ namespace LyricFloatWinMedia
                         if (loaded == 0) return "";
                         byte[] bytes = new byte[loaded];
                         reader.ReadBytes(bytes);
-                        string mime = string.IsNullOrEmpty(stream.ContentType) ? "image/png" : stream.ContentType;
-                        return "data:" + mime + ";base64," + Convert.ToBase64String(bytes);
+                        return "data:image/jpeg;base64," + Convert.ToBase64String(ShrinkCover(bytes));
                     }
                 }
             }

@@ -63,6 +63,14 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
     ipcRenderer.on('glass:backdrop', listener);
     return () => ipcRenderer.removeListener('glass:backdrop', listener);
   },
+  // Quick search opens and closes its glass around these
+  searchReady: () => ipcRenderer.send('search:ready'),
+  searchLit: () => ipcRenderer.send('search:lit'),
+  onSearch: (on) => {
+    ipcRenderer.on('search:prepare', (_event, layout) => on.prepare(layout));
+    ipcRenderer.on('search:enter', (_event, layout) => on.enter(layout));
+    ipcRenderer.on('search:leave', () => on.leave());
+  },
   onExpandedChanged: (callback) => {
     if (typeof callback !== 'function') return () => {};
     const listener = (_event, expanded) => callback(Boolean(expanded));

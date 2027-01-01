@@ -132,4 +132,39 @@ function getWindowShape(layouts) {
   return rects;
 }
 
-module.exports = { WIDTHS, buildRoundedRects, findDisplayAt, getBackdropArea, getLayout, getMetrics, getStageOrigin, getWindowShape };
+const SEARCH_BOTTOM = 28;
+
+/** Search: a bar with the list of music sites as its drop. closed is where the bar grows from. */
+function getSearchLayout() {
+  const stage = { w: 620, h: 164 };
+  const main = { x: 40, y: 76, w: 540, h: 56, r: 28 };
+  const drop = { x: 75, y: 20, w: 470, h: 46, r: 23 };
+  const small = { x: stage.w / 2 - 90, y: main.y + 16, w: 180, h: 48, r: 24 };
+  return {
+    open: { stage, flush: false, main, drop },
+    closed: { stage, flush: false, main: small, drop: null }
+  };
+}
+
+/**
+ * Search sits at the bottom middle of the screen. A floating player that is in the way
+ * keeps its place, and search moves above it, or below it when there is no room above.
+ * player: the open player's box on the screen, or null.
+ */
+function getSearchOrigin({ workArea: wa }, player) {
+  const { stage, main, drop } = getSearchLayout().open;
+  const top = drop.y;
+  const bottom = main.y + main.h;
+  const x = wa.x + Math.round((wa.width - stage.w) / 2);
+  let y = wa.y + wa.height - SEARCH_BOTTOM - bottom;
+  const overlaps = player &&
+    player.x < x + main.x + main.w + GAP && player.x + player.w + GAP > x + main.x &&
+    player.y < y + bottom + GAP && player.y + player.h + GAP > y + top;
+  if (overlaps) {
+    const above = player.y - GAP * 2 - bottom;
+    y = above + top >= wa.y ? above : Math.min(y, player.y + player.h + GAP * 2 - top);
+  }
+  return { x, y };
+}
+
+module.exports = { WIDTHS, buildRoundedRects, findDisplayAt, getSearchLayout, getSearchOrigin, getBackdropArea, getLayout, getMetrics, getStageOrigin, getWindowShape };

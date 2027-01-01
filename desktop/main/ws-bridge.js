@@ -208,10 +208,12 @@ class WsBridge extends EventEmitter {
     });
   }
 
-  broadcast(obj) {
+  /** Sends to every browser, or only to the given one. */
+  broadcast(obj, only = null) {
     if (this.clients.size === 0) return;
     const frame = encodeWsTextFrame(JSON.stringify(obj));
     for (const socket of this.clients) {
+      if (only && socket !== only) continue;
       if (!socket.destroyed) {
         try {
           socket.write(frame);
