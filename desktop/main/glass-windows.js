@@ -15,12 +15,13 @@ const LIT_MS = 250;
  * a spring once the glass is lit, and lets it melt away before the window closes.
  */
 class GlassWindows {
-  /** lightUp(slot, win): asks for live pictures and says whether any will come. */
+  /** lightUp(slot, win, isNewPage): asks for live pictures and says whether any will come. */
   constructor({ lightUp, putOut, onOpened }) {
     this.lightUp = lightUp;
     this.putOut = putOut;
     this.onOpened = onOpened;
     this.open = new Map();
+    this.followers = new Map();
   }
 
   get(slot) {
@@ -84,32 +85,45 @@ class GlassWindows {
       }
       win.webContents.send('glass:enter', layouts);
     };
+    let ready = false;
     const { ipc } = win.webContents;
     ipc.on('glass:ready', () => {
+      ready = true;
       win.webContents.send('glass:prepare', layouts);
-      if (this.lightUp(slot, win)) setTimeout(show, LIT_MS);
+      if (this.lightUp(slot, win, true)) setTimeout(show, LIT_MS);
       else show();
     });
     ipc.on('glass:lit', show);
     ipc.on('glass:left', () => {
       if (!win.isDestroyed()) win.close();
     });
-    win.on('move', () => this.lightUp(slot, win));
+    // Before the page is ready a picture would be lost, and not sent again
+    const follow = () => {
+      if (ready && !win.isDestroyed() && !win.isMinimized()) this.lightUp(slot, win);
+    };
+    this.followers.set(slot, follow);
+    win.on('move', follow);
     // Its size changes with every pointer move, so the picture follows once it rests
     let resized = null;
     win.on('resize', () => {
       clearTimeout(resized);
-      resized = setTimeout(() => {
-        if (!win.isDestroyed()) this.lightUp(slot, win);
-      }, 100);
+      resized = setTimeout(follow, 100);
     });
     win.on('minimize', () => this.putOut(slot));
-    win.on('restore', () => this.lightUp(slot, win));
+    win.on('restore', follow);
     win.on('closed', () => {
-      if (this.open.get(slot) === win) this.open.delete(slot);
+      if (this.open.get(slot) === win) {
+        this.open.delete(slot);
+        this.followers.delete(slot);
+      }
       this.putOut(slot);
     });
     return win;
+  }
+
+  /** Asks again for every window's pictures, after a setting changed or the helper restarted. */
+  refresh() {
+    for (const follow of this.followers.values()) follow();
   }
 
   /** Lets the glass melt away, then closes the window. */

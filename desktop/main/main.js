@@ -216,7 +216,8 @@ function applyCapturePolicy(settings = settingsStore.get()) {
 }
 
 /** Search, video, Settings and the guide. Says whether a live picture is on its way. */
-function lightUpWindow(slot, win) {
+function lightUpWindow(slot, win, isNewPage = false) {
+  if (isNewPage) backdrops.forget(slot);
   if (!isGlassLive(settingsStore.get())) {
     backdrops.hide(slot, { clear: true });
     return false;
@@ -291,7 +292,7 @@ function applyWindowSettings(settings) {
   mainWindow.setIgnoreMouseEvents(settings.window.clickThrough);
   applyCapturePolicy(settings);
   updateBackdrop(settings);
-  for (const [slot, win] of glassWindows.open) lightUpWindow(slot, win);
+  glassWindows.refresh();
 
   if (app.isPackaged && settings.window.launchAtLogin !== launchAtLoginSet) {
     launchAtLoginSet = settings.window.launchAtLogin;
@@ -1159,7 +1160,7 @@ app.whenReady().then(() => {
     backdrops.forget();
     applyCapturePolicy();
     updateBackdrop();
-    for (const [slot, win] of glassWindows.open) lightUpWindow(slot, win);
+    glassWindows.refresh();
   });
   winMediaBridge.on('smtc', (smtcState) => {
     latestSmtcPayload = smtcState;
