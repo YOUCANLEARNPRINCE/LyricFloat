@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -14,84 +16,230 @@ using Windows.Storage.Streams;
 
 namespace LyricFloatWinMedia
 {
-    #region Win32 CoreAudio COM Interop & DWM Helper
-
-    internal static class DwmHelper
+    /// <summary>
+    /// Takes pictures of the screen with some windows left out, through Windows' own magnifier.
+    /// Only the thread that made it may use it.
+    /// </summary>
+    internal sealed class Magnifier : IDisposable
     {
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT { public int Left, Top, Right, Bottom; }
 
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
-        private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
-
-        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
-        private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
-
-        [DllImport("user32.dll")]
-        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
-
-        public static void DisableNonClient(long hwndVal)
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MAGIMAGEHEADER
         {
-            if (hwndVal == 0) return;
+            public uint Width, Height;
+            public Guid Format;
+            public uint Stride, Offset;
+            public UIntPtr Size;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MSG { public IntPtr Hwnd; public uint Message; public IntPtr WParam, LParam; public uint Time; public int X, Y; }
+
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+        private delegate bool ImageCallback(IntPtr hwnd, IntPtr src, MAGIMAGEHEADER srcHeader, IntPtr dst, MAGIMAGEHEADER dstHeader, RECT unclipped, RECT clipped, IntPtr dirty);
+
+        [DllImport("Magnification.dll")]
+        private static extern bool MagInitialize();
+        [DllImport("Magnification.dll")]
+        private static extern bool MagUninitialize();
+        [DllImport("Magnification.dll")]
+        private static extern bool MagSetWindowSource(IntPtr hwnd, RECT source);
+        [DllImport("Magnification.dll")]
+        private static extern bool MagSetWindowFilterList(IntPtr hwnd, uint mode, int count, IntPtr[] windows);
+        [DllImport("Magnification.dll")]
+        private static extern bool MagSetImageScalingCallback(IntPtr hwnd, ImageCallback callback);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr CreateWindowExW(uint exStyle, string className, string name, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
+        [DllImport("user32.dll")]
+        private static extern bool DestroyWindow(IntPtr hwnd);
+        [DllImport("user32.dll")]
+        private static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint key, byte alpha, uint flags);
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
+        [DllImport("user32.dll")]
+        private static extern bool PeekMessageW(out MSG msg, IntPtr hwnd, uint min, uint max, uint remove);
+        [DllImport("user32.dll")]
+        private static extern IntPtr DispatchMessageW(ref MSG msg);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr GetModuleHandleW(string name);
+
+        private readonly IntPtr _host;
+        private readonly IntPtr _view;
+        // Windows calls this later, so it must not be collected
+        private readonly ImageCallback _callback;
+        private Size _size;
+        private Bitmap _shot;
+
+        public Magnifier()
+        {
+            if (!MagInitialize()) throw new InvalidOperationException("MagInitialize");
+            IntPtr instance = GetModuleHandleW(null);
+            // Layered, tool window, transparent to the mouse, never active. It is never shown
+            _host = CreateWindowExW(0x080800A0, "Static", "", 0x80000000, 0, 0, 16, 16, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+            SetLayeredWindowAttributes(_host, 0, 255, 2);
+            _view = CreateWindowExW(0, "Magnifier", "", 0x50000000, 0, 0, 16, 16, _host, IntPtr.Zero, instance, IntPtr.Zero);
+            _callback = OnImage;
+            if (_view == IntPtr.Zero || !MagSetImageScalingCallback(_view, _callback))
+            {
+                Dispose();
+                throw new InvalidOperationException("Magnifier");
+            }
+        }
+
+        public void LeaveOut(IntPtr[] windows)
+        {
+            if (!MagSetWindowFilterList(_view, 0 /* MW_FILTERMODE_EXCLUDE */, windows.Length, windows))
+            {
+                throw new InvalidOperationException("MagSetWindowFilterList");
+            }
+            // The first picture after a change can still have the old list
+            using (Take(new Rectangle(0, 0, 16, 16))) { }
+        }
+
+        /// <summary>region: real pixels. Returns null when Windows gave no picture.</summary>
+        public Bitmap Take(Rectangle region)
+        {
+            if (region.Size != _size)
+            {
+                _size = region.Size;
+                const uint flags = 0x16; // SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
+                SetWindowPos(_host, IntPtr.Zero, 0, 0, _size.Width, _size.Height, flags);
+                SetWindowPos(_view, IntPtr.Zero, 0, 0, _size.Width, _size.Height, flags);
+            }
+            _shot = null;
+            bool ok = MagSetWindowSource(_view, new RECT { Left = region.Left, Top = region.Top, Right = region.Right, Bottom = region.Bottom });
+            MSG msg;
+            while (PeekMessageW(out msg, IntPtr.Zero, 0, 0, 1)) DispatchMessageW(ref msg);
+            Bitmap shot = _shot;
+            _shot = null;
+            if (shot != null && (!ok || shot.Size != region.Size))
+            {
+                shot.Dispose();
+                return null;
+            }
+            return shot;
+        }
+
+        private bool OnImage(IntPtr hwnd, IntPtr src, MAGIMAGEHEADER header, IntPtr dst, MAGIMAGEHEADER dstHeader, RECT unclipped, RECT clipped, IntPtr dirty)
+        {
             try
             {
-                IntPtr hwnd = new IntPtr(hwndVal);
-                int policy = 1; // DWMNCRP_DISABLED
-                DwmSetWindowAttribute(hwnd, 2 /* DWMWA_NCRENDERING_POLICY */, ref policy, 4);
-                long style = GetWindowLongPtr64(hwnd, -16 /* GWL_STYLE */).ToInt64();
-                long cleaned = style & ~0x00C40000L; // strip WS_CAPTION (0x00C00000) | WS_THICKFRAME (0x00040000)
-                if (cleaned != style)
+                int w = (int)header.Width;
+                int h = (int)header.Height;
+                if (_shot != null) _shot.Dispose();
+                _shot = new Bitmap(w, h, PixelFormat.Format32bppRgb);
+                var data = _shot.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
+                var row = new byte[w * 4];
+                for (int y = 0; y < h; y++)
                 {
-                    SetWindowLongPtr64(hwnd, -16, new IntPtr(cleaned));
+                    Marshal.Copy(new IntPtr(src.ToInt64() + header.Offset + (long)y * header.Stride), row, 0, row.Length);
+                    Marshal.Copy(row, 0, new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride), row.Length);
                 }
-                SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, 0x0027 /* SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE */);
+                _shot.UnlockBits(data);
             }
-            catch { }
+            catch
+            {
+                // An exception must not travel back into Windows; no picture is handled by the caller
+                _shot = null;
+            }
+            return true;
+        }
+
+        public void Dispose()
+        {
+            DestroyWindow(_host);
+            MagUninitialize();
         }
     }
 
     /// <summary>
-    /// Photographs the part of the screen behind the player. Only pictures that differ from the
-    /// last one are sent, and a screen that stays still is looked at less and less often.
+    /// Photographs the parts of the screen behind LyricFloat's windows, one slot per window. Only
+    /// pictures that differ from the last one are sent, and a screen that stays still is looked at
+    /// less and less often.
     /// </summary>
     internal static class Backdrop
     {
         [DllImport("user32.dll")]
         private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
-        private const int FastestMs = 66;
         private const int SlowestMs = 400;
+        private const int RetryMs = 1000;
+
+        private sealed class Slot
+        {
+            public string Name;
+            public Rectangle Region;
+            public Size Size;
+            public int EveryMs;
+            public int Wait;
+            public long DueAt;
+            public ulong LastHash;
+        }
 
         private static readonly object Gate = new object();
         private static readonly AutoResetEvent Changed = new AutoResetEvent(false);
-        private static Rectangle _region;
-        private static Size _size;
-        private static bool _on;
+        // Replaced, never changed, so the loop can go on with the slot it is photographing
+        private static readonly Dictionary<string, Slot> Slots = new Dictionary<string, Slot>();
+        private static IntPtr[] _leaveOut = new IntPtr[0];
+        private static bool _leaveOutChanged;
         private static Thread _thread;
 
+        /// <summary>"name x y w h pictureW pictureH everyMs" starts a slot, "name OFF" ends it.</summary>
         public static void Set(string args, Action<string> send)
         {
             string[] parts = args.Split(' ');
-            var n = new int[6];
-            bool on = parts.Length == 6;
-            for (int i = 0; on && i < 6; i++)
+            string name = parts[0];
+            foreach (char c in name)
             {
-                on = int.TryParse(parts[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out n[i]);
+                if (!char.IsLetter(c)) return;
+            }
+            var n = new int[7];
+            bool on = parts.Length == 8;
+            for (int i = 0; on && i < 7; i++)
+            {
+                on = int.TryParse(parts[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out n[i]);
             }
             on = on && n[2] > 0 && n[3] > 0 && n[4] > 0 && n[5] > 0 && n[2] <= 8192 && n[3] <= 8192 && n[4] <= 4096 && n[5] <= 4096;
             lock (Gate)
             {
-                _on = on;
-                if (on)
+                if (!on)
                 {
-                    _region = new Rectangle(n[0], n[1], n[2], n[3]);
-                    _size = new Size(n[4], n[5]);
+                    Slots.Remove(name);
+                    return;
                 }
-                if (on && _thread == null)
+                int every = Math.Max(33, Math.Min(SlowestMs, n[6]));
+                Slots[name] = new Slot
+                {
+                    Name = name,
+                    Region = new Rectangle(n[0], n[1], n[2], n[3]),
+                    Size = new Size(n[4], n[5]),
+                    EveryMs = every,
+                    Wait = every
+                };
+                if (_thread == null)
                 {
                     _thread = new Thread(() => Loop(send)) { IsBackground = true, Priority = ThreadPriority.BelowNormal };
                     _thread.Start();
                 }
+            }
+            Changed.Set();
+        }
+
+        /// <summary>Window handles that must not be in the pictures. None: Windows leaves our windows out by itself.</summary>
+        public static void LeaveOut(string args)
+        {
+            var handles = new List<IntPtr>();
+            foreach (string part in args.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                long value;
+                if (long.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out value)) handles.Add(new IntPtr(value));
+            }
+            lock (Gate)
+            {
+                _leaveOut = handles.ToArray();
+                _leaveOutChanged = true;
             }
             Changed.Set();
         }
@@ -101,66 +249,111 @@ namespace LyricFloatWinMedia
             // Real pixels on scaled displays
             try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch (EntryPointNotFoundException) { }
 
-            int wait = FastestMs;
-            ulong lastHash = 0;
+            var clock = Stopwatch.StartNew();
+            Magnifier magnifier = null;
+            bool reported = false;
             while (true)
             {
-                Rectangle region;
-                Size size;
-                bool on;
-                lock (Gate) { region = _region; size = _size; on = _on; }
-                if (!on)
+                Slot next = null;
+                IntPtr[] leaveOut;
+                bool leaveOutChanged;
+                lock (Gate)
                 {
-                    lastHash = 0;
+                    foreach (Slot slot in Slots.Values)
+                    {
+                        if (next == null || slot.DueAt < next.DueAt) next = slot;
+                    }
+                    leaveOut = _leaveOut;
+                    leaveOutChanged = _leaveOutChanged;
+                }
+                if (next == null)
+                {
                     Changed.WaitOne();
+                    continue;
+                }
+                long early = next.DueAt - clock.ElapsedMilliseconds;
+                if (early > 0)
+                {
+                    // Looks again at who is first when something changes meanwhile
+                    Changed.WaitOne((int)early);
                     continue;
                 }
                 try
                 {
-                    string jpeg = Grab(region, size, ref lastHash);
+                    if (leaveOut.Length > 0)
+                    {
+                        if (magnifier == null) magnifier = new Magnifier();
+                        if (leaveOutChanged) magnifier.LeaveOut(leaveOut);
+                    }
+                    if (leaveOutChanged)
+                    {
+                        lock (Gate) { if (_leaveOut == leaveOut) _leaveOutChanged = false; }
+                    }
+                    string jpeg = Grab(leaveOut.Length > 0 ? magnifier : null, next);
                     if (jpeg != null)
                     {
-                        send("{\"type\":\"BACKDROP\",\"jpeg\":\"" + jpeg + "\"}");
-                        wait = FastestMs;
+                        send("{\"type\":\"BACKDROP\",\"slot\":\"" + next.Name + "\",\"jpeg\":\"" + jpeg + "\"}");
+                        next.Wait = next.EveryMs;
                     }
                     else
                     {
-                        wait = Math.Min(SlowestMs, wait + wait / 2);
+                        next.Wait = Math.Min(Math.Max(SlowestMs, next.EveryMs), next.Wait + next.Wait / 2);
                     }
                 }
-                catch
+                catch (Exception e)
                 {
                     // The secure desktop (lock screen, admin prompts) can't be read; try again later
-                    wait = SlowestMs;
+                    next.Wait = RetryMs;
+                    if (!reported)
+                    {
+                        reported = true;
+                        Console.Error.WriteLine("backdrop: " + e.GetType().Name + " " + e.Message);
+                    }
                 }
-                if (Changed.WaitOne(wait))
-                {
-                    wait = FastestMs;
-                    lastHash = 0;
-                }
+                next.DueAt = clock.ElapsedMilliseconds + next.Wait;
             }
         }
 
-        /// <summary>Returns null when nothing changed since the last picture.</summary>
-        private static string Grab(Rectangle region, Size size, ref ulong lastHash)
+        private static Bitmap Shoot(Magnifier magnifier, Rectangle region)
         {
-            using (var shot = new Bitmap(region.Width, region.Height, PixelFormat.Format32bppRgb))
+            if (magnifier != null)
+            {
+                Bitmap taken = magnifier.Take(region);
+                if (taken == null) throw new InvalidOperationException("no picture");
+                return taken;
+            }
+            var shot = new Bitmap(region.Width, region.Height, PixelFormat.Format32bppRgb);
+            try
             {
                 using (var g = Graphics.FromImage(shot))
                 {
                     g.CopyFromScreen(region.Location, Point.Empty, region.Size, CopyPixelOperation.SourceCopy);
                 }
-                ulong hash = Hash(shot);
-                if (hash == lastHash) return null;
-                lastHash = hash;
+                return shot;
+            }
+            catch
+            {
+                shot.Dispose();
+                throw;
+            }
+        }
 
-                using (var small = new Bitmap(size.Width, size.Height, PixelFormat.Format24bppRgb))
+        /// <summary>Returns null when nothing changed since the last picture.</summary>
+        private static string Grab(Magnifier magnifier, Slot slot)
+        {
+            using (Bitmap shot = Shoot(magnifier, slot.Region))
+            {
+                ulong hash = Hash(shot);
+                if (hash == slot.LastHash) return null;
+                slot.LastHash = hash;
+
+                using (var small = new Bitmap(slot.Size.Width, slot.Size.Height, PixelFormat.Format24bppRgb))
                 {
                     using (var g = Graphics.FromImage(small))
                     {
                         g.InterpolationMode = InterpolationMode.Bilinear;
                         g.CompositingMode = CompositingMode.SourceCopy;
-                        g.DrawImage(shot, new Rectangle(Point.Empty, size));
+                        g.DrawImage(shot, new Rectangle(Point.Empty, slot.Size));
                     }
                     using (var ms = new MemoryStream())
                     {
@@ -191,6 +384,8 @@ namespace LyricFloatWinMedia
             }
         }
     }
+
+    #region Win32 CoreAudio COM Interop
 
     [ComImport]
     [Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
@@ -625,13 +820,9 @@ namespace LyricFloatWinMedia
                         Backdrop.Set(trimmed.Substring(9), EmitJson);
                         continue;
                     }
-                    if (trimmed.StartsWith("DISABLE_DWM_NC "))
+                    if (trimmed.StartsWith("LEAVE_OUT"))
                     {
-                        long hwndVal;
-                        if (long.TryParse(trimmed.Substring(15), NumberStyles.Integer, CultureInfo.InvariantCulture, out hwndVal))
-                        {
-                            DwmHelper.DisableNonClient(hwndVal);
-                        }
+                        Backdrop.LeaveOut(trimmed.Substring(9));
                         continue;
                     }
                     if (trimmed == "TOGGLE_MUTE")

@@ -1150,6 +1150,7 @@ app.whenReady().then(() => {
     latestSystemAudio = audioState;
     sendToUi('audio:state', audioState);
   });
+  winMediaBridge.on('stderr', (message) => writeDiagLog(`windows helper: ${message}`));
   winMediaBridge.on('backdrop', (slot, jpeg) => backdrops.deliver(slot, jpeg));
   // The helper forgets what it was capturing when it restarts
   winMediaBridge.on('exited', broadcastHealthUpdated);
