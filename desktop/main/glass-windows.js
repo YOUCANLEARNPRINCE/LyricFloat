@@ -95,7 +95,14 @@ class GlassWindows {
       if (!win.isDestroyed()) win.close();
     });
     win.on('move', () => this.lightUp(slot, win));
-    win.on('resize', () => this.lightUp(slot, win));
+    // Its size changes with every pointer move, so the picture follows once it rests
+    let resized = null;
+    win.on('resize', () => {
+      clearTimeout(resized);
+      resized = setTimeout(() => {
+        if (!win.isDestroyed()) this.lightUp(slot, win);
+      }, 100);
+    });
     win.on('minimize', () => this.putOut(slot));
     win.on('restore', () => this.lightUp(slot, win));
     win.on('closed', () => {
@@ -115,11 +122,13 @@ class GlassWindows {
     }, LEAVE_MS);
   }
 
-  /** size: the glass's new size. */
-  resize(slot, { width, height }) {
+  /** size: the glass's new size. fromLeft: the right edge stays where it is. */
+  resize(slot, { width, height }, fromLeft = false) {
     const win = this.get(slot);
     if (!win) return;
-    const b = { ...win.getBounds(), width: width + PANEL_MARGIN * 2, height: height + PANEL_MARGIN * 2 };
+    const before = win.getBounds();
+    const b = { ...before, width: width + PANEL_MARGIN * 2, height: height + PANEL_MARGIN * 2 };
+    if (fromLeft) b.x += before.width - b.width;
     win.setBounds(b);
     win.setShape(getPanelShape(b));
   }

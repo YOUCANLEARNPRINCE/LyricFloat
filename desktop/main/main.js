@@ -904,14 +904,14 @@ function setupIpc() {
   });
 
   ipcMain.on('video:toggle', () => toggleVideoPlayerWindow());
-  ipcMain.on('video:resize', (_event, width, height) => {
+  ipcMain.on('video:resize', (_event, width, height, side) => {
     if (!Number.isFinite(width) || !Number.isFinite(height)) return;
     const { min, max } = VIDEO_SIZE;
     const fit = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)));
     glassWindows.resize('video', {
       width: fit(width, min.width, max.width),
       height: fit(height, min.height, max.height)
-    });
+    }, side === 'left');
   });
   ipcMain.handle('video:resolve-track', async (_event, title, artist) => {
     const videoIds = await findYouTubeVideos(title, artist);

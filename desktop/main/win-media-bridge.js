@@ -14,6 +14,7 @@ class WinMediaBridge extends EventEmitter {
     this.stopped = false;
     this.restartTimer = null;
     this.quickExits = 0;
+    this.leftOut = '';
     this.available = process.platform === 'win32' && fs.existsSync(this.exePath);
   }
 
@@ -58,6 +59,8 @@ class WinMediaBridge extends EventEmitter {
     proc.stdin.on('error', () => {});
 
     this.buffer = '';
+    // A new helper leaves nothing out yet
+    this.leftOut = 'LEAVE_OUT';
     this.proc.stdout.setEncoding('utf8');
     this.proc.stdout.on('data', (chunk) => {
       this.buffer += chunk;
@@ -156,7 +159,10 @@ class WinMediaBridge extends EventEmitter {
   /** handles: windows that must not show up in the pictures, as Electron's handle buffers. */
   leaveOut(handles) {
     const ids = handles.map((h) => (h.length >= 8 ? h.readBigUInt64LE(0) : BigInt(h.readUInt32LE(0))).toString());
-    return this.writeLine(`LEAVE_OUT ${ids.join(' ')}`.trim());
+    const line = `LEAVE_OUT ${ids.join(' ')}`.trim();
+    if (line === this.leftOut) return true;
+    this.leftOut = line;
+    return this.writeLine(line);
   }
 
   sendMediaCommand(command, value, durationMs = 0) {

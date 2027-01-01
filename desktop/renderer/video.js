@@ -127,8 +127,9 @@
   updateMuteButton();
   const panel = window.GlassPanel.createPanel();
 
-  /** A see-through window has no edges of its own to drag, so the corner does it. */
+  /** A see-through window has no edges of its own to drag, so its lower corners do it. */
   function setupGrip(gripEl) {
+    const { side } = gripEl.dataset;
     let start = null;
     gripEl.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
@@ -137,13 +138,15 @@
       gripEl.setPointerCapture(e.pointerId);
     });
     gripEl.addEventListener('pointermove', (e) => {
-      if (start) window.lyricFloatAPI.resizeVideoPlayer(start.w + e.screenX - start.x, start.h + e.screenY - start.y);
+      if (!start) return;
+      const wider = (e.screenX - start.x) * (side === 'left' ? -1 : 1);
+      window.lyricFloatAPI.resizeVideoPlayer(start.w + wider, start.h + e.screenY - start.y, side);
     });
     const end = () => { start = null; };
     gripEl.addEventListener('pointerup', end);
     gripEl.addEventListener('pointercancel', end);
   }
-  setupGrip(document.getElementById('vidGrip'));
+  document.querySelectorAll('.grip').forEach(setupGrip);
 
   btnPrev.addEventListener('click', () => window.lyricFloatAPI.sendMediaCommand('PREV'));
   btnPlay.addEventListener('click', () => window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY'));

@@ -100,6 +100,8 @@
       opacity: 0;
       transition: opacity 180ms ease;
     }
+    .grip.is-left { right: auto; left: 14px; cursor: nesw-resize; }
+    .grip.is-left::after { right: auto; left: 7px; transform: scaleX(-1); }
     body:hover .grip::after { opacity: 0.7; }
     .grip:hover::after { opacity: 1; }
     /* Narrow window: the song name matters more than the extra shortcut */
@@ -140,7 +142,8 @@
     </div>
   </main>
   </div>
-  <div id="vidGrip" class="grip" title="Drag to resize"></div>
+  <div class="grip is-left" data-side="left" title="Drag to resize"></div>
+  <div class="grip" data-side="right" title="Drag to resize"></div>
   <script src="ambient.js"></script>
   <script src="glass.js"></script>
   <script src="glass-lens.js"></script>

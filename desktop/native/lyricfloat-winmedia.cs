@@ -18,7 +18,8 @@ namespace LyricFloatWinMedia
 {
     /// <summary>
     /// Takes pictures of the screen with some windows left out, through Windows' own magnifier.
-    /// Only the thread that made it may use it.
+    /// Only the thread that made it may use it. It works at one size: Windows waits for the
+    /// screen to redraw when a magnifier changes size, so MagnifierSet keeps one per size.
     /// </summary>
     internal sealed class Magnifier : IDisposable
     {
@@ -57,8 +58,6 @@ namespace LyricFloatWinMedia
         [DllImport("user32.dll")]
         private static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint key, byte alpha, uint flags);
         [DllImport("user32.dll")]
-        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
-        [DllImport("user32.dll")]
         private static extern bool PeekMessageW(out MSG msg, IntPtr hwnd, uint min, uint max, uint remove);
         [DllImport("user32.dll")]
         private static extern IntPtr DispatchMessageW(ref MSG msg);
@@ -69,17 +68,21 @@ namespace LyricFloatWinMedia
         private readonly IntPtr _view;
         // Windows calls this later, so it must not be collected
         private readonly ImageCallback _callback;
-        private Size _size;
+        private readonly Size _size;
+        private Size _wanted;
         private Bitmap _shot;
 
-        public Magnifier()
+        public IntPtr[] LeftOut { get; private set; }
+
+        public Magnifier(Size size)
         {
+            _size = size;
             if (!MagInitialize()) throw new InvalidOperationException("MagInitialize");
             IntPtr instance = GetModuleHandleW(null);
             // Layered, tool window, transparent to the mouse, never active. It is never shown
-            _host = CreateWindowExW(0x080800A0, "Static", "", 0x80000000, 0, 0, 16, 16, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+            _host = CreateWindowExW(0x080800A0, "Static", "", 0x80000000, 0, 0, size.Width, size.Height, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
             SetLayeredWindowAttributes(_host, 0, 255, 2);
-            _view = CreateWindowExW(0, "Magnifier", "", 0x50000000, 0, 0, 16, 16, _host, IntPtr.Zero, instance, IntPtr.Zero);
+            _view = CreateWindowExW(0, "Magnifier", "", 0x50000000, 0, 0, size.Width, size.Height, _host, IntPtr.Zero, instance, IntPtr.Zero);
             _callback = OnImage;
             if (_view == IntPtr.Zero || !MagSetImageScalingCallback(_view, _callback))
             {
@@ -94,22 +97,17 @@ namespace LyricFloatWinMedia
             {
                 throw new InvalidOperationException("MagSetWindowFilterList");
             }
+            LeftOut = windows;
             // The first picture after a change can still have the old list
-            using (Take(new Rectangle(0, 0, 16, 16))) { }
+            using (Take(new Rectangle(Point.Empty, _size))) { }
         }
 
-        /// <summary>region: real pixels. Returns null when Windows gave no picture.</summary>
+        /// <summary>region: real pixels, no larger than this magnifier. Returns null when Windows gave no picture.</summary>
         public Bitmap Take(Rectangle region)
         {
-            if (region.Size != _size)
-            {
-                _size = region.Size;
-                const uint flags = 0x16; // SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
-                SetWindowPos(_host, IntPtr.Zero, 0, 0, _size.Width, _size.Height, flags);
-                SetWindowPos(_view, IntPtr.Zero, 0, 0, _size.Width, _size.Height, flags);
-            }
+            _wanted = region.Size;
             _shot = null;
-            bool ok = MagSetWindowSource(_view, new RECT { Left = region.Left, Top = region.Top, Right = region.Right, Bottom = region.Bottom });
+            bool ok = MagSetWindowSource(_view, new RECT { Left = region.Left, Top = region.Top, Right = region.Left + _size.Width, Bottom = region.Top + _size.Height });
             MSG msg;
             while (PeekMessageW(out msg, IntPtr.Zero, 0, 0, 1)) DispatchMessageW(ref msg);
             Bitmap shot = _shot;
@@ -126,8 +124,8 @@ namespace LyricFloatWinMedia
         {
             try
             {
-                int w = (int)header.Width;
-                int h = (int)header.Height;
+                int w = Math.Min(_wanted.Width, (int)header.Width);
+                int h = Math.Min(_wanted.Height, (int)header.Height);
                 if (_shot != null) _shot.Dispose();
                 _shot = new Bitmap(w, h, PixelFormat.Format32bppRgb);
                 var data = _shot.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
@@ -151,6 +149,40 @@ namespace LyricFloatWinMedia
         {
             DestroyWindow(_host);
             MagUninitialize();
+        }
+    }
+
+    /// <summary>A magnifier for each size in use, so opening and closing the player never resizes one.</summary>
+    internal sealed class MagnifierSet
+    {
+        private const int Most = 8;
+        // Nearly equal sizes share one, as when a window is being resized
+        private const int Step = 64;
+        // Last used at the end
+        private readonly List<KeyValuePair<Size, Magnifier>> _all = new List<KeyValuePair<Size, Magnifier>>();
+
+        public Bitmap Take(Rectangle region, IntPtr[] leaveOut)
+        {
+            var size = new Size((region.Width + Step - 1) / Step * Step, (region.Height + Step - 1) / Step * Step);
+            int at = _all.FindIndex(entry => entry.Key == size);
+            KeyValuePair<Size, Magnifier> found;
+            if (at >= 0)
+            {
+                found = _all[at];
+                _all.RemoveAt(at);
+            }
+            else
+            {
+                if (_all.Count >= Most)
+                {
+                    _all[0].Value.Dispose();
+                    _all.RemoveAt(0);
+                }
+                found = new KeyValuePair<Size, Magnifier>(size, new Magnifier(size));
+            }
+            _all.Add(found);
+            if (found.Value.LeftOut != leaveOut) found.Value.LeaveOut(leaveOut);
+            return found.Value.Take(region);
         }
     }
 
@@ -183,7 +215,6 @@ namespace LyricFloatWinMedia
         // Replaced, never changed, so the loop can go on with the slot it is photographing
         private static readonly Dictionary<string, Slot> Slots = new Dictionary<string, Slot>();
         private static IntPtr[] _leaveOut = new IntPtr[0];
-        private static bool _leaveOutChanged;
         private static Thread _thread;
 
         /// <summary>"name x y w h pictureW pictureH everyMs" starts a slot, "name OFF" ends it.</summary>
@@ -236,11 +267,7 @@ namespace LyricFloatWinMedia
                 long value;
                 if (long.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out value)) handles.Add(new IntPtr(value));
             }
-            lock (Gate)
-            {
-                _leaveOut = handles.ToArray();
-                _leaveOutChanged = true;
-            }
+            lock (Gate) { _leaveOut = handles.ToArray(); }
             Changed.Set();
         }
 
@@ -250,13 +277,12 @@ namespace LyricFloatWinMedia
             try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch (EntryPointNotFoundException) { }
 
             var clock = Stopwatch.StartNew();
-            Magnifier magnifier = null;
+            var magnifiers = new MagnifierSet();
             bool reported = false;
             while (true)
             {
                 Slot next = null;
                 IntPtr[] leaveOut;
-                bool leaveOutChanged;
                 lock (Gate)
                 {
                     foreach (Slot slot in Slots.Values)
@@ -264,7 +290,6 @@ namespace LyricFloatWinMedia
                         if (next == null || slot.DueAt < next.DueAt) next = slot;
                     }
                     leaveOut = _leaveOut;
-                    leaveOutChanged = _leaveOutChanged;
                 }
                 if (next == null)
                 {
@@ -280,16 +305,7 @@ namespace LyricFloatWinMedia
                 }
                 try
                 {
-                    if (leaveOut.Length > 0)
-                    {
-                        if (magnifier == null) magnifier = new Magnifier();
-                        if (leaveOutChanged) magnifier.LeaveOut(leaveOut);
-                    }
-                    if (leaveOutChanged)
-                    {
-                        lock (Gate) { if (_leaveOut == leaveOut) _leaveOutChanged = false; }
-                    }
-                    string jpeg = Grab(leaveOut.Length > 0 ? magnifier : null, next);
+                    string jpeg = Grab(magnifiers, leaveOut, next);
                     if (jpeg != null)
                     {
                         send("{\"type\":\"BACKDROP\",\"slot\":\"" + next.Name + "\",\"jpeg\":\"" + jpeg + "\"}");
@@ -314,11 +330,11 @@ namespace LyricFloatWinMedia
             }
         }
 
-        private static Bitmap Shoot(Magnifier magnifier, Rectangle region)
+        private static Bitmap Shoot(MagnifierSet magnifiers, IntPtr[] leaveOut, Rectangle region)
         {
-            if (magnifier != null)
+            if (leaveOut.Length > 0)
             {
-                Bitmap taken = magnifier.Take(region);
+                Bitmap taken = magnifiers.Take(region, leaveOut);
                 if (taken == null) throw new InvalidOperationException("no picture");
                 return taken;
             }
@@ -339,9 +355,9 @@ namespace LyricFloatWinMedia
         }
 
         /// <summary>Returns null when nothing changed since the last picture.</summary>
-        private static string Grab(Magnifier magnifier, Slot slot)
+        private static string Grab(MagnifierSet magnifiers, IntPtr[] leaveOut, Slot slot)
         {
-            using (Bitmap shot = Shoot(magnifier, slot.Region))
+            using (Bitmap shot = Shoot(magnifiers, leaveOut, slot.Region))
             {
                 ulong hash = Hash(shot);
                 if (hash == slot.LastHash) return null;

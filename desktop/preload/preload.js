@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   quickSearch: (query, platform) => ipcRenderer.invoke('media:quick-search', query, platform),
   toggleQuickSearch: () => ipcRenderer.send('search:toggle'),
   toggleVideoPlayer: () => ipcRenderer.send('video:toggle'),
-  resizeVideoPlayer: (width, height) => ipcRenderer.send('video:resize', width, height),
+  resizeVideoPlayer: (width, height, side) => ipcRenderer.send('video:resize', width, height, side),
   resolveVideoTrack: (title, artist) => ipcRenderer.invoke('video:resolve-track', title, artist),
 
   // Lyrics Editor APIs
