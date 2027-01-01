@@ -44,8 +44,6 @@ namespace LyricFloatWinMedia
         [DllImport("Magnification.dll")]
         private static extern bool MagInitialize();
         [DllImport("Magnification.dll")]
-        private static extern bool MagUninitialize();
-        [DllImport("Magnification.dll")]
         private static extern bool MagSetWindowSource(IntPtr hwnd, RECT source);
         [DllImport("Magnification.dll")]
         private static extern bool MagSetWindowFilterList(IntPtr hwnd, uint mode, int count, IntPtr[] windows);
@@ -64,6 +62,8 @@ namespace LyricFloatWinMedia
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
         private static extern IntPtr GetModuleHandleW(string name);
 
+        // Started once and kept: ending it for one magnifier stops Windows from making new ones
+        private static bool _started;
         private readonly IntPtr _host;
         private readonly IntPtr _view;
         // Windows calls this later, so it must not be collected
@@ -77,7 +77,8 @@ namespace LyricFloatWinMedia
         public Magnifier(Size size)
         {
             _size = size;
-            if (!MagInitialize()) throw new InvalidOperationException("MagInitialize");
+            if (!_started && !MagInitialize()) throw new InvalidOperationException("MagInitialize");
+            _started = true;
             IntPtr instance = GetModuleHandleW(null);
             // Layered, tool window, transparent to the mouse, never active. It is never shown
             _host = CreateWindowExW(0x080800A0, "Static", "", 0x80000000, 0, 0, size.Width, size.Height, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
@@ -91,15 +92,15 @@ namespace LyricFloatWinMedia
             }
         }
 
-        public void LeaveOut(IntPtr[] windows)
+        public void LeaveOut(IntPtr[] windows, Rectangle region)
         {
             if (!MagSetWindowFilterList(_view, 0 /* MW_FILTERMODE_EXCLUDE */, windows.Length, windows))
             {
                 throw new InvalidOperationException("MagSetWindowFilterList");
             }
             LeftOut = windows;
-            // The first picture after a change can still have the old list
-            using (Take(new Rectangle(Point.Empty, _size))) { }
+            // The first two pictures after a change can still have the old list or place
+            for (int i = 0; i < 2; i++) using (Take(region)) { }
         }
 
         /// <summary>region: real pixels, no larger than this magnifier. Returns null when Windows gave no picture.</summary>
@@ -148,7 +149,6 @@ namespace LyricFloatWinMedia
         public void Dispose()
         {
             DestroyWindow(_host);
-            MagUninitialize();
         }
     }
 
@@ -181,7 +181,7 @@ namespace LyricFloatWinMedia
                 found = new KeyValuePair<Size, Magnifier>(size, new Magnifier(size));
             }
             _all.Add(found);
-            if (found.Value.LeftOut != leaveOut) found.Value.LeaveOut(leaveOut);
+            if (found.Value.LeftOut != leaveOut) found.Value.LeaveOut(leaveOut, region);
             return found.Value.Take(region);
         }
     }
