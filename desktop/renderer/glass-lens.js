@@ -42,6 +42,7 @@ uniform float uMelt;
 uniform float uBend;
 uniform float uFrost;
 uniform float uTint;
+uniform float uShade;
 uniform float uRim;
 uniform float uFade;
 out vec4 o;
@@ -49,8 +50,9 @@ out vec4 o;
 float box(vec2 p, vec4 b, float r) {
   vec2 q = abs(p - b.xy) - b.zw + r;
   vec2 c = max(q, 0.);
-  // Slightly squarer than a circle, like Apple's continuous corners
-  float corner = pow(pow(c.x, 2.3) + pow(c.y, 2.3), 1. / 2.3);
+  // Slightly squarer than a circle, like Apple's continuous corners. Only the disc is truly round
+  float e = mix(2.3, 2., smoothstep(.7, 1., r / max(b.z, b.w)));
+  float corner = pow(pow(c.x, e) + pow(c.y, e), 1. / e);
   return min(max(q.x, q.y), 0.) + corner - r;
 }
 float shape(vec2 p) {
@@ -83,7 +85,8 @@ vec3 tinted(vec3 c, vec2 p, float t) {
   // Bright backdrops get darker glass so white text always reads
   float bright = dot(back(p, 6.), vec3(.3, .59, .11));
   float dim = uTint * mix(.35, 1., smoothstep(.2, .85, bright)) * mix(1., .45, t);
-  return mix(c, pow(c, vec3(1.25)) * vec3(.22, .24, .3), dim);
+  c = mix(c, pow(c, vec3(1.25)) * vec3(.22, .24, .3), dim);
+  return mix(c, vec3(.07, .082, .125), uShade * mix(1., .6, t));
 }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y) / uScale;
@@ -176,7 +179,7 @@ void main() {
     let backTex;
     let target;
 
-    const look = { melt: 17, bend: 38, frost: 9, tint: 0.8, rim: 1, fade: 1 };
+    const look = { melt: 17, bend: 38, frost: 9, tint: 0.8, shade: 0, rim: 1, fade: 1 };
     let shapes = [];
     let backW = 0;
     let backH = 0;
@@ -289,6 +292,7 @@ void main() {
       gl.uniform1f(glass.at.uBend, look.bend);
       gl.uniform1f(glass.at.uFrost, look.frost);
       gl.uniform1f(glass.at.uTint, look.tint);
+      gl.uniform1f(glass.at.uShade, look.shade);
       gl.uniform1f(glass.at.uRim, look.rim);
       gl.uniform1f(glass.at.uFade, look.fade);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

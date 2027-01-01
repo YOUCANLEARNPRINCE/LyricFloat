@@ -74,7 +74,7 @@ class WinMediaBridge extends EventEmitter {
               muted: Boolean(msg.muted)
             });
           } else if (msg && msg.type === 'BACKDROP') {
-            this.emit('backdrop', Buffer.from(msg.jpeg, 'base64'));
+            this.emit('backdrop', String(msg.slot || ''), Buffer.from(msg.jpeg, 'base64'));
           } else if (msg && msg.type === 'SMTC_STATE') {
             this.emit('smtc', msg);
           }
@@ -144,24 +144,19 @@ class WinMediaBridge extends EventEmitter {
   }
 
   /** region: physical screen pixels. size: how large the pictures sent back should be. */
-  startBackdrop(region, size) {
-    const n = [region.x, region.y, region.width, region.height, size.width, size.height].map(Math.round);
-    return this.writeLine(`BACKDROP ${n.join(' ')}`);
+  startBackdrop(slot, region, size, everyMs) {
+    const n = [region.x, region.y, region.width, region.height, size.width, size.height, everyMs].map(Math.round);
+    return this.writeLine(`BACKDROP ${slot} ${n.join(' ')}`);
   }
 
-  stopBackdrop() {
-    return this.writeLine('BACKDROP OFF');
+  stopBackdrop(slot) {
+    return this.writeLine(`BACKDROP ${slot} OFF`);
   }
 
-  disableDwmNc(hwndBuffer) {
-    if (!hwndBuffer || !Buffer.isBuffer(hwndBuffer) || hwndBuffer.length < 4) return false;
-    try {
-      const val = hwndBuffer.length >= 8 ? hwndBuffer.readBigUInt64LE(0) : BigInt(hwndBuffer.readUInt32LE(0));
-      if (val <= 0n) return false;
-      return this.writeLine(`DISABLE_DWM_NC ${val.toString()}`);
-    } catch {
-      return false;
-    }
+  /** handles: windows that must not show up in the pictures, as Electron's handle buffers. */
+  leaveOut(handles) {
+    const ids = handles.map((h) => (h.length >= 8 ? h.readBigUInt64LE(0) : BigInt(h.readUInt32LE(0))).toString());
+    return this.writeLine(`LEAVE_OUT ${ids.join(' ')}`.trim());
   }
 
   sendMediaCommand(command, value, durationMs = 0) {

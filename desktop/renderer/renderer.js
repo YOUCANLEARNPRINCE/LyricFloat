@@ -17,6 +17,7 @@ const noticeEl = $('notice');
 const titleEl = $('title');
 const artistEl = $('artist');
 const lyricsEl = $('lyrics');
+const lineEls = { pill: pillLineEl, notch: $('notch-line'), card: $('card-line') };
 const cardLineEl = $('card-line');
 const cardNextEl = $('card-next');
 const feedEl = $('feed');
@@ -31,7 +32,7 @@ const artworkCanvas = Object.assign(document.createElement('canvas'), { width: 1
 
 let settings = null;
 let syncMode = 'word'; // 'word' | 'line' | 'spotify'
-let view = 'pill';
+let view = 'pill'; // 'pill' | 'card', or 'notch' | 'disc' while hidden
 let track = { title: '', artist: '', artworkUrl: '', durationMs: 0, activeOrigin: 'none' };
 let lyrics = null;
 
@@ -50,9 +51,10 @@ function placeOnGlass(main, drop) {
   surfaceEl.style.clipPath = `inset(${main.y.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${main.x.toFixed(1)}px round ${main.r.toFixed(1)}px)`;
   for (const el of viewEls) {
     if (!el.classList.contains('is-active')) continue;
-    // Content rides on the glass's centre line; the card hangs from its top edge
+    // Content rides on the glass's centre line and hangs from its top edge; the disc keeps to the middle
     const dx = main.x + main.w / 2 - (layout.main.x + layout.main.w / 2);
-    el.style.translate = `${dx.toFixed(1)}px ${(main.y - layout.main.y).toFixed(1)}px`;
+    const middle = view === 'disc' ? (main.h - layout.main.h) / 2 : 0;
+    el.style.translate = `${dx.toFixed(1)}px ${(main.y - layout.main.y + middle).toFixed(1)}px`;
   }
   if (drop && layout.drop) {
     const { x, y, w, h } = layout.drop;
@@ -79,14 +81,13 @@ function applyLayout(next) {
   for (const el of viewEls) {
     const active = el.dataset.view === view;
     el.classList.toggle('is-active', active);
-    if (active) placeBox(el, next.main);
+    if (active) placeBox(el, next.content);
   }
   dropEl.classList.toggle('is-active', Boolean(next.drop));
   dropEl.dataset.kind = view === 'card' ? 'volume' : 'play';
   if (next.drop) placeBox(dropEl, next.drop);
   stage.setLayout(next);
   if (viewChanged) {
-    runBars();
     hideNotice();
     renderLyrics(true);
   }
@@ -330,7 +331,7 @@ function showLine(key, text, next = '', words = null) {
   lineKey = fullKey;
   lineWords = words;
   activeWord = -1;
-  const target = view === 'card' ? cardLineEl : pillLineEl;
+  const target = lineEls[view];
   wordSpans = fillLine(target, text, words);
   if (view === 'card') setText(cardNextEl, next);
   if (!isNew) return;
@@ -393,7 +394,7 @@ function detailForMissingLyrics() {
 function renderLyrics(force = false) {
   const ms = clock.getPositionMs(performance.now());
   showPosition(ms);
-  if (view !== 'pill' && view !== 'card') return;
+  if (!lineEls[view]) return;
   if (force) lineKey = '';
 
   const lines = (lyrics && lyrics.lines) || [];
@@ -444,8 +445,9 @@ function runSync() {
   syncTimer = setTimeout(runSync, msToNextChange());
 }
 
-/** Waits for the next word or line instead of checking 30 times a second. */
+/** Closed, only words and lines change, so it waits for the next one. Open, the seek bar glides. */
 function msToNextChange() {
+  if (view === 'card') return 33;
   const now = clock.getPositionMs(performance.now());
   let next = Infinity;
   const word = lineWords && lineWords[activeWord + 1];
@@ -454,39 +456,7 @@ function msToNextChange() {
     const line = lyrics.lines[findActiveIndex(lyrics.lines, now) + 1];
     if (line) next = Math.min(next, line.startTimeMs);
   }
-  // The seek bar and the time still move between words
   return Math.max(8, Math.min(250, (next - now) / clock.playbackRate));
-}
-
-/* ---------- Sound bars ---------- */
-
-const barEls = [...document.querySelectorAll('.bars span')];
-const BARS = [{ ms: 900, ahead: 0 }, { ms: 640, ahead: 0 }, { ms: 760, ahead: 300 }];
-let barTimer = 0;
-let barsSince = 0;
-
-/** 30 times a second for all bars together: a CSS loop redraws the player at the screen's full rate. */
-function moveBars() {
-  const elapsed = performance.now() - barsSince;
-  barEls.forEach((el, i) => {
-    const turn = (elapsed + BARS[i].ahead) / BARS[i].ms;
-    const height = 0.64 - 0.36 * Math.cos(turn * Math.PI);
-    el.style.transform = `scaleY(${height.toFixed(3)})`;
-  });
-}
-
-function runBars() {
-  const on = view === 'pill' && playerEl.classList.contains('is-playing') && !reducedMotion.matches;
-  if (on === Boolean(barTimer)) return;
-  clearInterval(barTimer);
-  barTimer = 0;
-  if (on) {
-    barsSince = performance.now();
-    moveBars();
-    barTimer = setInterval(moveBars, 33);
-  } else {
-    for (const el of barEls) el.style.transform = '';
-  }
 }
 
 /* ---------- Song ---------- */
@@ -497,7 +467,6 @@ let announcedTrack = '';
 
 function showPlaying(playing) {
   playerEl.classList.toggle('is-playing', playing);
-  runBars();
   for (const btn of playBtns) btn.setAttribute('aria-pressed', String(playing));
 }
 
@@ -645,8 +614,7 @@ function setupRadio() {
 /* ---------- Pointer ---------- */
 
 function doubleTapAction() {
-  if (view === 'card') api.setExpanded(false);
-  else if (view === 'pill') api.setExpanded(true);
+  api.setExpanded(view !== 'card');
 }
 
 function setupPointer() {
@@ -697,6 +665,10 @@ function setupPointer() {
       return;
     }
     if (e.type !== 'pointerup') return;
+    if (view === 'disc') {
+      api.setExpanded(true);
+      return;
+    }
     const now = performance.now();
     const isDoubleTap =
       lastTapAt > 0 &&
@@ -741,6 +713,7 @@ function setupButtons() {
   $('btn-search').addEventListener('click', () => api.toggleQuickSearch());
   $('btn-video').addEventListener('click', () => api.toggleVideoPlayer());
   $('btn-close').addEventListener('click', () => api.setExpanded(false));
+  $('btn-hide').addEventListener('click', () => api.toggleHidden());
 }
 
 /* ---------- Start ---------- */
@@ -754,6 +727,10 @@ function applySettings(next) {
   root.setProperty('--lyric', look.activeColor);
   cardNextEl.hidden = !look.showNextLine;
   stage.setStyle(look.glassStyle);
+  const hideLabel = next.window.hidden ? 'Show the full player again' : `Hide as a ${next.window.hideStyle}`;
+  $('btn-hide').title = `${hideLabel} (Ctrl+Shift+H)`;
+  $('btn-hide').setAttribute('aria-label', hideLabel);
+  $('btn-hide').classList.toggle('is-on', next.window.hidden);
   syncMode = words.syncMode;
   clock.setTimingOffset(words.timingOffsetMs);
   renderLyrics(true);

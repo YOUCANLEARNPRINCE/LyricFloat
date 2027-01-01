@@ -6,6 +6,7 @@ function buildContextMenu({
   settings,
   isExpandedMode,
   onToggleExpand,
+  onToggleHidden,
   onToggleDynamicIsland,
   onToggleSyncMode,
   onOpenSettings,
@@ -26,6 +27,12 @@ function buildContextMenu({
     {
       label: isExpandedMode ? 'Close player' : 'Open player',
       click: onToggleExpand
+    },
+    {
+      label: settings.window.hidden
+        ? 'Show the full player (Ctrl+Shift+H)'
+        : `Hide as a ${settings.window.hideStyle} (Ctrl+Shift+H)`,
+      click: onToggleHidden
     },
     {
       label: 'Pin to top of screen',

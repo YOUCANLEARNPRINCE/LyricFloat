@@ -27,6 +27,8 @@ const { createUpdaterService } = require('./updater');
 const { getBundledExtensionDir, detectInstalledBrowsers, openExtensionInstallHelper } = require('./extension-helper');
 const diagnostics = require('./diagnostics');
 const geom = require('./window-geometry');
+const { GlassBackdrops } = require('./glass-backdrops');
+const { GlassWindows } = require('./glass-windows');
 const { routeMediaCommand } = require('./playback-router');
 const { findVideos } = require('./youtube-search');
 const { isBrowserStateLive, pickActiveMedia } = require('./media-source');
@@ -58,10 +60,6 @@ function writeDiagLog(message) {
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let mainWindow = null;
-let settingsWindow = null;
-let welcomeWindow = null;
-let videoWindow = null;
-let searchWindow = null;
 let videoSessionConfigured = false;
 const videoIdCache = new Map();
 let tray = null;
@@ -80,15 +78,22 @@ let isExpandedMode = false;
 let isNotchHovered = false;
 let currentLayout = null;
 let glassTrail = [];
-let backdropView = null;
-let backdropRequest = '';
-let searchBackdropView = null;
-let hiddenFromCapture = null;
 let pageCrashes = [];
 let launchAtLoginSet = null;
 let shapeTimer = null;
 
 let dragAnchor = null;
+
+const hiddenFromCapture = new WeakMap();
+const backdrops = new GlassBackdrops({ screen, getBridge: () => winMediaBridge });
+const glassWindows = new GlassWindows({
+  lightUp: lightUpWindow,
+  putOut: (slot) => {
+    backdrops.hide(slot);
+    applyCapturePolicy();
+  },
+  onOpened: () => applyCapturePolicy()
+});
 
 let latestPlayback = null;
 let latestLyrics = null;
@@ -164,12 +169,14 @@ app.on('child-process-gone', (_event, details) => {
 });
 
 function getTargetDisplay(settings) {
-  if (settings.window.dynamicIsland) {
-    return settings.window.targetDisplayMode === 'active'
+  const { window: win } = settings;
+  if (geom.getHome(settings) === 'top') {
+    return win.targetDisplayMode === 'active'
       ? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
       : screen.getPrimaryDisplay();
   }
-  return geom.findDisplayAt(screen.getAllDisplays(), settings.window.x, settings.window.y) || screen.getPrimaryDisplay();
+  const [x, y] = geom.getHome(settings) === 'disc' ? [win.discX, win.discY] : [win.x, win.y];
+  return geom.findDisplayAt(screen.getAllDisplays(), x, y) || screen.getPrimaryDisplay();
 }
 
 function getWidgetState() {
@@ -182,61 +189,75 @@ function getWidgetState() {
 
 const SHAPE_SETTLE_MS = 700;
 
+const VIDEO_SIZE = { width: 428, height: 296, min: { width: 320, height: 220 }, max: { width: 1280, height: 800 } };
+
 // Extra screen around the glass, so the rim can bend in what lies just outside it
 const BACKDROP_MARGIN = 48;
 
+function isGlassLive(settings) {
+  return settings.appearance.liveGlass && Boolean(winMediaBridge && winMediaBridge.available);
+}
+
 /**
- * Asks the Windows helper for the part of the screen behind the glass, or stops it.
- * The closed pill needs far less than the open player. Pointing at it already asks for
- * the open player's part, so the picture is there when it opens.
+ * Live glass must never film itself. Either Windows leaves our windows out of every picture of
+ * the screen, which the person can choose, or the helper alone leaves them out of its own.
+ */
+function applyCapturePolicy(settings = settingsStore.get()) {
+  const windows = [mainWindow, ...glassWindows.all()].filter((win) => win && !win.isDestroyed());
+  const hide = settings.appearance.hideFromCapture;
+  for (const win of windows) {
+    if (hiddenFromCapture.get(win) === hide) continue;
+    hiddenFromCapture.set(win, hide);
+    win.setContentProtection(hide);
+  }
+  if (winMediaBridge && winMediaBridge.available) {
+    winMediaBridge.leaveOut(hide ? [] : windows.map((win) => win.getNativeWindowHandle()));
+  }
+}
+
+/** Search, video, Settings and the guide. Says whether a live picture is on its way. */
+function lightUpWindow(slot, win) {
+  if (!isGlassLive(settingsStore.get())) {
+    backdrops.hide(slot, { clear: true });
+    return false;
+  }
+  // Large panes are heavily frosted, so they need neither full detail nor every frame
+  const small = slot === 'search';
+  return backdrops.show(slot, win, win.getBounds(), small ? {} : { detail: 0.5, everyMs: 160 });
+}
+
+/**
+ * Asks for the part of the screen behind the player. The closed pill needs far less than the
+ * open player. Pointing at it already asks for the open player's part, so the picture is there
+ * when it opens.
  */
 function updateBackdrop(settings = settingsStore.get()) {
   if (!mainWindow || mainWindow.isDestroyed() || !currentLayout) return;
-  const live = settings.appearance.liveGlass && Boolean(winMediaBridge && winMediaBridge.available);
-  // Leaves the player out of screen captures, so the glass never films itself
-  if (live !== hiddenFromCapture) {
-    hiddenFromCapture = live;
-    mainWindow.setContentProtection(live);
-  }
+  const live = isGlassLive(settings);
   if (!live || !mainWindow.isVisible()) {
-    if (winMediaBridge) winMediaBridge.stopBackdrop();
-    backdropRequest = '';
-    if (!live && backdropView) {
-      backdropView = null;
-      mainWindow.webContents.send('glass:backdrop', null);
-    }
+    backdrops.hide('player', { clear: !live });
     return;
   }
-  // Search has the helper for a moment; the player asks again once it is done
-  if (searchBackdropView) return;
   const b = mainWindow.getBounds();
-  const d = screen.getDisplayMatching(b).bounds;
   const state = getWidgetState();
-  const layouts = state.hovered ? [...glassTrail, geom.getLayout(settings, { ...state, expanded: true })] : glassTrail;
+  const layouts = state.hovered ? [...glassTrail, placePlayer(settings, { ...state, expanded: true }).layout] : glassTrail;
   const area = geom.getBackdropArea(layouts, BACKDROP_MARGIN);
-  const x = Math.max(d.x, b.x + area.x);
-  const y = Math.max(d.y, b.y + area.y);
-  const w = Math.min(d.x + d.width, b.x + area.x + area.w) - x;
-  const h = Math.min(d.y + d.height, b.y + area.y + area.h) - y;
-  if (w <= 0 || h <= 0) return;
-  // Where the stage sits inside the captured picture, as fractions of it, and the picture's size
-  backdropView = { x: (b.x - x) / w, y: (b.y - y) / h, w: b.width / w, h: b.height / h, pixelW: w, pixelH: h };
-  const region = screen.dipToScreenRect(mainWindow, { x, y, width: w, height: h });
-  // Asking again makes the helper send a new picture, so only ask when something changed
-  const request = [region.x, region.y, region.width, region.height, w, h].join(' ');
-  if (request === backdropRequest) return;
-  backdropRequest = request;
-  winMediaBridge.startBackdrop(region, { width: w, height: h });
+  backdrops.show('player', mainWindow, { x: b.x + area.x, y: b.y + area.y, width: area.w, height: area.h });
+}
+
+/** dragAt: where the glass is being dragged to, before that place is saved. */
+function placePlayer(settings = settingsStore.get(), state = getWidgetState(), dragAt = dragAnchor && dragAnchor.at) {
+  const display = dragAt ? screen.getDisplayNearestPoint(dragAt) : getTargetDisplay(settings);
+  return geom.getPlacement(settings, state, display, dragAt);
 }
 
 /** Recomputes the glass boxes, moves the stage if needed and lets the renderer spring there. */
 function applyLayout(settings = settingsStore.get()) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const state = getWidgetState();
-  const next = geom.getLayout(settings, state);
-  const origin = geom.getStageOrigin(settings, state, getTargetDisplay(settings));
+  const { origin, layout: next } = placePlayer(settings);
   const b = mainWindow.getBounds();
   const moved = b.x !== origin.x || b.y !== origin.y || b.width !== next.stage.w || b.height !== next.stage.h;
+  const arrives = moved && Boolean(currentLayout) && currentLayout.view !== next.view;
 
   // While the glass travels, the window shape covers everywhere it has been since it last rested
   if (moved) glassTrail = [];
@@ -254,11 +275,8 @@ function applyLayout(settings = settingsStore.get()) {
     }
   }, SHAPE_SETTLE_MS);
 
-  mainWindow.webContents.send('widget:layout', { ...next, jump: moved });
+  mainWindow.webContents.send('widget:layout', { ...next, jump: moved && !arrives, arrive: arrives });
   updateBackdrop(settings);
-  if (moved) {
-    if (winMediaBridge && winMediaBridge.available) winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
-  }
 }
 
 function applyWindowSettings(settings) {
@@ -271,7 +289,9 @@ function applyWindowSettings(settings) {
     mainWindow.setVisibleOnAllWorkspaces(pinOnTop, { visibleOnFullScreen: pinOnTop });
   } catch {}
   mainWindow.setIgnoreMouseEvents(settings.window.clickThrough);
+  applyCapturePolicy(settings);
   updateBackdrop(settings);
+  for (const [slot, win] of glassWindows.open) lightUpWindow(slot, win);
 
   if (app.isPackaged && settings.window.launchAtLogin !== launchAtLoginSet) {
     launchAtLoginSet = settings.window.launchAtLogin;
@@ -287,9 +307,9 @@ function applyWindowSettings(settings) {
   refreshTrayMenu();
 }
 
-/** Sends to the player and, when it is open, Studio. */
+/** Sends to the player and every open window around it. */
 function sendToUi(channel, ...args) {
-  for (const win of [mainWindow, settingsWindow]) {
+  for (const win of [mainWindow, ...glassWindows.all()]) {
     if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
   }
 }
@@ -307,80 +327,42 @@ function openSettingsWindow(initialTab = 'player') {
     mainWindow.showInactive();
   }
 
-  if (settingsWindow && !settingsWindow.isDestroyed()) {
-    if (settingsWindow.isMinimized()) settingsWindow.restore();
-    settingsWindow.show();
-    settingsWindow.focus();
-    settingsWindow.webContents.send('settings:select-tab', initialTab);
+  const open = glassWindows.get('settings');
+  if (open) {
+    if (open.isMinimized()) open.restore();
+    open.show();
+    open.focus();
+    open.webContents.send('settings:select-tab', initialTab);
     return;
   }
 
-  settingsWindow = new BrowserWindow({
+  const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const win = glassWindows.create('settings', {
+    page: 'settings.html',
     width: 860,
-    height: 680,
-    title: 'LyricFloat Studio',
-    frame: false,
-    transparent: false,
-    roundedCorners: true,
-    resizable: false,
-    minimizable: true,
-    maximizable: false,
-    backgroundColor: '#1c2230',
-    webPreferences: {
-      preload: path.join(__dirname, '../preload/preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webSecurity: true,
-      allowRunningInsecureContent: false,
-      backgroundThrottling: false
-    }
+    height: Math.min(680, workArea.height - geom.PANEL_MARGIN * 2),
+    title: 'LyricFloat Settings',
+    minimizable: true
   });
-
-  settingsWindow.webContents.on('will-navigate', (event) => event.preventDefault());
-  settingsWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  settingsWindow.loadFile(path.join(__dirname, '../renderer/settings.html'));
-  settingsWindow.webContents.once('did-finish-load', () => {
-    if (settingsWindow && !settingsWindow.isDestroyed() && initialTab) {
-      settingsWindow.webContents.send('settings:select-tab', initialTab);
-    }
-  });
-  settingsWindow.on('closed', () => {
-    settingsWindow = null;
+  win.webContents.once('did-finish-load', () => {
+    if (!win.isDestroyed()) win.webContents.send('settings:select-tab', initialTab);
   });
 }
 
 function openWelcomeWindow() {
-  if (welcomeWindow && !welcomeWindow.isDestroyed()) {
-    if (welcomeWindow.isMinimized()) welcomeWindow.restore();
-    welcomeWindow.show();
-    welcomeWindow.focus();
+  const open = glassWindows.get('welcome');
+  if (open) {
+    if (open.isMinimized()) open.restore();
+    open.show();
+    open.focus();
     return;
   }
-
-  welcomeWindow = new BrowserWindow({
+  glassWindows.create('welcome', {
+    page: 'welcome.html',
     width: 560,
     height: 600,
-    resizable: false,
-    maximizable: false,
-    minimizable: true,
-    frame: false,
-    backgroundColor: '#1c2230',
     title: 'Welcome to LyricFloat',
-    webPreferences: {
-      preload: path.join(__dirname, '../preload/preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
-    }
-  });
-
-  welcomeWindow.setMenuBarVisibility(false);
-  welcomeWindow.webContents.on('will-navigate', (event) => event.preventDefault());
-  welcomeWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  welcomeWindow.loadFile(path.join(__dirname, '../renderer/welcome.html'));
-  welcomeWindow.on('closed', () => {
-    welcomeWindow = null;
+    minimizable: true
   });
 }
 
@@ -401,154 +383,60 @@ async function findYouTubeVideos(title, artist) {
 /** Where the open player is on the screen, so search can stay clear of it. */
 function getPlayerBox(settings) {
   if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible()) return null;
-  const at = mainWindow.getBounds();
-  const { main, drop } = geom.getLayout(settings, { expanded: true });
-  return { x: at.x + main.x, y: at.y + main.y, w: main.w, h: drop.y + drop.h - main.y };
-}
-
-/** Search's glass needs one picture of the screen behind it. The player gets the helper back right after. */
-function askSearchBackdrop(settings) {
-  if (!settings.appearance.liveGlass || !winMediaBridge || !winMediaBridge.available) return false;
-  searchWindow.setContentProtection(true);
-  const b = searchWindow.getBounds();
-  const region = screen.dipToScreenRect(searchWindow, b);
-  searchBackdropView = { x: 0, y: 0, w: 1, h: 1, pixelW: b.width, pixelH: b.height };
-  return winMediaBridge.startBackdrop(region, { width: b.width, height: b.height });
-}
-
-function releaseSearchBackdrop() {
-  if (!searchBackdropView) return;
-  searchBackdropView = null;
-  backdropRequest = '';
-  updateBackdrop();
-}
-
-/** Lets the glass melt away before the window closes. */
-function leaveQuickSearch() {
-  const win = searchWindow;
-  if (!win || win.isDestroyed()) return;
-  win.webContents.send('search:leave');
-  setTimeout(() => {
-    if (!win.isDestroyed()) win.close();
-  }, 600);
+  const { origin, layout: { content, drop } } = placePlayer(settings, { expanded: true });
+  return { x: origin.x + content.x, y: origin.y + content.y, w: content.w, h: drop.y + drop.h - content.y };
 }
 
 function toggleQuickSearchWindow() {
-  if (searchWindow && !searchWindow.isDestroyed()) {
-    leaveQuickSearch();
+  if (glassWindows.get('search')) {
+    glassWindows.leave('search');
     return;
   }
-
   const current = settingsStore.get();
   const { open, closed } = geom.getSearchLayout();
-  const win = new BrowserWindow({
+  const win = glassWindows.create('search', {
+    page: 'search.html',
     ...geom.getSearchOrigin(getTargetDisplay(current), getPlayerBox(current)),
     width: open.stage.w,
     height: open.stage.h,
-    show: false,
-    frame: false,
-    transparent: true,
-    hasShadow: false,
-    thickFrame: false,
-    roundedCorners: false,
-    resizable: false,
+    // Clicks next to the glass reach what is behind it
+    shape: geom.getWindowShape([open, closed]),
+    layouts: { open, closed },
+    level: 2,
     minimizable: false,
-    maximizable: false,
     skipTaskbar: true,
-    focusable: true,
-    alwaysOnTop: true,
-    backgroundColor: '#00000000',
-    title: 'LyricFloat Quick Search',
-    webPreferences: {
-      preload: path.join(__dirname, '../preload/preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webSecurity: true,
-      backgroundThrottling: false
-    }
+    title: 'LyricFloat Quick Search'
   });
-  searchWindow = win;
-  win.setAlwaysOnTop(true, 'screen-saver', 2);
-  // Clicks next to the glass reach what is behind it
-  win.setShape(geom.getWindowShape([open, closed]));
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.loadFile(path.join(__dirname, '../renderer/search.html'));
-
-  let shown = false;
-  const show = () => {
-    if (shown || win.isDestroyed()) return;
-    shown = true;
-    win.show();
-    win.focus();
-    win.webContents.send('search:enter', open);
-  };
-  win.webContents.ipc.once('search:ready', () => {
-    win.webContents.send('search:prepare', closed);
-    if (!askSearchBackdrop(current)) {
-      show();
-      return;
-    }
-    // Opens with the cover's colours when the picture takes too long
-    setTimeout(show, 250);
-    setTimeout(releaseSearchBackdrop, 1500);
-  });
-  win.webContents.ipc.once('search:lit', () => {
-    releaseSearchBackdrop();
-    show();
-  });
-
   win.on('blur', () => {
     setTimeout(() => {
-      if (!win.isDestroyed() && !win.isFocused()) leaveQuickSearch();
+      if (!win.isDestroyed() && !win.isFocused()) glassWindows.leave('search');
     }, 120);
-  });
-  win.on('closed', () => {
-    if (searchWindow === win) searchWindow = null;
-    releaseSearchBackdrop();
   });
 }
 
 function toggleVideoPlayerWindow() {
-  if (videoWindow && !videoWindow.isDestroyed()) {
-    videoWindow.close();
+  if (glassWindows.get('video')) {
+    glassWindows.leave('video');
     return;
   }
-  const current = settingsStore ? settingsStore.get() : null;
-  const display = getTargetDisplay(current);
-  const wa = display.workArea;
-  const winW = 420;
-  const winH = 288;
-  const x = Math.max(wa.x + 16, wa.x + wa.width - winW - 20);
-  const y = wa.y + 20;
-
-  videoWindow = new BrowserWindow({
-    x,
-    y,
-    width: winW,
-    height: winH,
-    minWidth: 300,
-    minHeight: 200,
-    frame: false,
-    resizable: true,
-    alwaysOnTop: true,
-    backgroundColor: '#1c2230',
+  const { workArea: wa } = getTargetDisplay(settingsStore.get());
+  const { width, height } = VIDEO_SIZE;
+  const win = glassWindows.create('video', {
+    page: 'video.html',
+    x: Math.max(wa.x, wa.x + wa.width - width - geom.PANEL_MARGIN * 2 - 8),
+    y: wa.y + 8,
+    width,
+    height,
+    level: 1,
     title: 'LyricFloat Mini Video',
-    webPreferences: {
-      preload: path.join(__dirname, '../preload/preload.js'),
-      partition: 'lyricfloat-video',
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      webSecurity: true
-    }
+    webPreferences: { partition: 'lyricfloat-video' }
   });
 
   if (!videoSessionConfigured) {
     videoSessionConfigured = true;
     try {
       // YouTube plays only for apps that say who they are, in the form it asks desktop apps to use
-      videoWindow.webContents.session.webRequest.onBeforeSendHeaders(
+      win.webContents.session.webRequest.onBeforeSendHeaders(
         { urls: ['https://www.youtube.com/embed/*'] },
         (details, callback) => {
           callback({ requestHeaders: { ...details.requestHeaders, Referer: 'https://com.princevadukul.lyricfloat/' } });
@@ -556,13 +444,17 @@ function toggleVideoPlayerWindow() {
       );
     } catch {}
   }
+}
 
-  videoWindow.setAlwaysOnTop(true, 'screen-saver', 1);
-  videoWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  videoWindow.loadFile(path.join(__dirname, '../renderer/video.html'));
-  videoWindow.on('closed', () => {
-    videoWindow = null;
-  });
+function toggleHidden() {
+  const current = settingsStore.get();
+  // Hiding an open player closes it in the same motion
+  if (!current.window.hidden && isExpandedMode) {
+    isExpandedMode = false;
+    sendToUi('widget:expanded-changed', false);
+  }
+  isNotchHovered = false;
+  applyWindowSettings(settingsStore.update({ window: { hidden: !current.window.hidden } }));
 }
 
 function toggleClickThrough() {
@@ -590,7 +482,7 @@ function toggleSyncMode() {
 }
 
 function resetPosition() {
-  applyWindowSettings(settingsStore.update({ window: { x: null, y: null } }));
+  applyWindowSettings(settingsStore.update({ window: { x: null, y: null, discX: null, discY: null } }));
 }
 
 function buildContextMenu() {
@@ -603,6 +495,7 @@ function buildContextMenu() {
       const updated = settingsStore.update({ window: { dynamicIsland: !s.window.dynamicIsland } });
       applyWindowSettings(updated);
     },
+    onToggleHidden: toggleHidden,
     onToggleSyncMode: toggleSyncMode,
     onOpenSettings: (tab) => openSettingsWindow(tab),
     onOpenWelcome: () => openWelcomeWindow(),
@@ -624,21 +517,14 @@ function refreshTrayMenu() {
 
 function broadcastLyricsLoaded(payload) {
   latestLyrics = payload;
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('lyrics:loaded', payload);
-  }
-  if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.webContents.send('lyrics:loaded', payload);
-  }
+  sendToUi('lyrics:loaded', payload);
 }
 
 function createWindow() {
   const settings = settingsStore.get();
-  const layout = geom.getLayout(settings, getWidgetState());
-  const origin = geom.getStageOrigin(settings, getWidgetState(), getTargetDisplay(settings));
+  const { origin, layout } = placePlayer(settings);
 
-  hiddenFromCapture = null;
-  backdropRequest = '';
+  backdrops.forget('player');
   mainWindow = new BrowserWindow({
     x: origin.x,
     y: origin.y,
@@ -683,9 +569,6 @@ function createWindow() {
     applyWindowSettings(settingsStore.get());
     mainWindow.showInactive();
     updateBackdrop();
-    if (winMediaBridge && winMediaBridge.available) {
-      winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
-    }
   });
 
   mainWindow.webContents.on('render-process-gone', (_event, details) => {
@@ -716,8 +599,8 @@ function collectHealthStatus() {
 }
 
 function broadcastHealthUpdated() {
-  for (const win of [settingsWindow, welcomeWindow]) {
-    if (win && !win.isDestroyed()) win.webContents.send('health:updated', collectHealthStatus());
+  for (const win of [glassWindows.get('settings'), glassWindows.get('welcome')]) {
+    if (win) win.webContents.send('health:updated', collectHealthStatus());
   }
 }
 
@@ -772,7 +655,7 @@ function setupIpc() {
 
   ipcMain.on('widget:ready', () => {
     // A page that just loaded has no picture yet, so ask for a new one
-    backdropRequest = '';
+    backdrops.forget('player');
     if (currentLayout) mainWindow.webContents.send('widget:layout', { ...currentLayout, jump: true });
     updateBackdrop();
   });
@@ -882,33 +765,44 @@ function setupIpc() {
   });
 
   ipcMain.on('widget:drag-start', (_event, screenX, screenY) => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (!mainWindow || mainWindow.isDestroyed() || !currentLayout) return;
     if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) return;
     const [winX, winY] = mainWindow.getPosition();
-    dragAnchor = { winX, winY, screenX, screenY };
+    const { content } = currentLayout;
+    dragAnchor = { winX, winY, screenX, screenY, glassX: winX + content.x + content.w / 2, glassY: winY + content.y };
   });
 
   ipcMain.on('widget:drag-move', (_event, screenX, screenY) => {
     if (!dragAnchor || !mainWindow || mainWindow.isDestroyed()) return;
     if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) return;
-    mainWindow.setPosition(
-      Math.round(dragAnchor.winX + (screenX - dragAnchor.screenX)),
-      Math.round(dragAnchor.winY + (screenY - dragAnchor.screenY))
-    );
-    updateBackdrop();
+    const dx = screenX - dragAnchor.screenX;
+    const dy = screenY - dragAnchor.screenY;
+    const home = geom.getHome(settingsStore.get());
+    if (home === 'top') {
+      mainWindow.setPosition(Math.round(dragAnchor.winX + dx), Math.round(dragAnchor.winY + dy));
+      updateBackdrop();
+      return;
+    }
+    const at = { x: dragAnchor.glassX + dx, y: dragAnchor.glassY + dy };
+    dragAnchor.at = home === 'disc' ? geom.pullToEdge(at, screen.getDisplayNearestPoint(at)) : at;
+    applyLayout();
   });
 
   ipcMain.on('widget:drag-end', () => {
+    const at = dragAnchor && dragAnchor.at;
     dragAnchor = null;
     if (!mainWindow || mainWindow.isDestroyed() || !currentLayout) return;
-    if (!settingsStore.get().window.dynamicIsland) {
-      const [x, y] = mainWindow.getPosition();
-      const { main } = currentLayout;
-      settingsStore.update({ window: { x: Math.round(x + main.x + main.w / 2), y: y + main.y } }, { debounce: true });
+    if (at) {
+      const x = Math.round(at.x);
+      const y = Math.round(at.y);
+      const disc = geom.getHome(settingsStore.get()) === 'disc';
+      settingsStore.update({ window: disc ? { discX: x, discY: y } : { x, y } }, { debounce: true });
     }
-    // The island lives at a fixed place and returns to it
+    // At the top of the screen the player has a fixed place and returns to it
     applyLayout();
   });
+
+  ipcMain.on('widget:toggle-hidden', () => toggleHidden());
 
   ipcMain.on('widget:set-expanded', (_event, expanded) => {
     setExpandedMode(Boolean(expanded));
@@ -927,9 +821,7 @@ function setupIpc() {
       const updated = settingsStore.update({ system: { onboardingDone: true } });
       applyWindowSettings(updated);
     }
-    if (welcomeWindow && !welcomeWindow.isDestroyed()) {
-      welcomeWindow.close();
-    }
+    glassWindows.leave('welcome');
     if (mainWindow && !mainWindow.isDestroyed()) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.show();
@@ -1011,15 +903,15 @@ function setupIpc() {
     }
   });
 
-  ipcMain.on('settings:close', () => {
-    if (settingsWindow && !settingsWindow.isDestroyed()) {
-      settingsWindow.close();
-    }
-  });
-
   ipcMain.on('video:toggle', () => toggleVideoPlayerWindow());
-  ipcMain.on('video:close', () => {
-    if (videoWindow && !videoWindow.isDestroyed()) videoWindow.close();
+  ipcMain.on('video:resize', (_event, width, height) => {
+    if (!Number.isFinite(width) || !Number.isFinite(height)) return;
+    const { min, max } = VIDEO_SIZE;
+    const fit = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)));
+    glassWindows.resize('video', {
+      width: fit(width, min.width, max.width),
+      height: fit(height, min.height, max.height)
+    });
   });
   ipcMain.handle('video:resolve-track', async (_event, title, artist) => {
     const videoIds = await findYouTubeVideos(title, artist);
@@ -1027,9 +919,6 @@ function setupIpc() {
   });
 
   ipcMain.on('search:toggle', () => toggleQuickSearchWindow());
-  ipcMain.on('search:close', () => {
-    if (searchWindow && !searchWindow.isDestroyed()) searchWindow.close();
-  });
 
   ipcMain.handle('media:quick-search', (_event, query, platform) => {
     const q = typeof query === 'string' ? query.trim().slice(0, 140) : '';
@@ -1154,10 +1043,7 @@ async function evaluateActiveMedia() {
     if (wasPlaying) applyLayout(s);
     if (wasConnected) {
       const disconnectMsg = { v: 1, type: 'PLAYER_DISCONNECTED' };
-      mainWindow.webContents.send('playback:state', disconnectMsg);
-      if (settingsWindow && !settingsWindow.isDestroyed()) {
-        settingsWindow.webContents.send('playback:state', disconnectMsg);
-      }
+      sendToUi('playback:state', disconnectMsg);
       broadcastHealthUpdated();
     }
     return;
@@ -1179,13 +1065,7 @@ async function evaluateActiveMedia() {
 
   latestPlayback = effectivePayload;
   const outMsg = { v: 1, type: 'PLAYBACK_STATE', payload: effectivePayload };
-  mainWindow.webContents.send('playback:state', outMsg);
-  if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.webContents.send('playback:state', outMsg);
-  }
-  if (videoWindow && !videoWindow.isDestroyed()) {
-    videoWindow.webContents.send('playback:state', outMsg);
-  }
+  sendToUi('playback:state', outMsg);
 
   const { title, artist, album, durationMs, isPlaying } = effectivePayload;
   const prevIsPlaying = lastIsPlaying;
@@ -1268,29 +1148,17 @@ app.whenReady().then(() => {
   });
   winMediaBridge.on('audio', (audioState) => {
     latestSystemAudio = audioState;
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('audio:state', audioState);
-    }
-    if (settingsWindow && !settingsWindow.isDestroyed()) {
-      settingsWindow.webContents.send('audio:state', audioState);
-    }
+    sendToUi('audio:state', audioState);
   });
-  winMediaBridge.on('backdrop', (jpeg) => {
-    if (searchBackdropView && searchWindow && !searchWindow.isDestroyed()) {
-      searchWindow.webContents.send('glass:backdrop', { jpeg, view: searchBackdropView });
-      return;
-    }
-    // One last picture can still arrive after live glass is switched off
-    if (backdropView && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('glass:backdrop', { jpeg, view: backdropView });
-    }
-  });
+  winMediaBridge.on('backdrop', (slot, jpeg) => backdrops.deliver(slot, jpeg));
   // The helper forgets what it was capturing when it restarts
   winMediaBridge.on('exited', broadcastHealthUpdated);
   winMediaBridge.on('started', () => {
     broadcastHealthUpdated();
-    backdropRequest = '';
+    backdrops.forget();
+    applyCapturePolicy();
     updateBackdrop();
+    for (const [slot, win] of glassWindows.open) lightUpWindow(slot, win);
   });
   winMediaBridge.on('smtc', (smtcState) => {
     latestSmtcPayload = smtcState;
@@ -1298,9 +1166,6 @@ app.whenReady().then(() => {
   });
   try {
     winMediaBridge.start();
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      winMediaBridge.disableDwmNc(mainWindow.getNativeWindowHandle());
-    }
   } catch {}
 
   radioService = new RadioService();
@@ -1318,12 +1183,7 @@ app.whenReady().then(() => {
     updateSettings: (patch) => (settingsStore ? settingsStore.update(patch) : null),
     writeDiagLog,
     broadcastUpdateState: (updateState) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('updater:state', updateState);
-      }
-      if (settingsWindow && !settingsWindow.isDestroyed()) {
-        settingsWindow.webContents.send('updater:state', updateState);
-      }
+      sendToUi('updater:state', updateState);
     }
   });
   updaterService.init();
@@ -1372,6 +1232,7 @@ app.whenReady().then(() => {
     globalShortcut.register('CommandOrControl+Shift+K', () => {
       toggleQuickSearchWindow();
     });
+    globalShortcut.register('CommandOrControl+Shift+H', toggleHidden);
   } catch {}
 
   screen.on('display-added', () => applyLayout());

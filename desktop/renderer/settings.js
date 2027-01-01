@@ -1,7 +1,6 @@
 'use strict';
 
 const { PlaybackClock } = window.LyricSync;
-const { paintAmbient } = window.LyricAmbient;
 const { slideThumb } = window.LyricGlass;
 const api = window.lyricFloatAPI;
 
@@ -16,14 +15,13 @@ const VALUE_LABELS = {
 const PLAYER_DEFAULTS = {
   window: {
     size: 'medium', dynamicIsland: true, notchStyle: 'island', targetDisplayMode: 'primary',
-    alwaysOnTop: true, clickThrough: false
+    alwaysOnTop: true, clickThrough: false, hidden: false, hideStyle: 'notch'
   },
-  appearance: { glassStyle: 'clear', liveGlass: true }
+  appearance: { glassStyle: 'clear', liveGlass: true, hideFromCapture: false }
 };
 
 const $ = (id) => document.getElementById(id);
 const statusEl = $('statusMsg');
-const studioLightEl = $('studio-light');
 const sbArtEl = $('sb-art');
 const sbArtFallbackEl = $('sb-art-fallback');
 const sbSongEl = $('sb-song');
@@ -304,7 +302,6 @@ function updateSidebarPlayback(p) {
     sbArtEl.hidden = true;
     sbArtEl.removeAttribute('src');
     sbArtFallbackEl.hidden = false;
-    paintAmbient(studioLightEl, null);
     return;
   }
   sbSongEl.textContent = p.title || 'Unknown';
@@ -322,7 +319,6 @@ function updateSidebarPlayback(p) {
     sbArtEl.hidden = true;
     sbArtEl.removeAttribute('src');
     sbArtFallbackEl.hidden = false;
-    paintAmbient(studioLightEl, null);
   }
 }
 
@@ -338,13 +334,12 @@ function showExpanded(expanded) {
 }
 
 async function init() {
-  sbArtEl.addEventListener('load', () => paintAmbient(studioLightEl, sbArtEl));
-  paintAmbient(studioLightEl, null);
+  const panel = window.GlassPanel.createPanel();
   setupControls();
   setupAppButtons();
   setupEditor();
   for (const btn of document.querySelectorAll('.nav-item')) btn.addEventListener('click', () => selectTab(btn.dataset.tab));
-  $('closeBtn').addEventListener('click', () => api.closeSettings());
+  $('closeBtn').addEventListener('click', () => panel.close());
   btnToggleExpand.addEventListener('click', () => api.toggleExpanded());
 
   api.onSettingsUpdated(renderSettings);
@@ -366,6 +361,7 @@ async function init() {
   showExpanded(now.expanded);
   showPlayback(now.playback);
   populateLyricsEditor(now.lyrics);
+  api.glassReady();
 }
 
 init();

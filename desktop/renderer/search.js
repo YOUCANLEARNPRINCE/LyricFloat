@@ -24,10 +24,7 @@
 
   /* ---------- Glass ---------- */
 
-  const LEAVE_MS = 240;
-  let closedLayout = null;
   let openLayout = null;
-  let leaving = false;
 
   /** Keeps the content on the moving glass, like the player does. */
   function placeOnGlass(main, drop) {
@@ -46,61 +43,32 @@
     platGroupEl.style.opacity = Math.max(0, Math.min(1, 1.2 - Math.abs(dy) / 26)).toFixed(2);
   }
 
-  const stage = window.GlassStage.createStage(document.getElementById('qsGlass'), placeOnGlass);
+  let closedLayout = null;
+  const { stage, close: closeWindow } = window.GlassPanel.createGlass(document.getElementById('qsGlass'), placeOnGlass, {
+    look: (settings) => settings.appearance.glassStyle,
+    prepare({ closed }) {
+      closedLayout = closed;
+      stage.setLayout({ ...closed, jump: true });
+    },
+    enter({ open }) {
+      openLayout = open;
+      placeBox(barEl, open.main);
+      placeBox(platGroupEl, open.drop);
+      setPlatform(selectedPlatform);
+      stage.setLayout(open);
+      inputEl.focus();
+    },
+    // The list melts back into the bar and the bar shrinks away
+    leave() {
+      if (closedLayout) stage.setLayout(closedLayout);
+    }
+  });
 
   function placeBox(el, box) {
     el.style.left = `${box.x}px`;
     el.style.top = `${box.y}px`;
     el.style.width = `${box.w}px`;
     el.style.height = `${box.h}px`;
-  }
-
-  /** Until a picture of the screen arrives, the glass shows the song's cover. */
-  async function lightGlass() {
-    const { paintAmbient } = window.LyricAmbient;
-    const canvas = Object.assign(document.createElement('canvas'), { width: 128, height: 34 });
-    paintAmbient(canvas, null);
-    stage.setArtwork(canvas);
-    const [settings, now] = await Promise.all([api.getSettings(), api.getCurrentLyricsState()]);
-    stage.setStyle(settings.appearance.glassStyle);
-    const url = now && now.playback && now.playback.artworkUrl;
-    if (!url) return;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      paintAmbient(canvas, img);
-      stage.setArtwork(canvas);
-    };
-    img.src = url;
-  }
-
-  api.onBackdrop(async (backdrop) => {
-    if (await stage.setLive(backdrop)) api.searchLit();
-  });
-  api.onSearch({
-    prepare(layout) {
-      closedLayout = layout;
-      stage.setLayout({ ...layout, jump: true });
-    },
-    enter(layout) {
-      openLayout = layout;
-      placeBox(barEl, layout.main);
-      placeBox(platGroupEl, layout.drop);
-      setPlatform(selectedPlatform);
-      document.body.classList.add('is-open');
-      stage.setLayout(layout);
-      inputEl.focus();
-    },
-    leave: closeWindow
-  });
-
-  /** The list melts back into the bar, the bar shrinks away, then the window closes. */
-  function closeWindow() {
-    if (leaving) return;
-    leaving = true;
-    document.body.classList.remove('is-open');
-    if (closedLayout) stage.setLayout(closedLayout);
-    setTimeout(() => api.closeQuickSearch(), LEAVE_MS);
   }
 
   async function submit() {
@@ -119,8 +87,6 @@
       inputEl.focus();
     });
   });
-
-  lightGlass();
 
   goBtn.addEventListener('click', submit);
   closeBtn.addEventListener('click', closeWindow);
@@ -143,5 +109,5 @@
   });
 
   window.addEventListener('focus', () => inputEl.focus());
-  api.searchReady();
+  api.glassReady();
 })();

@@ -29,6 +29,17 @@
         </div>
       </section>
 
+      <!-- Hidden -->
+      <section class="view view-notch" data-view="notch">
+        <div class="cover notch-cover"><img class="cover-img" alt="" hidden /></div>
+        <div id="notch-line" class="notch-line"></div>
+        <div class="bars" aria-hidden="true"><span></span><span></span><span></span></div>
+      </section>
+      <section class="view view-disc" data-view="disc" role="button" aria-label="Open the player">
+        <div class="cover disc-cover"><img class="cover-img" alt="" hidden /></div>
+        <div class="disc-shine"></div>
+      </section>
+
       <!-- Open -->
       <section class="view view-card" data-view="card">
         <header class="card-top">
@@ -40,6 +51,9 @@
           <div class="card-actions">
             <button id="btn-video" class="icon-btn" type="button" aria-label="Open the mini video player" title="Mini video">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M10.2 9.2v5.6l4.6-2.8z" fill="currentColor"/></svg>
+            </button>
+            <button id="btn-hide" class="icon-btn" type="button">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="20.5" y2="3.5"/><line x1="3.5" y1="20.5" x2="10" y2="14"/></svg>
             </button>
             <button id="btn-close" class="icon-btn" type="button" aria-label="Close the player" title="Close">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg>

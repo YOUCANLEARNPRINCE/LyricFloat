@@ -1,0 +1,128 @@
+'use strict';
+
+const path = require('path');
+const { BrowserWindow } = require('electron');
+const { PANEL_MARGIN, getPanelShape } = require('./window-geometry');
+
+// Long enough for a page to finish its closing motion
+const LEAVE_MS = 600;
+// A window opens in the cover's colours when its first picture takes longer
+const LIT_MS = 250;
+
+/**
+ * The windows around the player: search, video, Settings and the welcome guide.
+ * Each is a see-through window whose page draws its own rounded glass, opens it with
+ * a spring once the glass is lit, and lets it melt away before the window closes.
+ */
+class GlassWindows {
+  /** lightUp(slot, win): asks for live pictures and says whether any will come. */
+  constructor({ lightUp, putOut, onOpened }) {
+    this.lightUp = lightUp;
+    this.putOut = putOut;
+    this.onOpened = onOpened;
+    this.open = new Map();
+  }
+
+  get(slot) {
+    const win = this.open.get(slot);
+    return win && !win.isDestroyed() ? win : null;
+  }
+
+  all() {
+    return [...this.open.values()].filter((win) => !win.isDestroyed());
+  }
+
+  /**
+   * width and height are the glass's own size, unless shape and layouts are given:
+   * then they are the window's, and the page moves its glass between those layouts.
+   */
+  create(slot, { page, width, height, shape, layouts = null, level = 0, focus = true, webPreferences, ...options }) {
+    const room = shape ? 0 : PANEL_MARGIN * 2;
+    const win = new BrowserWindow({
+      ...options,
+      width: width + room,
+      height: height + room,
+      show: false,
+      frame: false,
+      transparent: true,
+      hasShadow: false,
+      thickFrame: false,
+      roundedCorners: false,
+      // Windows gives a see-through window its old title bar back when it may resize
+      resizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      backgroundColor: '#00000000',
+      webPreferences: {
+        preload: path.join(__dirname, '../preload/preload.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true,
+        allowRunningInsecureContent: false,
+        backgroundThrottling: false,
+        ...webPreferences
+      }
+    });
+    this.open.set(slot, win);
+    this.onOpened(slot, win);
+    win.setMenu(null);
+    if (level) win.setAlwaysOnTop(true, 'screen-saver', level);
+    win.setShape(shape || getPanelShape(win.getBounds()));
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.loadFile(path.join(__dirname, '../renderer', page));
+
+    let shown = false;
+    const show = () => {
+      if (shown || win.isDestroyed()) return;
+      shown = true;
+      if (focus) {
+        win.show();
+        win.focus();
+      } else {
+        win.showInactive();
+      }
+      win.webContents.send('glass:enter', layouts);
+    };
+    const { ipc } = win.webContents;
+    ipc.on('glass:ready', () => {
+      win.webContents.send('glass:prepare', layouts);
+      if (this.lightUp(slot, win)) setTimeout(show, LIT_MS);
+      else show();
+    });
+    ipc.on('glass:lit', show);
+    ipc.on('glass:left', () => {
+      if (!win.isDestroyed()) win.close();
+    });
+    win.on('move', () => this.lightUp(slot, win));
+    win.on('resize', () => this.lightUp(slot, win));
+    win.on('minimize', () => this.putOut(slot));
+    win.on('restore', () => this.lightUp(slot, win));
+    win.on('closed', () => {
+      if (this.open.get(slot) === win) this.open.delete(slot);
+      this.putOut(slot);
+    });
+    return win;
+  }
+
+  /** Lets the glass melt away, then closes the window. */
+  leave(slot) {
+    const win = this.get(slot);
+    if (!win) return;
+    win.webContents.send('glass:leave');
+    setTimeout(() => {
+      if (!win.isDestroyed()) win.close();
+    }, LEAVE_MS);
+  }
+
+  /** size: the glass's new size. */
+  resize(slot, { width, height }) {
+    const win = this.get(slot);
+    if (!win) return;
+    const b = { ...win.getBounds(), width: width + PANEL_MARGIN * 2, height: height + PANEL_MARGIN * 2 };
+    win.setBounds(b);
+    win.setShape(getPanelShape(b));
+  }
+}
+
+module.exports = { GlassWindows };

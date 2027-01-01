@@ -34,7 +34,7 @@
     });
   }
 
-  window.LyricGlass.followArtwork(document.getElementById('welcomeLight'));
+  window.GlassPanel.createPanel();
 
   const settings = await api.getSettings();
   shell = settings.window.dynamicIsland ? settings.window.notchStyle : 'free';
@@ -48,6 +48,7 @@
   };
   showHealth(await api.getHealthStatus());
   api.onHealthUpdated(showHealth);
+  api.glassReady();
 
   installBtn.addEventListener('click', async () => {
     const res = await api.openExtensionHelper('auto');

@@ -89,8 +89,10 @@ body {
   transition: transform 300ms ease;
   will-change: transform;
 }
-/* renderer.js moves them */
-.is-playing .bars span { transition: none; }
+.is-playing .bars span { animation: bar 900ms ease-in-out infinite alternate; }
+.is-playing .bars span:nth-child(2) { animation-duration: 640ms; }
+.is-playing .bars span:nth-child(3) { animation-duration: 760ms; animation-delay: -300ms; }
+@keyframes bar { from { transform: scaleY(0.28); } to { transform: scaleY(1); } }
 
 .notice {
   position: absolute;
@@ -107,6 +109,52 @@ body {
 .notice-value { margin-left: auto; font-variant-numeric: tabular-nums; }
 .has-notice .pill-line,
 .has-notice .view-pill .bars { visibility: hidden; }
+
+/* ---------- Hidden: a slim notch or a turning disc ---------- */
+.view-notch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 13px 1px 6px;
+  cursor: pointer;
+}
+.notch-cover { width: 19px; height: 19px; border-radius: 50%; }
+.notch-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--lyric);
+}
+.view-notch .bars { height: 11px; gap: 2px; }
+.view-notch .bars span { width: 2.5px; height: 11px; }
+
+.view-disc { cursor: pointer; }
+.disc-cover {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  /* A plain record until there is a cover */
+  background: repeating-radial-gradient(circle, rgba(0, 0, 0, 0.34) 0 1.5px, rgba(20, 24, 36, 0.52) 1.5px 3px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  animation: turn 9s linear infinite paused;
+}
+.is-playing .disc-cover { animation-play-state: running; }
+@keyframes turn { to { rotate: 1turn; } }
+/* The hole in the middle, with the light that stays still while the record turns */
+.disc-shine {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(18, 22, 32, 0.9) 0 3.5px, rgba(255, 255, 255, 0.75) 3.5px 4.5px, transparent 5px),
+    conic-gradient(from 20deg, rgba(255, 255, 255, 0.26), transparent 14% 46%, rgba(255, 255, 255, 0.16) 52%, transparent 62% 92%, rgba(255, 255, 255, 0.26));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
 
 /* ---------- Open player ---------- */
 .view-card { display: flex; flex-direction: column; padding: 20px 24px 14px; }
@@ -150,11 +198,7 @@ body {
   color: var(--quiet);
 }
 
-/* The "ease" curve in 33 ms steps: a smooth fade redraws at the screen's full rate and looks the same */
-.word {
-  opacity: 0.68;
-  transition: opacity 260ms linear(0 0% 12.5%, 0.267 12.5% 25%, 0.537 25% 37.5%, 0.733 37.5% 50%, 0.858 50% 62.5%, 0.935 62.5% 75%, 0.979 75% 87.5%, 1 87.5% 100%);
-}
+.word { opacity: 0.68; transition: opacity 260ms ease; }
 .word.is-sung { opacity: 1; }
 
 .feed {
@@ -245,6 +289,7 @@ body {
 .icon-btn:hover { background: rgba(255, 255, 255, 0.16); }
 .icon-btn:active { transform: scale(0.86); }
 .controls .icon-btn { width: 46px; height: 46px; }
+#btn-hide.is-on,
 #btn-repeat.is-on { background: rgba(255, 255, 255, 0.26); }
 
 .play-btn svg { grid-area: 1 / 1; transition: transform 380ms var(--spring), opacity 140ms ease; }

@@ -15,15 +15,14 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
   ready: () => ipcRenderer.send('widget:ready'),
   setExpanded: (expanded) => ipcRenderer.send('widget:set-expanded', Boolean(expanded)),
   toggleExpanded: () => ipcRenderer.send('widget:toggle-expanded'),
+  toggleHidden: () => ipcRenderer.send('widget:toggle-hidden'),
   openSettings: (tab) => ipcRenderer.send('settings:open', tab || 'player'),
   sendMediaCommand: (command, value) => ipcRenderer.invoke('media:command', command, value),
   quickSearch: (query, platform) => ipcRenderer.invoke('media:quick-search', query, platform),
   toggleQuickSearch: () => ipcRenderer.send('search:toggle'),
-  closeQuickSearch: () => ipcRenderer.send('search:close'),
   toggleVideoPlayer: () => ipcRenderer.send('video:toggle'),
-  closeVideoPlayer: () => ipcRenderer.send('video:close'),
+  resizeVideoPlayer: (width, height) => ipcRenderer.send('video:resize', width, height),
   resolveVideoTrack: (title, artist) => ipcRenderer.invoke('video:resolve-track', title, artist),
-  closeSettings: () => ipcRenderer.send('settings:close'),
 
   // Lyrics Editor APIs
   getCurrentLyricsState: () => ipcRenderer.invoke('lyrics:get-current'),
@@ -63,13 +62,14 @@ contextBridge.exposeInMainWorld('lyricFloatAPI', {
     ipcRenderer.on('glass:backdrop', listener);
     return () => ipcRenderer.removeListener('glass:backdrop', listener);
   },
-  // Quick search opens and closes its glass around these
-  searchReady: () => ipcRenderer.send('search:ready'),
-  searchLit: () => ipcRenderer.send('search:lit'),
-  onSearch: (on) => {
-    ipcRenderer.on('search:prepare', (_event, layout) => on.prepare(layout));
-    ipcRenderer.on('search:enter', (_event, layout) => on.enter(layout));
-    ipcRenderer.on('search:leave', () => on.leave());
+  // The windows around the player open and close their glass with these
+  glassReady: () => ipcRenderer.send('glass:ready'),
+  glassLit: () => ipcRenderer.send('glass:lit'),
+  glassLeft: () => ipcRenderer.send('glass:left'),
+  onGlass: (on) => {
+    ipcRenderer.on('glass:prepare', (_event, layouts) => on.prepare(layouts));
+    ipcRenderer.on('glass:enter', (_event, layouts) => on.enter(layouts));
+    ipcRenderer.on('glass:leave', () => on.leave());
   },
   onExpandedChanged: (callback) => {
     if (typeof callback !== 'function') return () => {};

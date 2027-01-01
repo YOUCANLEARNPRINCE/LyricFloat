@@ -39,7 +39,8 @@ test('a fresh PC starts pinned, on top, with live glass and its page set up for 
   assert.equal(DEFAULT_SETTINGS.window.dynamicIsland, true);
   assert.equal(DEFAULT_SETTINGS.window.alwaysOnTop, true);
   assert.equal(DEFAULT_SETTINGS.appearance.liveGlass, true);
-  assert.equal('hideStyle' in DEFAULT_SETTINGS.window, false);
+  assert.equal(DEFAULT_SETTINGS.window.hidden, false);
+  assert.equal(DEFAULT_SETTINGS.appearance.hideFromCapture, false);
   assert.equal('hideWhenPaused' in DEFAULT_SETTINGS.window, false);
   const css = readUi('styles.css');
   assert.ok(css.includes('.view:not(.is-active) { display: none; }'), 'closed views must not be laid out');
@@ -50,12 +51,19 @@ test('a fresh PC starts pinned, on top, with live glass and its page set up for 
 const allStates = [
   { expanded: true }, { playing: true }, { playing: true, hovered: true }, { hovered: true }, {}
 ];
+const display = { workArea: { x: 0, y: 0, width: 1920, height: 1040 } };
+const layoutOf = (settings, state) => geom.getPlacement(settings, state, display).layout;
+
+const place = (window, state) => {
+  const { origin, layout: { content } } = geom.getPlacement({ window }, state, display);
+  return { x: origin.x + content.x, y: origin.y + content.y, w: content.w, h: content.h };
+};
 
 test('the glass always fits inside its window', () => {
   for (const size of ['small', 'medium', 'large']) {
     for (const syncMode of ['word', 'spotify']) {
       for (const state of allStates) {
-        const { stage, main, drop, view } = geom.getLayout({ window: { size }, lyrics: { syncMode } }, state);
+        const { stage, main, drop, view } = layoutOf({ window: { size }, lyrics: { syncMode } }, state);
         assert.ok(view === 'pill' || view === 'card', `unexpected view: ${view}`);
         for (const box of [main, drop].filter(Boolean)) {
           const at = JSON.stringify({ size, syncMode, state, box });
@@ -68,7 +76,7 @@ test('the glass always fits inside its window', () => {
 });
 
 test('the window shape covers the glass and lets clicks through elsewhere', () => {
-  const layout = geom.getLayout({ window: {} }, { playing: true });
+  const layout = layoutOf({ window: {} }, { playing: true });
   const rects = geom.getWindowShape([layout]);
   const covers = (x, y) => rects.some((r) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height);
   const { main, stage } = layout;
@@ -80,7 +88,7 @@ test('the window shape covers the glass and lets clicks through elsewhere', () =
 
 test('the closed player asks for far less of the screen than the open one', () => {
   const margin = 48;
-  const areaOf = (states) => geom.getBackdropArea(states.map((s) => geom.getLayout({}, s)), margin);
+  const areaOf = (states) => geom.getBackdropArea(states.map((s) => layoutOf({}, s)), margin);
   const closed = areaOf([{ playing: true }]);
   const open = areaOf([{ playing: true, expanded: true }]);
   assert.ok(closed.w * closed.h < 0.4 * open.w * open.h, JSON.stringify({ closed, open }));
@@ -88,7 +96,7 @@ test('the closed player asks for far less of the screen than the open one', () =
   // While it opens, the picture has to cover both shapes
   const opening = areaOf([{ playing: true }, { playing: true, expanded: true }]);
   for (const state of [{ playing: true }, { playing: true, expanded: true }]) {
-    const { main, drop } = geom.getLayout({}, state);
+    const { main, drop } = layoutOf({}, state);
     for (const box of [main, drop].filter(Boolean)) {
       assert.ok(box.x - margin >= opening.x && box.x + box.w + margin <= opening.x + opening.w);
       assert.ok(box.y - margin >= opening.y && box.y + box.h + margin <= opening.y + opening.h);
@@ -97,13 +105,6 @@ test('the closed player asks for far less of the screen than the open one', () =
 });
 
 test('the player lands where each mode wants it', () => {
-  const display = { workArea: { x: 0, y: 0, width: 1920, height: 1040 } };
-  const place = (window, state) => {
-    const settings = { window };
-    const origin = geom.getStageOrigin(settings, state, display);
-    const { main } = geom.getLayout(settings, state);
-    return { x: origin.x + main.x, y: origin.y + main.y, w: main.w, h: main.h };
-  };
   const island = place({ dynamicIsland: true }, { playing: true });
   assert.equal(island.x + island.w / 2, 960);
   assert.equal(place({ dynamicIsland: true, notchStyle: 'flush' }, { playing: true }).y, 0);
@@ -111,6 +112,42 @@ test('the player lands where each mode wants it', () => {
   // A free player opened in the bottom corner stays on the screen
   const open = place({ dynamicIsland: false, x: 1900, y: 1030 }, { expanded: true });
   assert.ok(open.x + open.w <= 1920 && open.y + open.h <= 1040);
+});
+
+test('opening and closing never moves the window, wherever the player is', () => {
+  const homes = [{ dynamicIsland: true }, { hidden: true, hideStyle: 'notch' }];
+  for (const x of [0, 700, 1920]) {
+    for (const y of [0, 500, 1040]) {
+      homes.push({ dynamicIsland: false, x, y }, { hidden: true, hideStyle: 'disc', discX: x, discY: y });
+    }
+  }
+  for (const window of homes) {
+    const at = JSON.stringify(window);
+    const { origin } = geom.getPlacement({ window }, {}, display);
+    for (const state of allStates) {
+      const spot = geom.getPlacement({ window }, state, display);
+      assert.deepEqual(spot.origin, origin, at);
+      const { stage, content, drop } = spot.layout;
+      if (drop) assert.ok(origin.y + drop.y + drop.h <= 1040 && origin.x + drop.x + drop.w <= 1920, `drop off the screen: ${at}`);
+      assert.ok(content.x >= 0 && content.x + content.w <= stage.w && content.y >= 0 && content.y + content.h <= stage.h, at);
+      const shown = place(window, state);
+      assert.ok(shown.x >= 0 && shown.x + shown.w <= 1920 && shown.y >= 0 && shown.y + shown.h <= 1040, at);
+    }
+  }
+});
+
+test('the player hides as a notch or a disc, and a disc sticks to a close edge', () => {
+  const notch = place({ hidden: true, hideStyle: 'notch' }, { playing: true });
+  assert.equal(notch.y, 0);
+  assert.equal(notch.x + notch.w / 2, 960);
+  // Its top edge stays under the pointer, or the notch would open and close forever
+  assert.equal(place({ hidden: true, hideStyle: 'notch' }, { playing: true, hovered: true }).y, 0);
+
+  const disc = layoutOf({ window: { hidden: true, hideStyle: 'disc' } }, { playing: true });
+  assert.equal(disc.view, 'disc');
+  assert.equal(disc.main.w, disc.main.h);
+  const pulled = geom.pullToEdge({ x: 1870, y: 400 }, display);
+  assert.equal(place({ hidden: true, hideStyle: 'disc', discX: pulled.x, discY: pulled.y }, {}).x, 1920 - 8 - disc.main.w);
 });
 
 test('extension manifest version matches desktop package.json and declares valid 16/48/128 icon files', () => {

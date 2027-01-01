@@ -13,6 +13,16 @@ const PILL_H = 46;
 const DROP_H = 48;
 // Room around the glass for its shadow and for springs that overshoot
 const HALO = 12;
+// Free space kept to the screen's edges
+const EDGE_GAP = 8;
+// How far attached glass runs on past the top of the screen
+const RISE = 40;
+
+// The two small shapes the player can hide in
+const NOTCH_W = 236;
+const NOTCH_H = 30;
+const DISC = 56;
+const EDGE_PULL = 28;
 
 const WIDTHS = { small: 320, medium: 380, large: 460 };
 
@@ -31,47 +41,93 @@ function getMetrics(settings) {
   };
 }
 
-/** state: { expanded, hovered, playing } */
-function getLayout(settings, state = {}) {
+/** Where the player lives: 'top' (fixed to the top edge), 'free' (dragged anywhere) or 'disc'. */
+function getHome(settings) {
+  const win = (settings && settings.window) || {};
+  if (win.hidden) return win.hideStyle === 'disc' ? 'disc' : 'top';
+  return win.dynamicIsland !== false ? 'top' : 'free';
+}
+
+/** The player's own place on the screen: the middle of its top edge. */
+function getAnchor(settings, { workArea: wa }) {
+  const win = (settings && settings.window) || {};
+  if (getHome(settings) === 'disc') {
+    return Number.isFinite(win.discX) && Number.isFinite(win.discY)
+      ? { x: win.discX, y: win.discY }
+      : { x: wa.x + wa.width - EDGE_GAP - DISC / 2, y: wa.y + 96 };
+  }
+  if (Number.isFinite(win.x) && Number.isFinite(win.y)) return { x: win.x, y: win.y };
+  return { x: wa.x + wa.width - Math.round(getMetrics(settings).cardW / 2) - 24, y: wa.y + 24 };
+}
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
+
+/**
+ * Where the stage goes on the screen, and where the glass sits inside it.
+ * The stage is placed for the open player. Smaller shapes near a screen edge sit off-centre
+ * inside it instead, so opening and closing never has to move the window.
+ * state: { expanded, hovered, playing }. anchor: overrides the saved place while dragging.
+ */
+function getPlacement(settings, state, display, anchor) {
+  const { workArea: wa } = display;
   const win = (settings && settings.window) || {};
   const m = getMetrics(settings);
   const stage = { w: m.stageW, h: m.stageH };
-  const flush = win.dynamicIsland !== false && win.notchStyle === 'flush';
-  const centred = (w, h, r, y = flush ? 0 : TOP) => ({ x: Math.round((m.stageW - w) / 2), y, w, h, r });
+  const home = getHome(settings);
+  const top = home === 'top';
+  const at = top ? { x: wa.x + Math.round(wa.width / 2), y: wa.y + TOP } : anchor || getAnchor(settings, display);
 
-  if (state.expanded) {
-    const main = centred(m.cardW, m.cardH, 40);
-    const drop = centred(212, DROP_H, DROP_H / 2, main.y + m.cardH + GAP);
-    return { stage, flush, view: 'card', main, drop };
+  const inX = (w, cx = at.x) => Math.round(clamp(cx - w / 2, wa.x + EDGE_GAP, wa.x + wa.width - EDGE_GAP - w));
+  const inY = (h) => Math.round(clamp(at.y, wa.y + EDGE_GAP, wa.y + wa.height - EDGE_GAP - h));
+  const origin = top
+    ? { x: wa.x + Math.round((wa.width - m.stageW) / 2), y: wa.y }
+    : { x: inX(m.cardW) - Math.round((m.stageW - m.cardW) / 2), y: inY(m.cardH + GAP + DROP_H) - TOP };
+
+  // A shape attached to the top edge runs on past it, so its visible top is straight
+  const attached = top && (win.hidden || win.notchStyle === 'flush');
+  const place = (view, w, h, r, dropSize) => {
+    const sideways = dropSize && view === 'pill';
+    const x = inX(sideways ? w + GAP + dropSize.w : w) - origin.x;
+    const y = attached ? 0 : (top ? TOP : inY(sideways || !dropSize ? h : h + GAP + dropSize.h) - origin.y);
+    const content = { x, y, w, h };
+    const main = attached ? { x, y: -RISE, w, h: h + RISE, r } : { ...content, r };
+    let drop = null;
+    if (dropSize) {
+      drop = sideways
+        ? { x: x + w + GAP, y: y + Math.round((h - dropSize.h) / 2), ...dropSize }
+        : { x: x + Math.round((w - dropSize.w) / 2), y: y + h + GAP, ...dropSize };
+      drop.r = dropSize.h / 2;
+    }
+    return { origin, layout: { stage, view, content, main, drop } };
+  };
+
+  if (state.expanded) return place('card', m.cardW, m.cardH, 40, { w: 212, h: DROP_H });
+  if (home === 'disc') {
+    // Grows around its own middle when pointed at
+    const d = state.hovered ? DISC + 8 : DISC;
+    const spot = place('disc', DISC, DISC, DISC / 2, null);
+    const { content } = spot.layout;
+    const box = { x: content.x - (d - DISC) / 2, y: content.y - (d - DISC) / 2, w: d, h: d };
+    spot.layout.content = box;
+    spot.layout.main = { ...box, r: d / 2 };
+    return spot;
   }
-  const w = state.playing ? m.pillW : Math.round(m.pillW * 0.72);
-  const main = centred(w, PILL_H, PILL_H / 2);
-  if (!state.hovered) return { stage, flush, view: 'pill', main, drop: null };
+  if (win.hidden && !state.hovered) {
+    return place('notch', state.playing ? NOTCH_W : Math.round(NOTCH_W * 0.66), NOTCH_H, NOTCH_H / 2, null);
+  }
+  const w = state.playing || win.hidden ? m.pillW : Math.round(m.pillW * 0.72);
   // Pointing at the pill lets a play button split off its right side, like a drop
-  main.x -= Math.round((GAP + PILL_H) / 2);
-  const drop = { x: main.x + w + GAP, y: main.y, w: PILL_H, h: PILL_H, r: PILL_H / 2 };
-  return { stage, flush, view: 'pill', main, drop };
+  return place('pill', w, PILL_H, PILL_H / 2, state.hovered ? { w: PILL_H, h: PILL_H } : null);
 }
 
-/** Top-left corner of the stage on screen, so the glass inside it lands where it belongs. */
-function getStageOrigin(settings, state, display) {
-  const wa = display.workArea;
-  const win = (settings && settings.window) || {};
-  const m = getMetrics(settings);
-  if (win.dynamicIsland !== false) {
-    return { x: wa.x + Math.round((wa.width - m.stageW) / 2), y: wa.y };
-  }
-  // Floating: x and y are the middle of the glass's top edge
-  const at = typeof win.x === 'number' && typeof win.y === 'number'
-    ? { x: win.x, y: win.y }
-    : { x: wa.x + wa.width - Math.round(m.cardW / 2) - 24, y: wa.y + 24 };
-  const { main, drop } = getLayout(settings, state);
-  const bottom = drop ? Math.max(main.y + main.h, drop.y + drop.h) : main.y + main.h;
-  const half = Math.round(main.w / 2) + 8;
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
-  const cx = clamp(at.x, wa.x + half, wa.x + wa.width - half);
-  const top = clamp(at.y, wa.y + 8, wa.y + wa.height - (bottom - TOP) - 8);
-  return { x: Math.round(cx - m.stageW / 2), y: Math.round(top - TOP) };
+/** Keeps a dragged disc on the screen and pulls it against an edge it comes close to. */
+function pullToEdge({ x, y }, { workArea: wa }) {
+  const pull = (v, lo, hi) => (v < lo + EDGE_PULL ? lo : v > hi - EDGE_PULL ? hi : v);
+  const near = EDGE_GAP + DISC / 2;
+  return {
+    x: Math.round(pull(x, wa.x + near, wa.x + wa.width - near)),
+    y: Math.round(pull(y, wa.y + EDGE_GAP, wa.y + wa.height - EDGE_GAP - DISC))
+  };
 }
 
 function findDisplayAt(displays, x, y) {
@@ -132,6 +188,15 @@ function getWindowShape(layouts) {
   return rects;
 }
 
+// Settings, video and the welcome guide: one pane of glass with room for its shadow around it
+const PANEL_MARGIN = 16;
+const PANEL_RADIUS = 30;
+
+function getPanelShape({ width, height }) {
+  const inset = PANEL_MARGIN - HALO;
+  return buildRoundedRects({ x: inset, y: inset, w: width - inset * 2, h: height - inset * 2, r: PANEL_RADIUS + HALO });
+}
+
 const SEARCH_BOTTOM = 28;
 
 /** Search: a bar with the list of music sites as its drop. closed is where the bar grows from. */
@@ -141,8 +206,8 @@ function getSearchLayout() {
   const drop = { x: 75, y: 20, w: 470, h: 46, r: 23 };
   const small = { x: stage.w / 2 - 90, y: main.y + 16, w: 180, h: 48, r: 24 };
   return {
-    open: { stage, flush: false, main, drop },
-    closed: { stage, flush: false, main: small, drop: null }
+    open: { stage, main, drop },
+    closed: { stage, main: small, drop: null }
   };
 }
 
@@ -167,4 +232,7 @@ function getSearchOrigin({ workArea: wa }, player) {
   return { x, y };
 }
 
-module.exports = { WIDTHS, buildRoundedRects, findDisplayAt, getSearchLayout, getSearchOrigin, getBackdropArea, getLayout, getMetrics, getStageOrigin, getWindowShape };
+module.exports = {
+  PANEL_MARGIN, WIDTHS, buildRoundedRects, findDisplayAt, getAnchor, getBackdropArea, getHome, getMetrics, getPanelShape,
+  getPlacement,   getSearchLayout, getSearchOrigin, getWindowShape, pullToEdge
+};

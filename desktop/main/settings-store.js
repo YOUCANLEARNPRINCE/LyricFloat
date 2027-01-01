@@ -18,12 +18,18 @@ const DEFAULT_SETTINGS = Object.freeze({
     launchAtLogin: false,
     dynamicIsland: true,
     notchStyle: 'island',
+    // Hidden, the player is only a slim notch or a small disc; discX and discY are the disc's top middle
+    hidden: false,
+    hideStyle: 'notch',
+    discX: null,
+    discY: null,
     targetDisplayMode: 'primary',
     soundTarget: 'system'
   },
   appearance: {
     glassStyle: 'clear',
     liveGlass: true,
+    hideFromCapture: false,
     fontSize: 16,
     textAlign: 'left',
     activeColor: '#FFFFFF',
@@ -52,6 +58,7 @@ const CHOICES = {
   window: {
     size: ['small', 'medium', 'large'],
     notchStyle: ['island', 'flush'],
+    hideStyle: ['notch', 'disc'],
     targetDisplayMode: ['primary', 'active'],
     soundTarget: ['system', 'spotify']
   },
@@ -83,7 +90,7 @@ function validateValue(section, key, value) {
   if (choices) return choices.includes(value) ? value : fallback;
   const range = RANGES[section] && RANGES[section][key];
   if (range) return Number.isFinite(value) ? Math.round(Math.min(range[1], Math.max(range[0], value))) : fallback;
-  if (section === 'window' && (key === 'x' || key === 'y')) return Number.isFinite(value) ? Math.round(value) : null;
+  if (section === 'window' && ['x', 'y', 'discX', 'discY'].includes(key)) return Number.isFinite(value) ? Math.round(value) : null;
   if (key === 'activeColor') {
     return typeof value === 'string' && HEX_COLOR_RE.test(value.trim()) ? value.trim().toUpperCase() : fallback;
   }

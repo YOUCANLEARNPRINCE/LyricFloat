@@ -125,12 +125,30 @@
   }
 
   updateMuteButton();
-  window.LyricGlass.followArtwork(document.getElementById('vidLight'));
+  const panel = window.GlassPanel.createPanel();
+
+  /** A see-through window has no edges of its own to drag, so the corner does it. */
+  function setupGrip(gripEl) {
+    let start = null;
+    gripEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const { offsetWidth: w, offsetHeight: h } = document.getElementById('panel');
+      start = { x: e.screenX, y: e.screenY, w, h };
+      gripEl.setPointerCapture(e.pointerId);
+    });
+    gripEl.addEventListener('pointermove', (e) => {
+      if (start) window.lyricFloatAPI.resizeVideoPlayer(start.w + e.screenX - start.x, start.h + e.screenY - start.y);
+    });
+    const end = () => { start = null; };
+    gripEl.addEventListener('pointerup', end);
+    gripEl.addEventListener('pointercancel', end);
+  }
+  setupGrip(document.getElementById('vidGrip'));
 
   btnPrev.addEventListener('click', () => window.lyricFloatAPI.sendMediaCommand('PREV'));
   btnPlay.addEventListener('click', () => window.lyricFloatAPI.sendMediaCommand('TOGGLE_PLAY'));
   btnNext.addEventListener('click', () => window.lyricFloatAPI.sendMediaCommand('NEXT'));
-  btnClose.addEventListener('click', () => window.lyricFloatAPI.closeVideoPlayer());
+  btnClose.addEventListener('click', () => panel.close());
 
   if (btnMute) {
     btnMute.addEventListener('click', () => {
@@ -158,4 +176,5 @@
   window.lyricFloatAPI.getCurrentLyricsState().then((cur) => {
     if (cur && cur.playback) syncTrack(cur.playback);
   }).catch(() => {});
+  window.lyricFloatAPI.glassReady();
 })();

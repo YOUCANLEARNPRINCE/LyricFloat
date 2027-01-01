@@ -11,7 +11,6 @@
   <link rel="stylesheet" href="glass.css" />
   <style>
     :root {
-      --bg-app:#1c2230;
       --bg-surface:rgba(255,255,255,0.09);
       --bg-hover:rgba(255,255,255,0.1);
       --border:rgba(255,255,255,0.12);
@@ -42,7 +41,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--bg-app);
+      background: transparent;
       color: var(--text-primary);
       font-family: var(--lf-font-text);
       font-size: 13px;
@@ -51,20 +50,17 @@
     }
 
     .shell {
-      position:relative;
       display:grid;
       grid-template-columns:204px 1fr;
       gap:4px;
-      width:100%;
-      height:100%;
-      padding:10px 0 10px 10px;
-      background:rgba(18,21,32,0.7);
+      padding:12px 2px 10px 12px;
     }
 
     /* ================= Sidebar ================= */
     .sidebar {
       position:relative;
-      border-radius:24px;
+      /* 12 px inside the pane's own corner */
+      border-radius:18px;
       display:flex;
       flex-direction:column;
       padding:16px 10px 10px;
@@ -582,14 +578,6 @@
       max-width: 310px;
     }
 
-    /* The cover's light, painted once per song by ambient.js */
-    .studio-light {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
     .btn-ghost:active,
     .btn-primary:active { transform: scale(0.94); }
 
@@ -604,8 +592,7 @@
   </style>
 </head>
 <body>
-  <canvas id="studio-light" class="studio-light" width="64" height="56" aria-hidden="true"></canvas>
-  <div class="shell">
+  <div id="panel" class="shell">
     <!-- Left Navigation Rail -->
     <aside class="sidebar">
       <div class="brand">
@@ -690,9 +677,16 @@
               <div class="setting-row">
                 <div class="row-info">
                   <div class="row-title">Live glass</div>
-                  <div class="row-desc">Bends what is really behind the player. While on, the player stays out of screenshots, recordings and screen sharing. Turn it off to colour the glass from the song's cover instead.</div>
+                  <div class="row-desc">Bends what is really behind LyricFloat. Turn it off to colour the glass from the song's cover instead.</div>
                 </div>
                 <button class="switch" data-setting="appearance.liveGlass" role="switch" aria-label="Live glass" type="button"></button>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Hide from screenshots</div>
+                  <div class="row-desc">You still see LyricFloat, but screenshots, recordings and screen sharing don't.</div>
+                </div>
+                <button class="switch" data-setting="appearance.hideFromCapture" role="switch" aria-label="Hide from screenshots" type="button"></button>
               </div>
               <div class="setting-row">
                 <div class="row-info">
@@ -734,6 +728,28 @@
                 <div class="seg-group" data-setting="window.targetDisplayMode">
                   <button class="seg-btn" data-value="primary" type="button">Main</button>
                   <button class="seg-btn" data-value="active" type="button">Where the mouse is</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-head">Hide mode</div>
+            <div class="card-group">
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Hide the player</div>
+                  <div class="row-desc">Shrinks it to a small shape until you need it. Ctrl+Shift+H does the same.</div>
+                </div>
+                <button class="switch" data-setting="window.hidden" role="switch" aria-label="Hide the player" type="button"></button>
+              </div>
+              <div class="setting-row">
+                <div class="row-info">
+                  <div class="row-title">Shape</div>
+                  <div class="row-desc">Notch is a slim lyric line at the top of the screen. Disc is a turning cover you can drag to any edge.</div>
+                </div>
+                <div class="seg-group" data-setting="window.hideStyle">
+                  <button class="seg-btn" data-value="notch" type="button">Notch</button>
+                  <button class="seg-btn" data-value="disc" type="button">Disc</button>
                 </div>
               </div>
             </div>
@@ -1025,6 +1041,9 @@
   <script src="sync-engine.js"></script>
   <script src="ambient.js"></script>
   <script src="glass.js"></script>
+  <script src="glass-lens.js"></script>
+  <script src="glass-stage.js"></script>
+  <script src="panel.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

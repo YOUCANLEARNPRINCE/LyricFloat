@@ -11,7 +11,11 @@
   const LOOKS = {
     clear: { frost: 3.5, tint: 0.9, bend: 40 },
     frosted: { frost: 13, tint: 0.8, bend: 34 },
-    dark: { frost: 7, tint: 1.25, bend: 36 }
+    dark: { frost: 7, tint: 1.25, bend: 36 },
+    // Panes full of small text: more frost, and an even shade that keeps it readable
+    'panel-clear': { frost: 16, tint: 0.9, bend: 34, shade: 0.42 },
+    'panel-frosted': { frost: 28, tint: 0.9, bend: 30, shade: 0.52 },
+    'panel-dark': { frost: 18, tint: 1, bend: 32, shade: 0.72 }
   };
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -55,7 +59,6 @@
 
     const main = createSpringBox();
     const drop = createSpringBox();
-    let flush = false;
     let frame = 0;
     let lastTime = 0;
     let artwork = null;
@@ -65,8 +68,7 @@
       const boxes = [main.at];
       if (drop.at) boxes.push(drop.at);
       if (lens) {
-        // Flush glass runs on past the top of the screen, so its top edge is straight
-        lens.setShapes(boxes.map((b, i) => (flush && i === 0 ? { ...b, y: b.y - 40, h: b.h + 40 } : b)));
+        lens.setShapes(boxes);
         // In the same frame as the content, or the two drift apart while moving
         lens.draw();
       }
@@ -101,15 +103,21 @@
     }
 
     function setLayout(layout) {
-      flush = layout.flush;
       main.to = layout.main;
+      // In a new place the glass grows out of nothing instead of travelling there
+      if (layout.arrive) {
+        settle(main);
+        main.at = centreOf(layout.content, Math.min(layout.content.w, layout.content.h) * 0.5);
+        drop.at = null;
+        drop.leaving = false;
+      }
       if (layout.drop) {
         // A new drop starts inside the glass and pushes its way out
         if (!drop.at) drop.at = centreOf(main.at || layout.main, Math.min(layout.drop.w, layout.drop.h) * 0.7);
         drop.to = layout.drop;
         drop.leaving = false;
       } else if (drop.at) {
-        drop.to = centreOf(layout.main, Math.min(drop.at.h, layout.main.h) * 0.7);
+        drop.to = centreOf(layout.content || layout.main, Math.min(drop.at.h, layout.main.h) * 0.7);
         drop.leaving = true;
       }
       if (!main.at || layout.jump || reducedMotion.matches) {
