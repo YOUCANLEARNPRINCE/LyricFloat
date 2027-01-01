@@ -28,7 +28,7 @@ LyricFloat is designed with a **local-first, privacy-respecting architecture**. 
 - You can clear the local lyrics cache at any time from **Settings -> About -> Clear saved lyrics**, or uninstall the extension and delete `%APPDATA%\LyricFloat\`.
 
 ## 5. Website and Payments
-The website has its own list of what it sends: https://youcanlearnprince.github.io/LyricFloat/privacy.html. Support payments happen in your own UPI app or payment service; LyricFloat never sees your bank or card details.
+The website has its own list of what it sends: https://youcanlearnprince.github.io/LyricFloat/privacy.html. Support payments happen on a payment gateway's own page, such as Razorpay; LyricFloat never sees your bank or card details.
 
 ---
 *Copyright (c) 2026 PrinceVadukul. All Rights Reserved.*

@@ -87,7 +87,7 @@
 
   function normalise(d) {
     d.banner = { enabled: false, tag: '', text: '', secondary: '', ctaText: '', ctaHref: '', ...d.banner };
-    d.support = { upiId: '', upiName: '', amounts: [], links: [], ...d.support };
+    d.support = { links: (d.support && d.support.links) || [] };
     d.sponsor = { enabled: false, name: '', text: '', url: '', ...d.sponsor };
     for (const name of ['gallery', 'roadmap', 'changelog']) d[name] = d[name] || [];
     return d;
@@ -288,16 +288,9 @@
     }],
 
     money: ['Money', () => [
-      block('UPI', [], fields(
-        field(data.support, 'upiId', 'UPI ID', { hint: 'For example: name@bank. It is shown to everyone. Leave empty to turn UPI off.' }),
-        field(data.support, 'upiName', 'Name people see when they pay'))),
-      ...data.support.amounts.map((a, i) => block(a.name || 'New amount', listTools(data.support.amounts, i, a.name), fields(
-        field(a, 'name', 'Name'), field(a, 'rupees', 'Rupees', { type: 'number' })))),
-      addButton('Add an amount', data.support.amounts, () => ({ name: '', rupees: 99 })),
-      el('h1', { class: 'block', textContent: 'Payment pages' }),
-      el('p', { textContent: 'Buttons to pages such as Buy Me a Coffee, Ko-fi or GitHub Sponsors.' }),
+      el('p', { textContent: 'Buttons to your payment pages. Razorpay, Cashfree, Instamojo, Buy Me a Coffee, Ko-fi and GitHub Sponsors work here. Your UPI ID stays private.' }),
       ...data.support.links.map((l, i) => block(l.label || 'New page', listTools(data.support.links, i, l.label), fields(
-        field(l, 'label', 'Button text'), field(l, 'url', 'Address', { hint: 'Starts with https://' })))),
+        field(l, 'label', 'Button text'), field(l, 'url', 'Address', { hint: 'Copy it from the gateway. It starts with https://' })))),
       addButton('Add a payment page', data.support.links, () => ({ label: '', url: '' })),
       block('Sponsor', [], el('p', { textContent: 'One sponsor line on the home page, marked as a sponsor.' }), fields(
         field(data.sponsor, 'enabled', 'Show it on the site', { type: 'check' }),
@@ -356,9 +349,7 @@
       if (d.enabled && !web.test(d.url)) return ['downloads', `${d.title} needs a file address that starts with https://.`];
       if (d.sha256 && !/^[0-9a-f]{64}$/i.test(d.sha256)) return ['downloads', `The fingerprint of ${d.title} must have 64 letters and numbers.`];
     }
-    if (data.support.upiId && !/^[a-z0-9._-]{2,256}@[a-z][a-z0-9]{1,63}$/i.test(data.support.upiId)) return ['money', "That doesn't look like a UPI ID. It should be like name@bank."];
-    if (data.support.amounts.some((a) => !a.rupees)) return ['money', 'Every amount needs a number of rupees.'];
-    if (data.support.links.some((l) => !l.label || !web.test(l.url))) return ['money', 'Every payment page needs a button text and an address that starts with https://.'];
+    if (data.support.links.some((l) => !l.label || !window.paymentGateway(l.url))) return ['money', 'Every payment page needs a button text and an address on Razorpay, Cashfree, Instamojo, Buy Me a Coffee, Ko-fi or GitHub Sponsors.'];
     if (data.sponsor.enabled && (!data.sponsor.name || !web.test(data.sponsor.url))) return ['money', 'The sponsor needs a name and an address that starts with https://.'];
     if (data.banner.enabled && !data.banner.text) return ['banner', 'The announcement needs some text.'];
     if (data.changelog.some((r) => !r.version || !r.date)) return ['news', 'Every version needs a number and a date.'];

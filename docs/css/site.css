@@ -268,21 +268,15 @@ details a { color: var(--blue); }
 .chai { min-height: calc(100vh - 64px); background: var(--cream); }
 .chai-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 72px; align-items: start; }
 .chai .lead { margin: 20px 0 30px; max-width: 32em; font-size: 20px; }
-.chai .hero-get { margin: 0 0 36px; }
 .chai a:not(.btn) { color: var(--blue); }
 .chai .fine { margin-top: 32px; }
 .h3 { font-size: 24px; margin-bottom: 8px; letter-spacing: -0.015em; }
-.upi { background: var(--hot); border-radius: 28px; padding: clamp(22px, 3vw, 36px); }
-.amounts { display: grid; gap: 8px; margin-bottom: 20px; }
-.amounts button { display: flex; align-items: baseline; gap: 14px; min-height: 52px; padding: 10px 18px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.4); text-align: left; }
-.amounts strong { font-size: 21px; min-width: 62px; }
-.amounts [aria-pressed="true"] { background: var(--ink); color: #fff; }
-.upi input { width: 100%; min-height: 50px; margin-top: 6px; padding: 10px 16px; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); }
-.qr { width: 220px; margin: 22px auto 14px; border-radius: 16px; overflow: hidden; background: #fff; }
-#upi-say { text-align: center; margin-bottom: 18px; overflow-wrap: anywhere; }
-.upi-go { display: flex; flex-wrap: wrap; gap: 10px; }
-.upi-go .btn { flex: 1 1 180px; }
-@media (hover: hover) and (pointer: fine) { #upi-open { display: none; } }
+.pay { background: var(--hot); border-radius: 28px; padding: clamp(22px, 3vw, 36px); }
+.pay h2 { font-size: 26px; letter-spacing: -0.015em; }
+.pay ul { margin-top: 24px; padding-left: 1.2em; display: grid; gap: 8px; }
+.pay-links { display: grid; gap: 18px; margin-top: 18px; }
+.pay-links .btn { width: 100%; }
+.pay-links p { margin-top: 8px; text-align: center; overflow-wrap: anywhere; }
 
 /* Privacy, terms, security */
 .legal .lead { margin: 20px 0 48px; max-width: 34em; font-size: 21px; line-height: 1.45; }

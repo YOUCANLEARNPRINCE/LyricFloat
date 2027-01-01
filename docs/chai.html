@@ -24,23 +24,20 @@
       <div>
         <h1>Buy me a chai</h1>
         <p class="lead">LyricFloat is made by one person. It's free, with no ads and no tracking. If it makes your music better, a chai helps pay for code signing and the Android app.</p>
-        <div id="links" class="hero-get" hidden></div>
         <h2 class="h3">Ways to help without money</h2>
         <p><a href="https://github.com/YOUCANLEARNPRINCE/LyricFloat">Star the project on GitHub</a>, <a href="index.html#help">tell us about a problem</a>, or show it to a friend.</p>
         <p class="fine">A chai is a gift. It doesn't unlock anything, and this site never sees your payment details. See the <a href="terms.html">terms</a> and <a href="privacy.html">privacy policy</a>.</p>
       </div>
-      <section id="upi" class="upi" aria-label="Pay by UPI" hidden>
-        <div id="amounts" class="amounts" role="group" aria-label="Amount"></div>
-        <label for="amount">Or your own amount, in rupees</label>
-        <input id="amount" type="text" inputmode="numeric" maxlength="6" autocomplete="off" />
-        <div id="qr" class="qr"></div>
-        <p id="upi-say" aria-live="polite"></p>
-        <div class="upi-go">
-          <a id="upi-open" class="btn btn-ink btn-big" href="#upi">Open my UPI app</a>
-          <button id="upi-copy" class="btn btn-line btn-big" type="button">Copy UPI ID</button>
-        </div>
+      <section id="pay" class="pay" aria-labelledby="pay-title" hidden>
+        <h2 id="pay-title">Pay on a payment gateway</h2>
+        <div id="links" class="pay-links"></div>
+        <ul>
+          <li>You choose how to pay on the gateway's own page, such as UPI or card.</li>
+          <li>Check that the address bar shows the name above before you pay.</li>
+          <li>We never ask for a UPI PIN, OTP or password, and never send payment requests.</li>
+        </ul>
       </section>
-      <p id="no-pay" class="upi" hidden>Payments aren't open yet. Thank you for wanting to help.</p>
+      <p id="no-pay" class="pay" hidden>Payments aren't open yet. Thank you for wanting to help.</p>
     </div>
   </main>
   <footer class="foot">
@@ -55,7 +52,7 @@
       </nav>
     </div>
   </footer>
-  <script src="js/vendor/qrcode.js" defer></script>
+  <script src="js/gateways.js" defer></script>
   <script src="js/support.js" defer></script>
 </body>
 </html>
