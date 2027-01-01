@@ -84,6 +84,8 @@ let shapeTimer = null;
 
 let dragAnchor = null;
 let isWarmingUp = false;
+let isOpenPrepared = false;
+let prepareTimer = null;
 let spareSearchTimer = null;
 
 const hiddenFromCapture = new WeakMap();
@@ -190,6 +192,8 @@ function getWidgetState() {
 }
 
 const SHAPE_SETTLE_MS = 700;
+// How long the play button takes to split off the pill or melt back
+const HOVER_MOTION_MS = 450;
 
 const VIDEO_SIZE = { width: 428, height: 296, min: { width: 320, height: 220 }, max: { width: 1280, height: 800 } };
 
@@ -231,8 +235,10 @@ function lightUpWindow(slot, win, isNewPage = false) {
 
 /**
  * Asks for the part of the screen behind the player. The closed pill needs far less than the
- * open player. Pointing at it already asks for the open player's part, so the picture is there
- * when it opens. Warming up does the same once, because the first picture of a size is slow.
+ * open player. Its part has room for the play button too: a picture of a new size is slow, and
+ * asking for one while the button splits off would make that motion stutter. Once the button
+ * rests, the open player's part is asked for, so the picture is there when it opens. Warming up
+ * does the same once.
  */
 function updateBackdrop(settings = settingsStore.get()) {
   if (!mainWindow || mainWindow.isDestroyed() || !currentLayout) return;
@@ -242,8 +248,10 @@ function updateBackdrop(settings = settingsStore.get()) {
     return;
   }
   const b = mainWindow.getBounds();
+  const layouts = [...glassTrail];
   const state = getWidgetState();
-  const layouts = state.hovered || isWarmingUp ? [...glassTrail, placePlayer(settings, { ...state, expanded: true }).layout] : glassTrail;
+  if (!state.expanded) layouts.push(placePlayer(settings, { ...state, hovered: true }).layout);
+  if (isOpenPrepared || isWarmingUp) layouts.push(placePlayer(settings, { ...state, expanded: true }).layout);
   const area = geom.getBackdropArea(layouts, BACKDROP_MARGIN);
   backdrops.show('player', mainWindow, { x: b.x + area.x, y: b.y + area.y, width: area.w, height: area.h });
 }
@@ -403,6 +411,7 @@ function createSearchWindow(asSpare) {
     layouts: { open, closed },
     level: 2,
     asSpare,
+    stillPicture: true,
     minimizable: false,
     skipTaskbar: true,
     title: 'LyricFloat Quick Search'
@@ -782,6 +791,11 @@ function setupIpc() {
     if (Boolean(hovering) === isNotchHovered) return;
     isNotchHovered = Boolean(hovering);
     if (!isExpandedMode) applyLayout();
+    clearTimeout(prepareTimer);
+    prepareTimer = setTimeout(() => {
+      isOpenPrepared = isNotchHovered;
+      updateBackdrop();
+    }, HOVER_MOTION_MS);
   });
 
   ipcMain.on('widget:drag-start', (_event, screenX, screenY) => {

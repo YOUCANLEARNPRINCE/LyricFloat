@@ -665,10 +665,6 @@ function setupPointer() {
       return;
     }
     if (e.type !== 'pointerup') return;
-    if (view === 'disc') {
-      api.setExpanded(true);
-      return;
-    }
     const now = performance.now();
     const isDoubleTap =
       lastTapAt > 0 &&

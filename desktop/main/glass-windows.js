@@ -38,9 +38,10 @@ class GlassWindows {
   /**
    * width and height are the glass's own size, unless shape and layouts are given:
    * then they are the window's, and the page moves its glass between those layouts.
+   * stillPicture: one picture of the screen is enough, so nothing is loaded while it moves.
    * asSpare: loads the page out of sight, so present() can open the window at once.
    */
-  create(slot, { page, width, height, shape, layouts = null, level = 0, focus = true, asSpare = false, webPreferences, ...options }) {
+  create(slot, { page, width, height, shape, layouts = null, level = 0, focus = true, asSpare = false, stillPicture = false, webPreferences, ...options }) {
     const room = shape ? 0 : PANEL_MARGIN * 2;
     const win = new BrowserWindow({
       ...options,
@@ -111,7 +112,10 @@ class GlassWindows {
       ready = true;
       begin();
     });
-    ipc.on('glass:lit', show);
+    ipc.on('glass:lit', () => {
+      if (stillPicture) this.putOut(slot);
+      show();
+    });
     ipc.on('glass:left', () => {
       if (!win.isDestroyed()) win.close();
     });

@@ -140,8 +140,11 @@ test('the player hides as a notch or a disc, and a disc sticks to a close edge',
   const notch = place({ hidden: true, hideStyle: 'notch' }, { playing: true });
   assert.equal(notch.y, 0);
   assert.equal(notch.x + notch.w / 2, 960);
-  // Its top edge stays under the pointer, or the notch would open and close forever
-  assert.equal(place({ hidden: true, hideStyle: 'notch' }, { playing: true, hovered: true }).y, 0);
+  // Pointing at a hidden player changes nothing
+  for (const hideStyle of ['notch', 'disc']) {
+    const window = { hidden: true, hideStyle };
+    assert.deepEqual(layoutOf({ window }, { playing: true, hovered: true }), layoutOf({ window }, { playing: true }));
+  }
 
   const disc = layoutOf({ window: { hidden: true, hideStyle: 'disc' } }, { playing: true });
   assert.equal(disc.view, 'disc');

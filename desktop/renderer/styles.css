@@ -126,7 +126,6 @@ body {
   align-items: center;
   gap: 8px;
   padding: 0 13px 1px 6px;
-  cursor: pointer;
 }
 .notch-cover { width: 19px; height: 19px; border-radius: 50%; }
 .notch-line {
@@ -143,7 +142,6 @@ body {
 .view-notch .bars { height: 11px; gap: 2px; }
 .view-notch .bars span { width: 2.5px; height: 11px; }
 
-.view-disc { cursor: pointer; }
 .disc-cover {
   position: absolute;
   inset: 5px;

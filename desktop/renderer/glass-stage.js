@@ -45,6 +45,10 @@
     return { x: box.x + (box.w - size) / 2, y: box.y + (box.h - size) / 2, w: size, h: size, r: size / 2 };
   }
 
+  function isSameView(a, b) {
+    return Object.keys(a).every((k) => a[k] === b[k]);
+  }
+
   /** onFrame gets the boxes of the glass and of its drop (or null) whenever they move. */
   function createStage(canvas, onFrame) {
     const usePlainSurface = (on) => document.body.classList.toggle('no-lens', on);
@@ -63,6 +67,7 @@
     let lastTime = 0;
     let artwork = null;
     let live = null;
+    let held = null;
 
     function show() {
       const boxes = [main.at];
@@ -94,6 +99,7 @@
       }
       show();
       if (moving) frame = requestAnimationFrame(tick);
+      else if (held) showHeld();
     }
 
     function run() {
@@ -158,10 +164,18 @@
         if (image) image.close();
         return false;
       }
+      if (held) held.image.close();
+      held = image ? { image, view: backdrop.view } : null;
+      // Loading a picture into the lens can cost a frame, so one that only refreshes the last waits for rest
+      if (!frame || !held || !live || !isSameView(held.view, live.view)) showHeld();
+      return Boolean(image);
+    }
+
+    function showHeld() {
       if (live) live.image.close();
-      live = image ? { image, view: backdrop.view } : null;
+      live = held;
+      held = null;
       paintBackdrop();
-      return Boolean(live);
     }
 
     function setStyle(name) {

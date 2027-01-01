@@ -102,20 +102,14 @@ function getPlacement(settings, state, display, anchor) {
   };
 
   if (state.expanded) return place('card', m.cardW, m.cardH, 40, { w: 212, h: DROP_H });
+  // Hidden shapes stay as they are when pointed at
   if (home === 'disc') {
-    // Grows around its own middle when pointed at
-    const d = state.hovered ? DISC + 8 : DISC;
-    const spot = place('disc', DISC, DISC, DISC / 2, null);
-    const { content } = spot.layout;
-    const box = { x: content.x - (d - DISC) / 2, y: content.y - (d - DISC) / 2, w: d, h: d };
-    spot.layout.content = box;
-    spot.layout.main = { ...box, r: d / 2 };
-    return spot;
+    return place('disc', DISC, DISC, DISC / 2, null);
   }
-  if (win.hidden && !state.hovered) {
+  if (win.hidden) {
     return place('notch', state.playing ? NOTCH_W : Math.round(NOTCH_W * 0.66), NOTCH_H, NOTCH_H / 2, null);
   }
-  const w = state.playing || win.hidden ? m.pillW : Math.round(m.pillW * 0.72);
+  const w = state.playing ? m.pillW : Math.round(m.pillW * 0.72);
   // Pointing at the pill lets a play button split off its right side, like a drop
   return place('pill', w, PILL_H, PILL_H / 2, state.hovered ? { w: PILL_H, h: PILL_H } : null);
 }
@@ -234,5 +228,5 @@ function getSearchOrigin({ workArea: wa }, player) {
 
 module.exports = {
   PANEL_MARGIN, WIDTHS, buildRoundedRects, findDisplayAt, getAnchor, getBackdropArea, getHome, getMetrics, getPanelShape,
-  getPlacement,   getSearchLayout, getSearchOrigin, getWindowShape, pullToEdge
+  getPlacement, getSearchLayout, getSearchOrigin, getWindowShape, pullToEdge
 };
