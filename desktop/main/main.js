@@ -84,6 +84,7 @@ let shapeTimer = null;
 
 let dragAnchor = null;
 let isWarmingUp = false;
+let spareSearchTimer = null;
 
 const hiddenFromCapture = new WeakMap();
 const backdrops = new GlassBackdrops({ screen, getBridge: () => winMediaBridge });
@@ -389,11 +390,7 @@ function getPlayerBox(settings) {
   return { x: origin.x + content.x, y: origin.y + content.y, w: content.w, h: drop.y + drop.h - content.y };
 }
 
-function toggleQuickSearchWindow() {
-  if (glassWindows.get('search')) {
-    glassWindows.leave('search');
-    return;
-  }
+function createSearchWindow(asSpare) {
   const current = settingsStore.get();
   const { open, closed } = geom.getSearchLayout();
   const win = glassWindows.create('search', {
@@ -405,6 +402,7 @@ function toggleQuickSearchWindow() {
     shape: geom.getWindowShape([open, closed]),
     layouts: { open, closed },
     level: 2,
+    asSpare,
     minimizable: false,
     skipTaskbar: true,
     title: 'LyricFloat Quick Search'
@@ -414,6 +412,25 @@ function toggleQuickSearchWindow() {
       if (!win.isDestroyed() && !win.isFocused()) glassWindows.leave('search');
     }, 120);
   });
+  win.on('closed', keepSearchReady);
+}
+
+/** Loading a page takes most of the time search needs to open, so the next one is always loaded. */
+function keepSearchReady() {
+  clearTimeout(spareSearchTimer);
+  spareSearchTimer = setTimeout(() => {
+    if (!isAppQuitting && !glassWindows.waiting.has('search')) createSearchWindow(true);
+  }, 1500);
+}
+
+function toggleQuickSearchWindow() {
+  if (glassWindows.get('search')) {
+    glassWindows.leave('search');
+    return;
+  }
+  const current = settingsStore.get();
+  const at = geom.getSearchOrigin(getTargetDisplay(current), getPlayerBox(current));
+  if (!glassWindows.present('search', at)) createSearchWindow(false);
 }
 
 function toggleVideoPlayerWindow() {
@@ -571,6 +588,7 @@ function createWindow() {
     applyWindowSettings(settingsStore.get());
     mainWindow.showInactive();
     updateBackdrop();
+    keepSearchReady();
   });
 
   mainWindow.webContents.on('render-process-gone', (_event, details) => {

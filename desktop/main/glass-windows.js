@@ -22,6 +22,7 @@ class GlassWindows {
     this.onOpened = onOpened;
     this.open = new Map();
     this.followers = new Map();
+    this.waiting = new Map();
   }
 
   get(slot) {
@@ -30,14 +31,16 @@ class GlassWindows {
   }
 
   all() {
-    return [...this.open.values()].filter((win) => !win.isDestroyed());
+    const spares = [...this.waiting.values()].map(({ win }) => win);
+    return [...this.open.values(), ...spares].filter((win) => !win.isDestroyed());
   }
 
   /**
    * width and height are the glass's own size, unless shape and layouts are given:
    * then they are the window's, and the page moves its glass between those layouts.
+   * asSpare: loads the page out of sight, so present() can open the window at once.
    */
-  create(slot, { page, width, height, shape, layouts = null, level = 0, focus = true, webPreferences, ...options }) {
+  create(slot, { page, width, height, shape, layouts = null, level = 0, focus = true, asSpare = false, webPreferences, ...options }) {
     const room = shape ? 0 : PANEL_MARGIN * 2;
     const win = new BrowserWindow({
       ...options,
@@ -65,7 +68,8 @@ class GlassWindows {
         ...webPreferences
       }
     });
-    this.open.set(slot, win);
+    let wanted = !asSpare;
+    if (wanted) this.open.set(slot, win);
     this.onOpened(slot, win);
     win.setMenu(null);
     if (level) win.setAlwaysOnTop(true, 'screen-saver', level);
@@ -86,12 +90,26 @@ class GlassWindows {
       win.webContents.send('glass:enter', layouts);
     };
     let ready = false;
-    const { ipc } = win.webContents;
-    ipc.on('glass:ready', () => {
-      ready = true;
+    const begin = () => {
+      if (!ready || !wanted || win.isDestroyed()) return;
       win.webContents.send('glass:prepare', layouts);
       if (this.lightUp(slot, win, true)) setTimeout(show, LIT_MS);
       else show();
+    };
+    if (asSpare) {
+      const present = () => {
+        wanted = true;
+        this.waiting.delete(slot);
+        this.open.set(slot, win);
+        this.followers.set(slot, follow);
+        begin();
+      };
+      this.waiting.set(slot, { win, present });
+    }
+    const { ipc } = win.webContents;
+    ipc.on('glass:ready', () => {
+      ready = true;
+      begin();
     });
     ipc.on('glass:lit', show);
     ipc.on('glass:left', () => {
@@ -99,9 +117,9 @@ class GlassWindows {
     });
     // Before the page is ready a picture would be lost, and not sent again
     const follow = () => {
-      if (ready && !win.isDestroyed() && !win.isMinimized()) this.lightUp(slot, win);
+      if (ready && wanted && !win.isDestroyed() && !win.isMinimized()) this.lightUp(slot, win);
     };
-    this.followers.set(slot, follow);
+    if (wanted) this.followers.set(slot, follow);
     win.on('move', follow);
     // Its size changes with every pointer move, so the picture follows once it rests
     let resized = null;
@@ -115,10 +133,21 @@ class GlassWindows {
       if (this.open.get(slot) === win) {
         this.open.delete(slot);
         this.followers.delete(slot);
+        this.putOut(slot);
+      } else if (this.waiting.get(slot)?.win === win) {
+        this.waiting.delete(slot);
       }
-      this.putOut(slot);
     });
     return win;
+  }
+
+  /** Opens the window that is waiting out of sight. Says false when there is none. */
+  present(slot, { x, y }) {
+    const spare = this.waiting.get(slot);
+    if (!spare || spare.win.isDestroyed()) return false;
+    spare.win.setPosition(x, y);
+    spare.present();
+    return true;
   }
 
   /** Asks again for every window's pictures, after a setting changed or the helper restarted. */
