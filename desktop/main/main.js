@@ -1198,6 +1198,7 @@ async function handleBrowserMessage(msg, client) {
 
 app.whenReady().then(() => {
   if (!gotLock) return;
+  writeDiagLog(`start ${app.getVersion()} ${process.execPath} scale ${screen.getPrimaryDisplay().scaleFactor}`);
   const userDataDir = app.getPath('userData');
   settingsStore = new SettingsStore(userDataDir);
   const loadedSettings = settingsStore.load();
