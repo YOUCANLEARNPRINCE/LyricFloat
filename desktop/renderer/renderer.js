@@ -41,6 +41,7 @@ const stage = window.GlassStage.createStage($('glass'), placeOnGlass);
 /* ---------- Glass and views ---------- */
 
 let layout = null;
+let dropBox = null;
 
 /** Keeps the page's content on the moving glass, using only transforms and a clip. */
 function placeOnGlass(main, drop) {
@@ -56,7 +57,14 @@ function placeOnGlass(main, drop) {
     const middle = view === 'disc' ? (main.h - layout.main.h) / 2 : 0;
     el.style.translate = `${dx.toFixed(1)}px ${(main.y - layout.main.y + middle).toFixed(1)}px`;
   }
-  if (drop && layout.drop) {
+  if (!drop && !layout.drop) dropEl.classList.remove('is-active');
+  if (drop && dropEl.dataset.kind === 'play') {
+    const { x, y, w, h } = dropBox;
+    // 0 while the button is still inside the pill, 1 once it has come off. The icon turns and grows with it
+    const out = Math.max(0, Math.min(1.2, (drop.x - main.x - main.w + 22) / 32));
+    dropEl.style.transform = `translate(${(drop.x + drop.w / 2 - x - w / 2).toFixed(1)}px, ${(drop.y + drop.h / 2 - y - h / 2).toFixed(1)}px) rotate(${((out - 1) * 100).toFixed(1)}deg) scale(${(drop.h / h * (0.5 + 0.5 * out)).toFixed(3)})`;
+    dropEl.style.opacity = Math.min(1, out * 1.4).toFixed(2);
+  } else if (drop && layout.drop) {
     const { x, y, w, h } = layout.drop;
     const scale = Math.min(1, drop.h / h);
     dropEl.style.transform = `translate(${(drop.x + drop.w / 2 - x - w / 2).toFixed(1)}px, ${(drop.y + drop.h / 2 - y - h / 2).toFixed(1)}px) scale(${scale.toFixed(3)})`;
@@ -83,9 +91,15 @@ function applyLayout(next) {
     el.classList.toggle('is-active', active);
     if (active) placeBox(el, next.content);
   }
-  dropEl.classList.toggle('is-active', Boolean(next.drop));
+  // The play button stays to shrink back into the pill; placeOnGlass() takes it away at the end
+  const melts = !next.drop && !viewChanged && view === 'pill' && dropEl.classList.contains('is-active');
+  dropEl.classList.toggle('is-active', Boolean(next.drop) || melts);
+  dropEl.classList.toggle('is-leaving', melts);
   dropEl.dataset.kind = view === 'card' ? 'volume' : 'play';
-  if (next.drop) placeBox(dropEl, next.drop);
+  if (next.drop) {
+    dropBox = next.drop;
+    placeBox(dropEl, dropBox);
+  }
   stage.setLayout(next);
   if (viewChanged) {
     hideNotice();

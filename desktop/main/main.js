@@ -190,7 +190,7 @@ function getWidgetState() {
 
 const SHAPE_SETTLE_MS = 700;
 // How long the glass needs to come to rest
-const MOTION_MS = 550;
+const MOTION_MS = 800;
 
 const VIDEO_SIZE = { width: 428, height: 296, min: { width: 320, height: 220 }, max: { width: 1280, height: 800 } };
 

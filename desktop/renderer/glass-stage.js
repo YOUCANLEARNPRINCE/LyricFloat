@@ -5,8 +5,13 @@
  * the boxes as liquid, so a second box melts out of the first one and back into it.
  */
 (function () {
-  const STIFFNESS = 270;
-  const DAMPING = 25;
+  const SPRING = { stiffness: 270, damping: 25 };
+  // The play button pops out with a soft bounce and melts back without one
+  const POP = { stiffness: 150, damping: 12.5 };
+  const MELT = { stiffness: 150, damping: 22 };
+  const BUD = 16;
+  // Deeper in than the glass melts together, so the pill doesn't bulge when the bud comes or goes
+  const BUD_DEPTH = 18;
   const KEYS = ['x', 'y', 'w', 'h', 'r'];
   const LOOKS = {
     clear: { frost: 3.5, tint: 0.9, bend: 40 },
@@ -20,14 +25,14 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function createSpringBox() {
-    return { at: null, to: null, speed: { x: 0, y: 0, w: 0, h: 0, r: 0 }, leaving: false };
+    return { at: null, to: null, speed: { x: 0, y: 0, w: 0, h: 0, r: 0 }, spring: SPRING, leaving: false };
   }
 
   /** Advances one box and says whether it is still moving. */
   function step(box, dt) {
     let moving = false;
     for (const k of KEYS) {
-      const pull = (box.to[k] - box.at[k]) * STIFFNESS - box.speed[k] * DAMPING;
+      const pull = (box.to[k] - box.at[k]) * box.spring.stiffness - box.speed[k] * box.spring.damping;
       box.speed[k] += pull * dt;
       box.at[k] += box.speed[k] * dt;
       if (Math.abs(box.to[k] - box.at[k]) > 0.15 || Math.abs(box.speed[k]) > 4) moving = true;
@@ -43,6 +48,12 @@
 
   function centreOf(box, size) {
     return { x: box.x + (box.w - size) / 2, y: box.y + (box.h - size) / 2, w: size, h: size, r: size / 2 };
+  }
+
+  /** Where the play button grows from and melts into: a bud just inside the pill's right end. */
+  function budOf(box) {
+    const { x, y, w, h } = onScreen(box);
+    return { x: x + w - BUD - BUD_DEPTH, y: y + (h - BUD) / 2, w: BUD, h: BUD, r: BUD / 2 };
   }
 
   /** Attached glass runs on past the top of the screen; this is the part that shows. */
@@ -69,6 +80,7 @@
 
     const main = createSpringBox();
     const drop = createSpringBox();
+    let popped = false;
     let frame = 0;
     let lastTime = 0;
     let artwork = null;
@@ -116,6 +128,8 @@
 
     function setLayout(layout) {
       main.to = layout.main;
+      const beside = layout.view === 'pill';
+      popped = popped && beside;
       // In a new place the glass grows out of nothing instead of travelling there
       if (layout.arrive) {
         settle(main);
@@ -125,11 +139,16 @@
       }
       if (layout.drop) {
         // A new drop starts inside the glass and pushes its way out
-        if (!drop.at) drop.at = centreOf(onScreen(main.at || layout.main), Math.min(layout.drop.w, layout.drop.h) * 0.7);
+        const from = main.at || layout.main;
+        // Coming from the open player, its volume drop turns into the button as it always did
+        popped = beside && (!drop.at || popped);
+        if (!drop.at) drop.at = popped ? budOf(from) : centreOf(onScreen(from), Math.min(layout.drop.w, layout.drop.h) * 0.7);
+        drop.spring = popped ? POP : SPRING;
         drop.to = layout.drop;
         drop.leaving = false;
       } else if (drop.at) {
-        drop.to = centreOf(layout.content || layout.main, Math.min(drop.at.h, layout.main.h) * 0.7);
+        drop.to = popped ? budOf(layout.main) : centreOf(layout.content || layout.main, Math.min(drop.at.h, layout.main.h) * 0.7);
+        drop.spring = popped ? MELT : SPRING;
         drop.leaving = true;
       }
       if (!main.at || layout.jump || reducedMotion.matches) {

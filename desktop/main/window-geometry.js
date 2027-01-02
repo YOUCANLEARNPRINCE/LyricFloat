@@ -152,14 +152,16 @@ function getWindowShape(layouts) {
   for (const layout of layouts) {
     for (const box of [layout.main, layout.drop]) {
       if (!box) continue;
-      const x = Math.max(0, box.x - HALO);
-      const y = Math.max(0, box.y - HALO);
+      // The drop bounces further than the rest
+      const halo = box === layout.drop ? HALO + 6 : HALO;
+      const x = Math.max(0, box.x - halo);
+      const y = Math.max(0, box.y - halo);
       rects.push(...buildRoundedRects({
         x,
         y,
-        w: Math.min(stage.w, box.x + box.w + HALO) - x,
-        h: Math.min(stage.h, box.y + box.h + HALO) - y,
-        r: box.r + HALO
+        w: Math.min(stage.w, box.x + box.w + halo) - x,
+        h: Math.min(stage.h, box.y + box.h + halo) - y,
+        r: box.r + halo
       }));
     }
   }
