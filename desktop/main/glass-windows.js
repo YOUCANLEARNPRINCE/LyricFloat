@@ -8,6 +8,8 @@ const { PANEL_MARGIN, getPanelShape, isNear } = require('./window-geometry');
 const LEAVE_MS = 600;
 // A window opens in the cover's colours when its first picture takes longer
 const LIT_MS = 250;
+// A picture that hasn't come after this long is asked for again, a few times
+const ASK_AGAIN_MS = [1200, 2500, 5000];
 
 /**
  * The windows around the player: search, video, Settings and the welcome guide.
@@ -41,9 +43,9 @@ class GlassWindows {
    * width and height are the glass's own size, unless shape and layouts are given:
    * then they are the window's, and the page moves its glass between those layouts.
    * stillPicture: one picture of the screen is enough, so nothing is loaded while it moves.
-   * asSpare: loads the page out of sight, so present() can open the window at once.
+   * litMs: how long to wait for the first picture. asSpare: loads the page out of sight, so present() can open the window at once.
    */
-  create(slot, { page, width, height, shape, layouts = null, level = 0, focus = true, asSpare = false, stillPicture = false, webPreferences, ...options }) {
+  create(slot, { page, width, height, shape, layouts = null, level = 0, focus = true, asSpare = false, stillPicture = false, litMs = LIT_MS, webPreferences, ...options }) {
     const room = shape ? 0 : PANEL_MARGIN * 2;
     const win = new BrowserWindow({
       ...options,
@@ -94,10 +96,20 @@ class GlassWindows {
       win.webContents.send('glass:enter', layouts);
     };
     let ready = false;
+    let lit = false;
+    /** The helper sends a picture only when the screen changes, so a lost one would never come back. */
+    const light = (tries = ASK_AGAIN_MS) => {
+      if (!this.lightUp(slot, win, true)) return false;
+      const [wait, ...rest] = tries;
+      if (wait) setTimeout(() => {
+        if (!lit && !win.isDestroyed() && !win.isMinimized()) light(rest);
+      }, wait);
+      return true;
+    };
     const begin = () => {
       if (!ready || !wanted || win.isDestroyed()) return;
       win.webContents.send('glass:prepare', layouts);
-      if (this.lightUp(slot, win, true)) setTimeout(show, LIT_MS);
+      if (light() && !lit) setTimeout(show, litMs);
       else show();
     };
     if (asSpare) {
@@ -114,10 +126,13 @@ class GlassWindows {
     ipc.on('glass:ready', () => {
       ready = true;
       begin();
+      // A spare that already knows its place gets its first picture out of sight
+      if (!wanted && !stillPicture) light();
     });
     ipc.on('glass:lit', () => {
-      if (stillPicture) this.putOut(slot);
-      show();
+      lit = true;
+      if (stillPicture || !wanted) this.putOut(slot);
+      if (wanted) show();
     });
     ipc.on('glass:left', () => {
       if (!win.isDestroyed()) win.close();
@@ -143,6 +158,7 @@ class GlassWindows {
         this.putOut(slot);
       } else if (this.waiting.get(slot)?.win === win) {
         this.waiting.delete(slot);
+        this.putOut(slot);
       }
     });
     return win;

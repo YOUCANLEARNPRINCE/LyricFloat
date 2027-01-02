@@ -355,10 +355,9 @@ function openSettingsWindow(initialTab = 'player') {
   const settings = settingsStore.get();
   const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const spare = glassWindows.waiting.get('settings');
-  const win = spare ? spare.win : createSettingsWindow(display.workArea, false);
-  const place = geom.getSettingsPlace(settings, win.getBounds(), display);
+  const win = spare ? spare.win : createSettingsWindow(display, false);
+  const place = placeSettings(display);
   if (spare) glassWindows.present('settings', place);
-  else win.setPosition(place.x, place.y);
   if (display.id === getTargetDisplay(settings).id) {
     middleX = place.middleX;
     applyLayout();
@@ -374,11 +373,22 @@ function openSettingsWindow(initialTab = 'player') {
   else selectTab();
 }
 
-function createSettingsWindow(workArea, asSpare) {
+const settingsSize = ({ workArea }) => ({ width: 860, height: Math.min(680, workArea.height - geom.PANEL_MARGIN * 2) });
+
+function placeSettings(display) {
+  const { width, height } = settingsSize(display);
+  const room = geom.PANEL_MARGIN * 2;
+  return geom.getSettingsPlace(settingsStore.get(), { width: width + room, height: height + room }, display);
+}
+
+function createSettingsWindow(display, asSpare) {
+  const { x, y } = placeSettings(display);
   return glassWindows.create('settings', {
     page: 'settings.html',
-    width: 860,
-    height: Math.min(680, workArea.height - geom.PANEL_MARGIN * 2),
+    x,
+    y,
+    ...settingsSize(display),
+    litMs: 700,
     title: 'LyricFloat Settings',
     minimizable: true,
     asSpare
@@ -393,7 +403,7 @@ function keepSettingsReady() {
     if (!isExpandedMode) {
       if (spare && !spare.win.isDestroyed()) spare.win.close();
     } else if (!spare && !glassWindows.get('settings') && !isAppQuitting) {
-      createSettingsWindow(getTargetDisplay(settingsStore.get()).workArea, true);
+      createSettingsWindow(getTargetDisplay(settingsStore.get()), true);
     }
   }, isExpandedMode ? 900 : 5000);
 }
