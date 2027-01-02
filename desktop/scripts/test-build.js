@@ -1,7 +1,7 @@
 'use strict';
 
 // electron-builder settings for TestLyricFloat, the test app that is installed once and then
-// updated in place. How to build and update it: docs/TEST_APP.md
+// updated in place. How to build and update it: desktop/TEST_APP.md
 const { build } = require('../package.json');
 
 const version = process.env.TEST_VERSION;

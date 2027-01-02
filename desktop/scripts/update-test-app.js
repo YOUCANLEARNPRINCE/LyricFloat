@@ -1,7 +1,7 @@
 'use strict';
 
 // Puts a new version into the installed TestLyricFloat: node update-test-app.js <win-unpacked> [folder]
-// Shortcuts and the uninstall entry point at this folder, so they stay right. See docs/TEST_APP.md
+// Shortcuts and the uninstall entry point at this folder, so they stay right. See desktop/TEST_APP.md
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
