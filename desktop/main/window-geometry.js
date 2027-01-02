@@ -68,7 +68,8 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
  * Where the stage goes on the screen, and where the glass sits inside it.
  * The stage is placed for the open player. Smaller shapes near a screen edge sit off-centre
  * inside it instead, so opening and closing never has to move the window.
- * state: { expanded, hovered, playing }. anchor: overrides the saved place while dragging.
+ * state: { expanded, hovered, playing, middleX }. middleX: where the player at the top goes while
+ * Settings takes its usual place. anchor: overrides the saved place while dragging.
  */
 function getPlacement(settings, state, display, anchor) {
   const { workArea: wa } = display;
@@ -77,12 +78,12 @@ function getPlacement(settings, state, display, anchor) {
   const stage = { w: m.stageW, h: m.stageH };
   const home = getHome(settings);
   const top = home === 'top';
-  const at = top ? { x: wa.x + Math.round(wa.width / 2), y: wa.y + TOP } : anchor || getAnchor(settings, display);
+  const at = top ? { x: state.middleX || wa.x + Math.round(wa.width / 2), y: wa.y + TOP } : anchor || getAnchor(settings, display);
 
   const inX = (w, cx = at.x) => Math.round(clamp(cx - w / 2, wa.x + EDGE_GAP, wa.x + wa.width - EDGE_GAP - w));
   const inY = (h) => Math.round(clamp(at.y, wa.y + EDGE_GAP, wa.y + wa.height - EDGE_GAP - h));
   const origin = top
-    ? { x: wa.x + Math.round((wa.width - m.stageW) / 2), y: wa.y }
+    ? { x: at.x - Math.round(m.stageW / 2), y: wa.y }
     : { x: inX(m.cardW) - Math.round((m.stageW - m.cardW) / 2), y: inY(m.cardH + GAP + DROP_H) - TOP };
 
   // A shape attached to the top edge runs on past it, so its visible top is straight
@@ -200,6 +201,22 @@ function getPanelShape({ width, height }) {
   return buildRoundedRects({ x: inset, y: inset, w: width - inset * 2, h: height - inset * 2, r: PANEL_RADIUS + HALO });
 }
 
+/**
+ * Settings opens in the middle, where the open player would cover it. When both fit side by side,
+ * it goes to the right and a player at the top moves over the space on the left.
+ * size: the window's, with the room around its glass.
+ */
+function getSettingsPlace(settings, { width, height }, { workArea: wa }) {
+  const y = wa.y + Math.round((wa.height - height) / 2);
+  const { cardW } = getMetrics(settings);
+  const x = wa.x + wa.width - width;
+  const left = x + PANEL_MARGIN - wa.x;
+  if (getHome(settings) !== 'top' || left < cardW + EDGE_GAP * 2) {
+    return { x: wa.x + Math.round((wa.width - width) / 2), y, middleX: null };
+  }
+  return { x, y, middleX: wa.x + Math.round(left / 2) };
+}
+
 const SEARCH_BOTTOM = 28;
 
 /** Search: a bar with the list of music sites as its drop. closed is where the bar grows from. */
@@ -237,5 +254,5 @@ function getSearchOrigin({ workArea: wa }, player) {
 
 module.exports = {
   PANEL_MARGIN, WIDTHS, buildRoundedRects, findDisplayAt, getAnchor, getHome, getMetrics, getPanelShape,
-  getPlacement, getSearchLayout, getSearchOrigin, getWindowShape, isNear, needsMove, pullToEdge
+  getPlacement, getSearchLayout, getSearchOrigin, getSettingsPlace, getWindowShape, isNear, needsMove, pullToEdge
 };

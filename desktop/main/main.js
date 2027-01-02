@@ -83,6 +83,9 @@ let launchAtLoginSet = null;
 let shapeTimer = null;
 // The bounds the player's window was last given
 let stageBounds = null;
+// Where the player at the top goes while Settings is open, or null for its usual place
+let middleX = null;
+let lastMiddleX = null;
 
 let dragAnchor = null;
 let spareSearchTimer = null;
@@ -187,7 +190,8 @@ function getWidgetState() {
   return {
     expanded: isExpandedMode,
     hovered: isNotchHovered,
-    playing: lastIsPlaying
+    playing: lastIsPlaying,
+    middleX
   };
 }
 
@@ -262,7 +266,8 @@ function applyLayout(settings = settingsStore.get()) {
   const { origin, layout: next } = placePlayer(settings);
   const bounds = { ...origin, width: next.stage.w, height: next.stage.h };
   const moved = geom.needsMove(bounds, stageBounds, mainWindow.getBounds());
-  const arrives = moved && Boolean(currentLayout) && currentLayout.view !== next.view;
+  const arrives = moved && Boolean(currentLayout) && (currentLayout.view !== next.view || middleX !== lastMiddleX);
+  lastMiddleX = middleX;
 
   // Photographing the screen can hold up Windows' own drawing, so it waits while the glass moves
   if (!moved && currentLayout && winMediaBridge) winMediaBridge.pauseBackdrops(MOTION_MS);
@@ -347,20 +352,26 @@ function openSettingsWindow(initialTab = 'player') {
     return;
   }
 
-  const { workArea: wa } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const settings = settingsStore.get();
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const spare = glassWindows.waiting.get('settings');
-  const win = spare ? spare.win : createSettingsWindow(wa, false);
+  const win = spare ? spare.win : createSettingsWindow(display.workArea, false);
+  const place = geom.getSettingsPlace(settings, win.getBounds(), display);
+  if (spare) glassWindows.present('settings', place);
+  else win.setPosition(place.x, place.y);
+  if (display.id === getTargetDisplay(settings).id) {
+    middleX = place.middleX;
+    applyLayout();
+  }
+  win.once('closed', () => {
+    middleX = null;
+    applyLayout();
+  });
   const selectTab = () => {
     if (!win.isDestroyed()) win.webContents.send('settings:select-tab', initialTab);
   };
   if (win.webContents.isLoading()) win.webContents.once('did-finish-load', selectTab);
   else selectTab();
-  if (!spare) return;
-  const { width, height } = win.getBounds();
-  glassWindows.present('settings', {
-    x: wa.x + Math.round((wa.width - width) / 2),
-    y: wa.y + Math.round((wa.height - height) / 2)
-  });
 }
 
 function createSettingsWindow(workArea, asSpare) {
@@ -421,7 +432,7 @@ async function findYouTubeVideos(title, artist) {
 /** Where the open player is on the screen, so search can stay clear of it. */
 function getPlayerBox(settings) {
   if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible()) return null;
-  const { origin, layout: { content, drop } } = placePlayer(settings, { expanded: true });
+  const { origin, layout: { content, drop } } = placePlayer(settings, { ...getWidgetState(), expanded: true });
   return { x: origin.x + content.x, y: origin.y + content.y, w: content.w, h: drop.y + drop.h - content.y };
 }
 

@@ -9,7 +9,7 @@ const MINUTE = 60000;
 const paused = { title: 'Song', artist: 'Artist', isPlaying: false };
 const playing = { ...paused, isPlaying: true };
 const radio = (isPlaying) => ({ active: true, isPlaying });
-const smtc = (sourceApp, isPlaying) => ({ active: true, title: 'Other', sourceApp, isPlaying });
+const smtc = (sourceApp, isPlaying) => ({ active: true, title: 'Other', artist: 'Someone', sourceApp, isPlaying });
 
 test('a paused browser song stays live only while its browser is connected', () => {
   assert.equal(isBrowserStateLive({ payload: paused, ageMs: 10 * MINUTE, clientConnected: true }), true);

@@ -102,6 +102,29 @@ test('a window size rounded by Windows is not mistaken for a move', () => {
   assert.equal(geom.needsMove({ ...asked }, null, real), true);
 });
 
+test('the open player and Settings fit side by side where there is room', () => {
+  const size = { width: 892, height: 712 };
+  // 1920x1080 at 125%
+  const laptop = { workArea: { x: 0, y: 0, width: 1536, height: 816 } };
+  const at = geom.getSettingsPlace({ window: {} }, size, laptop);
+  const { origin, layout } = geom.getPlacement({ window: {} }, { expanded: true, middleX: at.middleX }, laptop);
+  const left = origin.x + layout.content.x;
+  assert.ok(left >= 0 && left + layout.content.w < at.x + geom.PANEL_MARGIN);
+  assert.ok(at.x + size.width <= 1536);
+  assert.equal(geom.getSettingsPlace({ window: {} }, size, { workArea: { x: 0, y: 0, width: 1280, height: 720 } }).middleX, null);
+});
+
+test('a page that is not music is not shown as a song', () => {
+  const { pickActiveMedia } = require('../desktop/main/media-source');
+  const page = (artist, sourceApp = 'Chrome') => pickActiveMedia({
+    smtcPayload: { active: true, sourceApp, title: 'JioHotstar - Watch TV Shows', artist, isPlaying: true }
+  }).origin;
+  assert.equal(page(''), 'none');
+  assert.equal(page('www.hotstar.com'), 'none');
+  assert.equal(page('Arijit Singh'), 'smtc');
+  assert.equal(page('', 'Spotify.exe'), 'smtc');
+});
+
 test('the player lands where each mode wants it', () => {
   const island = place({ dynamicIsland: true }, { playing: true });
   assert.equal(island.x + island.w / 2, 960);

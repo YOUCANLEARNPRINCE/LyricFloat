@@ -13,6 +13,19 @@ function isBrowserStateLive({ payload, ageMs, clientConnected }) {
   return !payload.isPlaying && Boolean(clientConnected);
 }
 
+const BROWSERS = /chrome|msedge|brave|firefox|opera|vivaldi/;
+const SITE_NAME = /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}$/i;
+
+/**
+ * Windows also reports films, streams and other pages that play something. Music sites name an
+ * artist; other pages have none, or the browser fills in the site's address.
+ */
+function isOtherPage({ sourceApp, artist } = {}) {
+  if (!BROWSERS.test(String(sourceApp || '').toLowerCase())) return false;
+  const name = String(artist || '').trim();
+  return !name || SITE_NAME.test(name);
+}
+
 /**
  * Picks which source the widget shows.
  * @returns {{ origin: 'chrome' | 'smtc' | 'radio' | 'none', payload: object | null }}
@@ -20,8 +33,8 @@ function isBrowserStateLive({ payload, ageMs, clientConnected }) {
 function pickActiveMedia({ sourcePref = 'auto', browserPayload, browserAgeMs = 0, smtcPayload, radioState }) {
   const smtcApp = String((smtcPayload && smtcPayload.sourceApp) || '').toLowerCase();
   const smtcIsSelf = smtcApp.includes('lyricfloat') || smtcApp.includes('electron');
-  const smtcIsBrowser = smtcApp.includes('chrome') || smtcApp.includes('msedge') || smtcApp.includes('brave');
-  const smtcActive = Boolean(!smtcIsSelf && smtcPayload && smtcPayload.active && smtcPayload.title);
+  const smtcIsBrowser = BROWSERS.test(smtcApp);
+  const smtcActive = Boolean(!smtcIsSelf && !isOtherPage(smtcPayload || {}) && smtcPayload && smtcPayload.active && smtcPayload.title);
   const radioActive = Boolean(radioState && radioState.active);
 
   const browser = { origin: 'chrome', payload: browserPayload };

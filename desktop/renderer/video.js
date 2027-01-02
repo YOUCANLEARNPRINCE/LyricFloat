@@ -46,7 +46,7 @@
     currentVideoId = vidId;
     const muteFlag = isMuted ? 1 : 0;
     const start = Math.max(0, Math.floor(Number(startSec) || 0));
-    frameEl.src = `https://www.youtube.com/embed/${vidId}?autoplay=1&mute=${muteFlag}&start=${start}&rel=0&playsinline=1&enablejsapi=1`;
+    frameEl.src = `https://www.youtube.com/embed/${vidId}?autoplay=1&mute=${muteFlag}&start=${start}&controls=0&rel=0&playsinline=1&enablejsapi=1`;
     frameEl.hidden = false;
     emptyEl.hidden = true;
   }

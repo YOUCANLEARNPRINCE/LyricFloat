@@ -404,7 +404,8 @@ function messageForMissingLyrics() {
   if (lyrics.status === 'loading') return track.title || 'Finding lyrics';
   if (lyrics.instrumental) return 'Instrumental';
   if (track.activeOrigin === 'radio') return `${track.title} · ${track.artist}`;
-  return lyrics.status === 'error' ? 'Lyrics unavailable while offline' : track.title || 'No lyrics for this song';
+  if (lyrics.status === 'error') return navigator.onLine ? 'Lyrics are not loading, trying again' : 'Lyrics unavailable while offline';
+  return track.title || 'No lyrics for this song';
 }
 
 function detailForMissingLyrics() {
