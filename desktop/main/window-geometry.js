@@ -145,22 +145,6 @@ function buildRoundedRects({ x, y, w, h, r }) {
   return rects;
 }
 
-/**
- * The part of the stage whose background the glass needs: the boxes in the given layouts,
- * plus a margin because the rim bends in pixels from outside it.
- */
-function getBackdropArea(layouts, margin) {
-  const boxes = layouts.flatMap((layout) => [layout.main, layout.drop]).filter(Boolean);
-  const x = Math.min(...boxes.map((b) => b.x)) - margin;
-  const y = Math.min(...boxes.map((b) => b.y)) - margin;
-  return {
-    x,
-    y,
-    w: Math.max(...boxes.map((b) => b.x + b.w)) + margin - x,
-    h: Math.max(...boxes.map((b) => b.y + b.h)) + margin - y
-  };
-}
-
 /** Window shape covering every box in the given layouts, with room for shadow and spring. */
 function getWindowShape(layouts) {
   const { stage } = layouts[0];
@@ -227,6 +211,6 @@ function getSearchOrigin({ workArea: wa }, player) {
 }
 
 module.exports = {
-  PANEL_MARGIN, WIDTHS, buildRoundedRects, findDisplayAt, getAnchor, getBackdropArea, getHome, getMetrics, getPanelShape,
+  PANEL_MARGIN, WIDTHS, buildRoundedRects, findDisplayAt, getAnchor, getHome, getMetrics, getPanelShape,
   getPlacement, getSearchLayout, getSearchOrigin, getWindowShape, pullToEdge
 };

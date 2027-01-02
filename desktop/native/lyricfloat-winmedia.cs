@@ -216,6 +216,16 @@ namespace LyricFloatWinMedia
         private static readonly Dictionary<string, Slot> Slots = new Dictionary<string, Slot>();
         private static IntPtr[] _leaveOut = new IntPtr[0];
         private static Thread _thread;
+        private static readonly Stopwatch Clock = Stopwatch.StartNew();
+        private static long _pausedUntil;
+
+        /// <summary>Takes no pictures for this many milliseconds, so the glass can move undisturbed.</summary>
+        public static void Pause(string args)
+        {
+            int ms;
+            if (!int.TryParse(args, NumberStyles.Integer, CultureInfo.InvariantCulture, out ms)) return;
+            lock (Gate) { _pausedUntil = Clock.ElapsedMilliseconds + Math.Max(0, Math.Min(2000, ms)); }
+        }
 
         /// <summary>"name x y w h pictureW pictureH everyMs" starts a slot, "name OFF" ends it.</summary>
         public static void Set(string args, Action<string> send)
@@ -276,13 +286,13 @@ namespace LyricFloatWinMedia
             // Real pixels on scaled displays
             try { SetThreadDpiAwarenessContext(new IntPtr(-4)); } catch (EntryPointNotFoundException) { }
 
-            var clock = Stopwatch.StartNew();
             var magnifiers = new MagnifierSet();
             bool reported = false;
             while (true)
             {
                 Slot next = null;
                 IntPtr[] leaveOut;
+                long pausedUntil;
                 lock (Gate)
                 {
                     foreach (Slot slot in Slots.Values)
@@ -290,13 +300,14 @@ namespace LyricFloatWinMedia
                         if (next == null || slot.DueAt < next.DueAt) next = slot;
                     }
                     leaveOut = _leaveOut;
+                    pausedUntil = _pausedUntil;
                 }
                 if (next == null)
                 {
                     Changed.WaitOne();
                     continue;
                 }
-                long early = next.DueAt - clock.ElapsedMilliseconds;
+                long early = Math.Max(next.DueAt, pausedUntil) - Clock.ElapsedMilliseconds;
                 if (early > 0)
                 {
                     // Looks again at who is first when something changes meanwhile
@@ -326,7 +337,7 @@ namespace LyricFloatWinMedia
                         Console.Error.WriteLine("backdrop: " + e.GetType().Name + " " + e.Message);
                     }
                 }
-                next.DueAt = clock.ElapsedMilliseconds + next.Wait;
+                next.DueAt = Clock.ElapsedMilliseconds + next.Wait;
             }
         }
 
@@ -834,6 +845,11 @@ namespace LyricFloatWinMedia
                     if (trimmed.StartsWith("BACKDROP "))
                     {
                         Backdrop.Set(trimmed.Substring(9), EmitJson);
+                        continue;
+                    }
+                    if (trimmed.StartsWith("BACKDROP_PAUSE "))
+                    {
+                        Backdrop.Pause(trimmed.Substring(15));
                         continue;
                     }
                     if (trimmed.StartsWith("LEAVE_OUT"))

@@ -45,6 +45,12 @@
     return { x: box.x + (box.w - size) / 2, y: box.y + (box.h - size) / 2, w: size, h: size, r: size / 2 };
   }
 
+  /** Attached glass runs on past the top of the screen; this is the part that shows. */
+  function onScreen(box) {
+    const y = Math.max(0, box.y);
+    return { ...box, y, h: box.y + box.h - y };
+  }
+
   function isSameView(a, b) {
     return Object.keys(a).every((k) => a[k] === b[k]);
   }
@@ -119,7 +125,7 @@
       }
       if (layout.drop) {
         // A new drop starts inside the glass and pushes its way out
-        if (!drop.at) drop.at = centreOf(main.at || layout.main, Math.min(layout.drop.w, layout.drop.h) * 0.7);
+        if (!drop.at) drop.at = centreOf(onScreen(main.at || layout.main), Math.min(layout.drop.w, layout.drop.h) * 0.7);
         drop.to = layout.drop;
         drop.leaving = false;
       } else if (drop.at) {

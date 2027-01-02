@@ -156,6 +156,11 @@ class WinMediaBridge extends EventEmitter {
     return this.writeLine(`BACKDROP ${slot} OFF`);
   }
 
+  /** Takes no new pictures for this long. */
+  pauseBackdrops(ms) {
+    return this.writeLine(`BACKDROP_PAUSE ${Math.round(ms)}`);
+  }
+
   /** handles: windows that must not show up in the pictures, as Electron's handle buffers. */
   leaveOut(handles) {
     const ids = handles.map((h) => (h.length >= 8 ? h.readBigUInt64LE(0) : BigInt(h.readUInt32LE(0))).toString());

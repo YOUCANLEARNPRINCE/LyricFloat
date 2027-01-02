@@ -50,8 +50,8 @@ out vec4 o;
 float box(vec2 p, vec4 b, float r) {
   vec2 q = abs(p - b.xy) - b.zw + r;
   vec2 c = max(q, 0.);
-  // Slightly squarer than a circle, like Apple's continuous corners. Only the disc is truly round
-  float e = mix(2.3, 2., smoothstep(.7, 1., r / max(b.z, b.w)));
+  // Slightly squarer than a circle, like Apple's continuous corners. Only the disc, alone and as wide as high, is truly round
+  float e = uCount == 1 ? mix(2.3, 2., smoothstep(.7, 1., r / max(b.z, b.w))) : 2.3;
   float corner = pow(pow(c.x, e) + pow(c.y, e), 1. / e);
   return min(max(q.x, q.y), 0.) + corner - r;
 }

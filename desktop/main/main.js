@@ -83,9 +83,6 @@ let launchAtLoginSet = null;
 let shapeTimer = null;
 
 let dragAnchor = null;
-let isWarmingUp = false;
-let isOpenPrepared = false;
-let prepareTimer = null;
 let spareSearchTimer = null;
 
 const hiddenFromCapture = new WeakMap();
@@ -192,8 +189,8 @@ function getWidgetState() {
 }
 
 const SHAPE_SETTLE_MS = 700;
-// How long the play button takes to split off the pill or melt back
-const HOVER_MOTION_MS = 450;
+// How long the glass needs to come to rest
+const MOTION_MS = 550;
 
 const VIDEO_SIZE = { width: 428, height: 296, min: { width: 320, height: 220 }, max: { width: 1280, height: 800 } };
 
@@ -234,26 +231,20 @@ function lightUpWindow(slot, win, isNewPage = false) {
 }
 
 /**
- * Asks for the part of the screen behind the player. The closed pill needs far less than the
- * open player. Its part has room for the play button too: a picture of a new size is slow, and
- * asking for one while the button splits off would make that motion stutter. Once the button
- * rests, the open player's part is asked for, so the picture is there when it opens. Warming up
- * does the same once.
+ * Asks for the part of the screen behind the player. It is always the whole open player's part:
+ * asking for another size when the play button splits off or the player opens changes the
+ * picture in the middle of the motion.
  */
 function updateBackdrop(settings = settingsStore.get()) {
-  if (!mainWindow || mainWindow.isDestroyed() || !currentLayout) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
   const live = isGlassLive(settings);
   if (!live || !mainWindow.isVisible()) {
     backdrops.hide('player', { clear: !live });
     return;
   }
   const b = mainWindow.getBounds();
-  const layouts = [...glassTrail];
-  const state = getWidgetState();
-  if (!state.expanded) layouts.push(placePlayer(settings, { ...state, hovered: true }).layout);
-  if (isOpenPrepared || isWarmingUp) layouts.push(placePlayer(settings, { ...state, expanded: true }).layout);
-  const area = geom.getBackdropArea(layouts, BACKDROP_MARGIN);
-  backdrops.show('player', mainWindow, { x: b.x + area.x, y: b.y + area.y, width: area.w, height: area.h });
+  const m = BACKDROP_MARGIN;
+  backdrops.show('player', mainWindow, { x: b.x - m, y: b.y - m, width: b.width + m * 2, height: b.height + m * 2 });
 }
 
 /** dragAt: where the glass is being dragged to, before that place is saved. */
@@ -270,6 +261,9 @@ function applyLayout(settings = settingsStore.get()) {
   const moved = b.x !== origin.x || b.y !== origin.y || b.width !== next.stage.w || b.height !== next.stage.h;
   const arrives = moved && Boolean(currentLayout) && currentLayout.view !== next.view;
 
+  // Photographing the screen can hold up Windows' own drawing, so it waits while the glass moves
+  if (!moved && currentLayout && winMediaBridge) winMediaBridge.pauseBackdrops(MOTION_MS);
+
   // While the glass travels, the window shape covers everywhere it has been since it last rested
   if (moved) glassTrail = [];
   glassTrail.push(next);
@@ -282,7 +276,6 @@ function applyLayout(settings = settingsStore.get()) {
     glassTrail = [currentLayout];
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.setShape(geom.getWindowShape(glassTrail));
-      updateBackdrop();
     }
   }, SHAPE_SETTLE_MS);
 
@@ -791,11 +784,6 @@ function setupIpc() {
     if (Boolean(hovering) === isNotchHovered) return;
     isNotchHovered = Boolean(hovering);
     if (!isExpandedMode) applyLayout();
-    clearTimeout(prepareTimer);
-    prepareTimer = setTimeout(() => {
-      isOpenPrepared = isNotchHovered;
-      updateBackdrop();
-    }, HOVER_MOTION_MS);
   });
 
   ipcMain.on('widget:drag-start', (_event, screenX, screenY) => {
@@ -1192,12 +1180,7 @@ app.whenReady().then(() => {
     broadcastHealthUpdated();
     backdrops.forget();
     applyCapturePolicy();
-    isWarmingUp = true;
     updateBackdrop();
-    setTimeout(() => {
-      isWarmingUp = false;
-      updateBackdrop();
-    }, 1500);
     glassWindows.refresh();
   });
   winMediaBridge.on('smtc', (smtcState) => {
