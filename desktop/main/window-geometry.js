@@ -138,6 +138,20 @@ function findDisplayAt(displays, x, y) {
     x >= wa.x && x <= wa.x + wa.width && y >= wa.y && y <= wa.y + wa.height) || null;
 }
 
+/**
+ * On a scaled display Windows rounds a window's size, so its real bounds can be a pixel or two off
+ * what was asked for. Only a bigger difference means that something else moved or resized it.
+ */
+function isNear(real, asked) {
+  return ['x', 'y', 'width', 'height'].every((k) => Math.abs(real[k] - asked[k]) <= 3);
+}
+
+/** Says whether a window has to be given the bounds in next. asked: what it was given last, or null. */
+function needsMove(next, asked, real) {
+  if (!asked || !isNear(real, asked)) return true;
+  return ['x', 'y', 'width', 'height'].some((k) => next[k] !== asked[k]);
+}
+
 /** One rounded box as one-pixel rows, the only form Electron's setShape accepts. */
 function buildRoundedRects({ x, y, w, h, r }) {
   const radius = Math.max(0, Math.min(Math.floor(Math.min(w, h) / 2), Math.round(r)));
@@ -223,5 +237,5 @@ function getSearchOrigin({ workArea: wa }, player) {
 
 module.exports = {
   PANEL_MARGIN, WIDTHS, buildRoundedRects, findDisplayAt, getAnchor, getHome, getMetrics, getPanelShape,
-  getPlacement, getSearchLayout, getSearchOrigin, getWindowShape, pullToEdge
+  getPlacement, getSearchLayout, getSearchOrigin, getWindowShape, isNear, needsMove, pullToEdge
 };

@@ -92,6 +92,16 @@ test('glass attached to the top edge keeps its straight top', () => {
   assert.ok(top.some((r) => r.x <= layout.main.x && r.x + r.width >= layout.main.x + layout.main.w));
 });
 
+test('a window size rounded by Windows is not mistaken for a move', () => {
+  const asked = { x: 520, y: 0, width: 496, height: 362 };
+  // What a 125% display makes of it
+  const real = { ...asked, width: 498, height: 363 };
+  assert.equal(geom.needsMove({ ...asked }, asked, real), false);
+  assert.equal(geom.needsMove({ ...asked, x: 521 }, asked, real), true);
+  assert.equal(geom.needsMove({ ...asked }, asked, { ...real, y: 40 }), true);
+  assert.equal(geom.needsMove({ ...asked }, null, real), true);
+});
+
 test('the player lands where each mode wants it', () => {
   const island = place({ dynamicIsland: true }, { playing: true });
   assert.equal(island.x + island.w / 2, 960);

@@ -2,7 +2,7 @@
 
 const path = require('path');
 const { BrowserWindow } = require('electron');
-const { PANEL_MARGIN, getPanelShape } = require('./window-geometry');
+const { PANEL_MARGIN, getPanelShape, isNear } = require('./window-geometry');
 
 // Long enough for a page to finish its closing motion
 const LEAVE_MS = 600;
@@ -23,6 +23,8 @@ class GlassWindows {
     this.open = new Map();
     this.followers = new Map();
     this.waiting = new Map();
+    // The size each window was last given
+    this.sizes = new WeakMap();
   }
 
   get(slot) {
@@ -69,6 +71,7 @@ class GlassWindows {
         ...webPreferences
       }
     });
+    this.sizes.set(win, { width: width + room, height: height + room });
     let wanted = !asSpare;
     if (wanted) this.open.set(slot, win);
     this.onOpened(slot, win);
@@ -173,9 +176,13 @@ class GlassWindows {
   resize(slot, { width, height }, fromLeft = false) {
     const win = this.get(slot);
     if (!win) return;
-    const before = win.getBounds();
+    const real = win.getBounds();
+    const asked = this.sizes.get(win);
+    // Measured from the rounded size, the edge that should stay would creep along
+    const before = asked && isNear(real, { ...real, ...asked }) ? { ...real, ...asked } : real;
     const b = { ...before, width: width + PANEL_MARGIN * 2, height: height + PANEL_MARGIN * 2 };
     if (fromLeft) b.x += before.width - b.width;
+    this.sizes.set(win, { width: b.width, height: b.height });
     win.setBounds(b);
     win.setShape(getPanelShape(b));
   }

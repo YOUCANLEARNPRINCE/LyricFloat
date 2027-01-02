@@ -81,6 +81,8 @@ let glassTrail = [];
 let pageCrashes = [];
 let launchAtLoginSet = null;
 let shapeTimer = null;
+// The bounds the player's window was last given
+let stageBounds = null;
 
 let dragAnchor = null;
 let spareSearchTimer = null;
@@ -258,8 +260,8 @@ function placePlayer(settings = settingsStore.get(), state = getWidgetState(), d
 function applyLayout(settings = settingsStore.get()) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const { origin, layout: next } = placePlayer(settings);
-  const b = mainWindow.getBounds();
-  const moved = b.x !== origin.x || b.y !== origin.y || b.width !== next.stage.w || b.height !== next.stage.h;
+  const bounds = { ...origin, width: next.stage.w, height: next.stage.h };
+  const moved = geom.needsMove(bounds, stageBounds, mainWindow.getBounds());
   const arrives = moved && Boolean(currentLayout) && currentLayout.view !== next.view;
 
   // Photographing the screen can hold up Windows' own drawing, so it waits while the glass moves
@@ -269,7 +271,10 @@ function applyLayout(settings = settingsStore.get()) {
   if (moved) glassTrail = [];
   glassTrail.push(next);
   currentLayout = next;
-  if (moved) mainWindow.setBounds({ ...origin, width: next.stage.w, height: next.stage.h });
+  if (moved) {
+    stageBounds = bounds;
+    mainWindow.setBounds(bounds);
+  }
   mainWindow.setShape(geom.getWindowShape(glassTrail));
   if (shapeTimer) clearTimeout(shapeTimer);
   shapeTimer = setTimeout(() => {
@@ -575,6 +580,7 @@ function createWindow() {
   const { origin, layout } = placePlayer(settings);
 
   backdrops.forget('player');
+  stageBounds = { ...origin, width: layout.stage.w, height: layout.stage.h };
   mainWindow = new BrowserWindow({
     x: origin.x,
     y: origin.y,
@@ -830,7 +836,11 @@ function setupIpc() {
     const dy = screenY - dragAnchor.screenY;
     const home = geom.getHome(settingsStore.get());
     if (home === 'top') {
-      mainWindow.setPosition(Math.round(dragAnchor.winX + dx), Math.round(dragAnchor.winY + dy));
+      // With a size, because setPosition() reuses the rounded one and the window would grow
+      const { w: width, h: height } = currentLayout.stage;
+      mainWindow.setBounds({ x: Math.round(dragAnchor.winX + dx), y: Math.round(dragAnchor.winY + dy), width, height });
+      // Even a short drag has to end back in its place
+      stageBounds = null;
       updateBackdrop();
       return;
     }
