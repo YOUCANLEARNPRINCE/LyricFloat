@@ -1,47 +1,47 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31T17:03:24.001Z",
+  "updatedAt": "2027-01-02T18:35:00.000Z",
   "release": {
-    "version": "3.0.0",
+    "version": "3.1.0",
     "statusLabel": "Beta access",
-    "summary": "The new liquid glass player: one piece of glass that opens from a slim lyric line into the full player and bends what's behind it.",
-    "releaseTagUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/v3.0.0",
-    "checksumsUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.0.0/SHA256SUMS.txt",
+    "summary": "The liquid glass player, smoother and steadier. It moves softly when you point at it, and the hide modes are back.",
+    "releaseTagUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/v3.1.0",
+    "checksumsUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.1.0/SHA256SUMS.txt",
     "downloads": [
       {
         "id": "win-setup",
         "title": "Windows installer",
         "badge": "",
         "description": "Best for most people. Can update itself and includes the browser extension.",
-        "filename": "LyricFloat-Setup-3.0.0.exe",
-        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.0.0/LyricFloat-Setup-3.0.0.exe",
+        "filename": "LyricFloat-Setup-3.1.0.exe",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.1.0/LyricFloat-Setup-3.1.0.exe",
         "buttonLabel": "Download",
         "primary": true,
         "enabled": true,
-        "size": 84511487,
-        "sha256": "cfdf76dab28625b2619ad490899d33ac0482d7e0464edaf263c02deaf2e82456"
+        "size": 113509434,
+        "sha256": "36b521dc9507da151533ca7029db7438bcf72dfb9f791a9b4bb7091b825f2d09"
       },
       {
         "id": "win-portable",
         "title": "Windows portable",
         "badge": "",
         "description": "One file that runs without installing.",
-        "filename": "LyricFloat-Portable-3.0.0.exe",
-        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.0.0/LyricFloat-Portable-3.0.0.exe",
+        "filename": "LyricFloat-Portable-3.1.0.exe",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.1.0/LyricFloat-Portable-3.1.0.exe",
         "buttonLabel": "Download",
         "primary": false,
         "enabled": true,
-        "size": 77595687,
-        "sha256": "9fe9ed7bfdb48245a7cedc5218a65cbe38a60591f01a4c91f6f6b00310151945"
+        "size": 103237841,
+        "sha256": "218efe33afe603cb8e100bc7edb6d7d7bbec5bd9a1c737e8f6952d105bb943dd"
       },
       {
         "id": "browser-ext",
         "title": "Browser extension only",
         "badge": "",
         "description": "For Chrome, Edge and Brave. Already included with both Windows downloads.",
-        "filename": "LyricFloat-Extension-v3.0.0.zip",
-        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.0.0/LyricFloat-Extension-v3.0.0.zip",
-        "xpiUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.0.0/LyricFloat-Extension-v3.0.0.xpi",
+        "filename": "LyricFloat-Extension-v3.1.0.zip",
+        "url": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.1.0/LyricFloat-Extension-v3.1.0.zip",
+        "xpiUrl": "https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/download/v3.1.0/LyricFloat-Extension-v3.1.0.xpi",
         "stores": {
           "edgeStoreUrl": "",
           "firefoxXpiUrl": "",
@@ -50,8 +50,8 @@
         "buttonLabel": "Download",
         "primary": false,
         "enabled": true,
-        "size": 30222,
-        "sha256": "403e6b5ea28395b0bef6b7d6df019f7cdd78ec1defa4d0c439a57da833b77b0e"
+        "size": 30714,
+        "sha256": "77c04b8885452cde65a9451c4bd5cdc879703726a1332f36f08f40827a148821"
       },
       {
         "id": "android-apk",
@@ -95,16 +95,24 @@
   "roadmap": [
     {
       "tag": "",
-      "title": "Next: a steadier version 3",
-      "description": "Fixes for the glass, and less work for your computer."
-    },
-    {
-      "tag": "",
       "title": "Next: the Android app",
       "description": "It's being tested now. The download opens when it's ready."
     }
   ],
   "changelog": [
+    {
+      "version": "3.1.0",
+      "date": "2027-01-02",
+      "changes": [
+        "The closed player moves softly when you point at it, and the play button pops out of it and melts back in.",
+        "The hide modes are back: Ctrl+Shift+H shrinks the player to the song cover or a small notch.",
+        "Song search opens at the bottom middle of the screen.",
+        "YouTube videos show again in the video panel, and the cover changes with the song.",
+        "The white bar that could flash above the player is gone.",
+        "The player now shows in screenshots. Hide from screenshots in Settings keeps it out.",
+        "Edited lyrics are kept, and lyrics that failed while offline are tried again."
+      ]
+    },
     {
       "version": "3.0.0",
       "date": "2026-12-28",
