@@ -11,6 +11,8 @@ const SIDE = 28;
 const GAP = 10;
 const PILL_H = 46;
 const DROP_H = 48;
+// How far the pill swells on every side when pointed at
+const SWELL = 3;
 // Room around the glass for its shadow and for springs that overshoot
 const HALO = 12;
 // Free space kept to the screen's edges
@@ -87,14 +89,15 @@ function getPlacement(settings, state, display, anchor) {
   const attached = top && (win.hidden || win.notchStyle === 'flush');
   const place = (view, w, h, r, dropSize) => {
     const sideways = dropSize && view === 'pill';
-    const x = inX(sideways ? w + GAP + dropSize.w : w) - origin.x;
+    const gap = GAP + SWELL;
+    const x = inX(sideways ? w + gap + dropSize.w : w) - origin.x;
     const y = attached ? 0 : (top ? TOP : inY(sideways || !dropSize ? h : h + GAP + dropSize.h) - origin.y);
     const content = { x, y, w, h };
     const main = attached ? { x, y: -RISE, w, h: h + RISE, r } : { ...content, r };
     let drop = null;
     if (dropSize) {
       drop = sideways
-        ? { x: x + w + GAP, y: y + Math.round((h - dropSize.h) / 2), ...dropSize }
+        ? { x: x + w + gap, y: y + Math.round((h - dropSize.h) / 2), ...dropSize }
         : { x: x + Math.round((w - dropSize.w) / 2), y: y + h + GAP, ...dropSize };
       drop.r = dropSize.h / 2;
     }
@@ -111,7 +114,12 @@ function getPlacement(settings, state, display, anchor) {
   }
   const w = state.playing ? m.pillW : Math.round(m.pillW * 0.72);
   // Pointing at the pill lets a play button split off its right side, like a drop
-  return place('pill', w, PILL_H, PILL_H / 2, state.hovered ? { w: PILL_H, h: PILL_H } : null);
+  const pill = place('pill', w, PILL_H, PILL_H / 2, state.hovered ? { w: PILL_H, h: PILL_H } : null);
+  if (state.hovered) {
+    const { main } = pill.layout;
+    pill.layout.main = { x: main.x - SWELL, y: main.y - SWELL, w: main.w + SWELL * 2, h: main.h + SWELL * 2, r: main.r + SWELL };
+  }
+  return pill;
 }
 
 /** Keeps a dragged disc on the screen and pulls it against an edge it comes close to. */

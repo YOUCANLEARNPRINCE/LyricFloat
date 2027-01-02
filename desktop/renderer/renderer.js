@@ -50,18 +50,26 @@ function placeOnGlass(main, drop) {
   const right = size.w - main.x - main.w;
   const bottom = size.h - main.y - main.h;
   surfaceEl.style.clipPath = `inset(${main.y.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${main.x.toFixed(1)}px round ${main.r.toFixed(1)}px)`;
+  const { content } = layout;
+  // Attached glass runs on past the top of the screen
+  const top = Math.max(0, main.y);
+  const height = main.y + main.h - top;
+  // Swelling a little takes the content along; growing into the open player doesn't
+  const more = Math.max(0, height / content.h - 1);
+  const swell = view === 'pill' ? more * Math.max(0, Math.min(1, (0.4 - more) * 5)) : 0;
   for (const el of viewEls) {
     if (!el.classList.contains('is-active')) continue;
     // Content rides on the glass's centre line and hangs from its top edge; the disc keeps to the middle
     const dx = main.x + main.w / 2 - (layout.main.x + layout.main.w / 2);
-    const middle = view === 'disc' ? (main.h - layout.main.h) / 2 : 0;
-    el.style.translate = `${dx.toFixed(1)}px ${(main.y - layout.main.y + middle).toFixed(1)}px`;
+    const middle = view === 'disc' ? (height - content.h) / 2 : (swell * content.h) / 2;
+    el.style.translate = `${dx.toFixed(1)}px ${(top - content.y + middle).toFixed(1)}px`;
+    el.style.scale = swell > 0.001 ? (1 + swell * 0.4).toFixed(4) : '';
   }
   if (!drop && !layout.drop) dropEl.classList.remove('is-active');
   if (drop && dropEl.dataset.kind === 'play') {
     const { x, y, w, h } = dropBox;
     // 0 while the button is still inside the pill, 1 once it has come off. The icon turns and grows with it
-    const out = Math.max(0, Math.min(1.2, (drop.x - main.x - main.w + 22) / 32));
+    const out = Math.max(0, Math.min(1.08, (drop.x - main.x - main.w + 22) / 32));
     dropEl.style.transform = `translate(${(drop.x + drop.w / 2 - x - w / 2).toFixed(1)}px, ${(drop.y + drop.h / 2 - y - h / 2).toFixed(1)}px) rotate(${((out - 1) * 100).toFixed(1)}deg) scale(${(drop.h / h * (0.5 + 0.5 * out)).toFixed(3)})`;
     dropEl.style.opacity = Math.min(1, out * 1.4).toFixed(2);
   } else if (drop && layout.drop) {

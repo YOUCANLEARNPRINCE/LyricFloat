@@ -9,6 +9,8 @@
   // The play button pops out with a soft bounce and melts back without one
   const POP = { stiffness: 150, damping: 12.5 };
   const MELT = { stiffness: 150, damping: 22 };
+  // The pill itself swells and settles when pointed at
+  const SWELL = { stiffness: 170, damping: 14 };
   const BUD = 16;
   // Deeper in than the glass melts together, so the pill doesn't bulge when the bud comes or goes
   const BUD_DEPTH = 18;
@@ -81,6 +83,7 @@
     const main = createSpringBox();
     const drop = createSpringBox();
     let popped = false;
+    let lastView = '';
     let frame = 0;
     let lastTime = 0;
     let artwork = null;
@@ -130,6 +133,8 @@
       main.to = layout.main;
       const beside = layout.view === 'pill';
       popped = popped && beside;
+      main.spring = !beside || lastView !== 'pill' ? SPRING : layout.drop ? SWELL : MELT;
+      lastView = layout.view;
       // In a new place the glass grows out of nothing instead of travelling there
       if (layout.arrive) {
         settle(main);
