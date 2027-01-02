@@ -84,6 +84,7 @@ let shapeTimer = null;
 
 let dragAnchor = null;
 let spareSearchTimer = null;
+let spareSettingsTimer = null;
 
 const hiddenFromCapture = new WeakMap();
 const backdrops = new GlassBackdrops({ screen, getBridge: () => winMediaBridge });
@@ -323,6 +324,7 @@ function setExpandedMode(expanded) {
   isExpandedMode = expanded;
   sendToUi('widget:expanded-changed', expanded);
   applyLayout();
+  keepSettingsReady();
   refreshTrayMenu();
 }
 
@@ -340,17 +342,44 @@ function openSettingsWindow(initialTab = 'player') {
     return;
   }
 
-  const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  const win = glassWindows.create('settings', {
+  const { workArea: wa } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const spare = glassWindows.waiting.get('settings');
+  const win = spare ? spare.win : createSettingsWindow(wa, false);
+  const selectTab = () => {
+    if (!win.isDestroyed()) win.webContents.send('settings:select-tab', initialTab);
+  };
+  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', selectTab);
+  else selectTab();
+  if (!spare) return;
+  const { width, height } = win.getBounds();
+  glassWindows.present('settings', {
+    x: wa.x + Math.round((wa.width - width) / 2),
+    y: wa.y + Math.round((wa.height - height) / 2)
+  });
+}
+
+function createSettingsWindow(workArea, asSpare) {
+  return glassWindows.create('settings', {
     page: 'settings.html',
     width: 860,
     height: Math.min(680, workArea.height - geom.PANEL_MARGIN * 2),
     title: 'LyricFloat Settings',
-    minimizable: true
+    minimizable: true,
+    asSpare
   });
-  win.webContents.once('did-finish-load', () => {
-    if (!win.isDestroyed()) win.webContents.send('settings:select-tab', initialTab);
-  });
+}
+
+/** Settings opens from the open player, so its page is loaded while that is open, and only then. */
+function keepSettingsReady() {
+  clearTimeout(spareSettingsTimer);
+  spareSettingsTimer = setTimeout(() => {
+    const spare = glassWindows.waiting.get('settings');
+    if (!isExpandedMode) {
+      if (spare && !spare.win.isDestroyed()) spare.win.close();
+    } else if (!spare && !glassWindows.get('settings') && !isAppQuitting) {
+      createSettingsWindow(getTargetDisplay(settingsStore.get()).workArea, true);
+    }
+  }, isExpandedMode ? 900 : 5000);
 }
 
 function openWelcomeWindow() {

@@ -2,6 +2,9 @@
 
 const { app, dialog } = require('electron');
 
+// Set by the builder for test versions, which must never turn into the public one
+const isTestBuild = Boolean(require('../package.json').testBuild);
+
 let autoUpdater = null;
 try {
   ({ autoUpdater } = require('electron-updater'));
@@ -36,7 +39,7 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
   function isDisabledEnvironment() {
     // Microsoft Store (MSIX) builds update natively via Windows Store; unpackaged dev builds skip self-update.
     // The portable file can't replace itself: the updater would install a second copy next to it.
-    return Boolean(process.windowsStore || isPortable() || !app.isPackaged || !autoUpdater);
+    return Boolean(process.windowsStore || isTestBuild || isPortable() || !app.isPackaged || !autoUpdater);
   }
 
   function isPortable() {
@@ -45,6 +48,7 @@ function createUpdaterService({ getSettings, broadcastUpdateState, writeDiagLog 
 
   function disabledMessage() {
     if (process.windowsStore) return 'Updates come from the Microsoft Store.';
+    if (isTestBuild) return 'This test version is updated by hand.';
     if (isPortable()) return 'The portable version does not update itself. Download new versions from the LyricFloat website.';
     return 'Updates work in the installed app.';
   }

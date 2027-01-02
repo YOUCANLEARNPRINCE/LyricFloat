@@ -308,6 +308,13 @@ body {
 /* ---------- The drop ---------- */
 .drop { position: absolute; display: none; }
 .drop.is-active { display: block; }
+.drop.is-warming:not(.is-active) {
+  display: block;
+  width: 46px;
+  height: 46px;
+  opacity: 0.004;
+  pointer-events: none;
+}
 .drop.is-leaving { pointer-events: none; }
 .drop-play,
 .drop-volume { display: none !important; }

@@ -746,11 +746,13 @@ function applySettings(next) {
   renderLyrics(true);
 }
 
-/** Draws the open player once, unseen, so its first real opening has nothing left to prepare. */
+/** Draws the open player and the play button once, unseen, so their first real opening has nothing left to prepare. */
 function warmUpCard() {
   const cardEl = document.querySelector('.view-card');
-  cardEl.classList.add('is-warming');
-  setTimeout(() => cardEl.classList.remove('is-warming'), 250);
+  for (const el of [cardEl, dropEl]) el.classList.add('is-warming');
+  setTimeout(() => {
+    for (const el of [cardEl, dropEl]) el.classList.remove('is-warming');
+  }, 250);
 }
 
 async function init() {

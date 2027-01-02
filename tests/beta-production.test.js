@@ -86,6 +86,12 @@ test('the window shape covers the glass and lets clicks through elsewhere', () =
   assert.ok(rects.every((r) => r.x >= 0 && r.y >= 0 && r.x + r.width <= stage.w && r.y + r.height <= stage.h));
 });
 
+test('glass attached to the top edge keeps its straight top', () => {
+  const layout = layoutOf({ window: { dynamicIsland: true, notchStyle: 'flush' } }, { playing: true });
+  const top = geom.getWindowShape([layout]).filter((r) => r.y <= 0 && r.y + r.height > 0);
+  assert.ok(top.some((r) => r.x <= layout.main.x && r.x + r.width >= layout.main.x + layout.main.w));
+});
+
 test('the player lands where each mode wants it', () => {
   const island = place({ dynamicIsland: true }, { playing: true });
   assert.equal(island.x + island.w / 2, 960);

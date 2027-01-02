@@ -154,15 +154,16 @@ function getWindowShape(layouts) {
       if (!box) continue;
       // The drop bounces further than the rest
       const halo = box === layout.drop ? HALO + 6 : HALO;
-      const x = Math.max(0, box.x - halo);
-      const y = Math.max(0, box.y - halo);
-      rects.push(...buildRoundedRects({
-        x,
-        y,
-        w: Math.min(stage.w, box.x + box.w + halo) - x,
-        h: Math.min(stage.h, box.y + box.h + halo) - y,
-        r: box.r + halo
-      }));
+      // Cut to the stage after rounding, or glass that runs on past the top would get round corners there
+      for (const row of buildRoundedRects({
+        x: box.x - halo, y: box.y - halo, w: box.w + halo * 2, h: box.h + halo * 2, r: box.r + halo
+      })) {
+        const x = Math.max(0, row.x);
+        const y = Math.max(0, row.y);
+        const width = Math.min(stage.w, row.x + row.width) - x;
+        const height = Math.min(stage.h, row.y + row.height) - y;
+        if (width > 0 && height > 0) rects.push({ x, y, width, height });
+      }
     }
   }
   return rects;
