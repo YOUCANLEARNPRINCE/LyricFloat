@@ -81,13 +81,13 @@ const siteDataPath = path.join(rootDir, 'docs', 'data', 'site-data.json');
 if (fs.existsSync(siteDataPath)) {
   try {
     const parsed = JSON.parse(fs.readFileSync(siteDataPath, 'utf8'));
-    siteReleaseMeta = parsed && parsed.release ? parsed.release : null;
+    siteReleaseMeta = parsed && parsed.release && parsed.release.version === version ? parsed.release : null;
   } catch {}
 }
 
 const statusLabel = (siteReleaseMeta && siteReleaseMeta.statusLabel) || 'Official Stable Release';
 const summaryLine = (siteReleaseMeta && siteReleaseMeta.summary) ||
-  'Zero-flutter Liquid Glass Dynamic Island, Stealth Hide Modes (Mini Song Disc & iPhone Small Notch), 60 FPS word-sync lyrics, and seamless delta auto-updates.';
+  'The liquid glass player, smoother and steadier.';
 
 const releaseNotes = `# LyricFloat v${version} (${statusLabel})
 
@@ -96,12 +96,16 @@ const releaseNotes = `# LyricFloat v${version} (${statusLabel})
 ## Highlights in v${version}
 ${summaryLine}
 
-- **Single-Piece Live Liquid Glass:** A slim lyric pill springs smoothly into the full player while the play button and volume bar split off like drops, refracting the real screen behind it in WebGL2.
-- **Reliable Double-Tap Gestures:** Double-click the pill to expand, double-click empty space on the open player to collapse, and drag cleanly without missed clicks.
-- **Crisp Top-Edge Rim Highlight:** Fixed UV edge smearing and luminance blowout so the glass rim stays clean near the top of the screen and over bright windows.
-- **Clean, Flicker-Free Views:** Permanently removed the flickering hide/dormant modes (\`rest\` sliver, hide while paused, and manual hide disc/pill).
-- **Seamless Delta Auto-Updater:** Silent background or prompt updates powered by \`electron-updater\` (\`latest.yml\` + \`.blockmap\`).
-- **Streamlined Settings Studio:** Four focused pages with Clear, Frosted, and Dark glass styles, lyrics editor, and 1-click bundled browser extension setup.
+- **Smoother player:** the closed player swells softly when you point at it, and the play button pops out of it and melts back in.
+- **Hide modes are back:** press \`Ctrl+Shift+H\` to shrink the player to the song cover or a small notch. Double-click it to open it again.
+- **Song search:** the search bar now opens at the bottom middle of the screen, in the same glass.
+- **Video panel:** YouTube videos show again.
+- **Song changes:** the cover now changes with the song.
+- **No white bar:** the white title bar that could flash above the player is gone.
+- **Screenshots:** the player now shows in screenshots and recordings. Turn on *Hide from screenshots* in Settings to keep it out.
+- **Lyrics:** your edited lyrics are kept, and lyrics that failed while you were offline are tried again.
+
+If you loaded the browser extension yourself, reload it on your browser's extensions page after updating.
 
 > **Android APK:** Currently in multi-device QA (*Coming Soon*).
 
@@ -119,7 +123,7 @@ Full checksums are available in \`SHA256SUMS.txt\`.
 3. **Android APK:** Coming soon.
 
 ---
-100% Local Processing • Zero Telemetry • [Privacy Policy](../../PRIVACY.md)
+100% Local Processing • Zero Telemetry • [Privacy Policy](https://youcanlearnprince.github.io/LyricFloat/privacy.html)
 `;
 
 fs.writeFileSync(path.join(distDir, 'RELEASE_NOTES.md'), releaseNotes, 'utf8');

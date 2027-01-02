@@ -2,7 +2,7 @@
 
 ![LyricFloat Expanded Desktop](docs/assets/shot-expanded-desktop.jpg)
 
-**Official Stable Release (`v2.2.0`) — Floating Liquid Glass Lyrics, Dynamic Island, Stealth Hide Modes & 24/7 Radio Media Controller for Windows**
+**Official Stable Release (`v3.1.0`) — Floating Liquid Glass Lyrics, Dynamic Island, Stealth Hide Modes & 24/7 Radio Media Controller for Windows**
 
 LyricFloat is a lightweight, local-first desktop lyrics overlay and media HUD that syncs in real time with **Spotify Web, YouTube Music, YouTube, SoundCloud & Apple Music Web** (via Chrome/Edge/Brave Extension), **any Windows media app** (Spotify Desktop, Apple Music, VLC via native Windows SMTC & CoreAudio), and **built-in 24/7 Live Radio** (`English` | `Hindi` | `Gujarati`).
 
@@ -10,10 +10,10 @@ LyricFloat is a lightweight, local-first desktop lyrics overlay and media HUD th
 
 ---
 
-## Download & Quick Install (`v2.2.0` Official Stable)
+## Download & Quick Install (`v3.1.0` Official Stable)
 
-1. **Windows App (`v2.2.0`):** Download `LyricFloat-Setup-2.2.0.exe` (recommended installer) or `LyricFloat-Portable-2.2.0.exe` from [GitHub Releases](https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/v2.2.0). Works out of the box with Spotify Desktop, Apple Music, YouTube Music, VLC, and built-in 24/7 Live Radio.
-2. **Chrome / Edge / Brave Extension (`v2.2.0`):** Download `LyricFloat-Extension-v2.2.0.zip`, unzip it, open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked** (auto-connects over local WebSocket `ws://127.0.0.1:29741`).
+1. **Windows App (`v3.1.0`):** Download `LyricFloat-Setup-3.1.0.exe` (recommended installer) or `LyricFloat-Portable-3.1.0.exe` from [GitHub Releases](https://github.com/YOUCANLEARNPRINCE/LyricFloat/releases/tag/v3.1.0). Works out of the box with Spotify Desktop, Apple Music, YouTube Music, VLC, and built-in 24/7 Live Radio.
+2. **Chrome / Edge / Brave Extension (`v3.1.0`):** Download `LyricFloat-Extension-v3.1.0.zip`, unzip it, open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked** (auto-connects over local WebSocket `ws://127.0.0.1:29741`).
 3. **Android App (APK):** *Coming Soon* — currently in multi-device QA.
 
 ---
@@ -33,7 +33,7 @@ LyricFloat is a lightweight, local-first desktop lyrics overlay and media HUD th
 ## Key Features
 
 - **One piece of glass that changes shape:** a slim lyric pill at the top of the screen opens into the full player, and small parts split off it like drops. `Ctrl+Shift+H` hides it down to the song cover or a small pill while music keeps playing.
-- **Live liquid glass:** the player bends and colours what is really behind it. While live glass is on, Windows leaves the player out of screenshots, recordings and screen sharing; turn it off in Settings to colour the glass from the album cover instead.
+- **Live liquid glass:** the player bends and colours what is really behind it. Turn it off in Settings to colour the glass from the album cover instead. *Hide from screenshots* in Settings keeps the player out of screenshots, recordings and screen sharing.
 - **Short Settings:** glass style, size, position, lyrics, music sources and updates on four pages.
 - **Universal Windows Media (SMTC) + Spotify Web:** Automatic source routing (`Auto`, `Spotify Web`, or `Win Media`) with real-time progress interpolation, seek bar, shuffle/repeat, and transport controls.
 - **Native Windows Volume Controller:** Reliable Win32 CoreAudio master volume & mute control directly from the widget (slider + mouse wheel) or Spotify tab targeting.
